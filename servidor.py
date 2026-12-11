@@ -1589,6 +1589,14 @@ def edge():
 
 
 def abrir_janela(url):
+    # Windows: janela própria com a barra na cor do tema (janela.py, precisa do pywebview); senão, Edge em modo app
+    if not MAC:
+        import importlib.util
+        if importlib.util.find_spec("webview") and (CENTRAL / "janela.py").exists():
+            exe = Path(sys.executable)
+            exe = exe.with_name("pythonw.exe") if exe.with_name("pythonw.exe").exists() else exe
+            subprocess.Popen([str(exe), str(CENTRAL / "janela.py"), url], cwd=str(CENTRAL))
+            return
     e = edge()
     if e:
         perfil = DADOS / "janela"

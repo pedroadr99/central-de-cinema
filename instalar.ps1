@@ -53,6 +53,8 @@ if ($nvidia) {
     & $wpy -m pip install torch --index-url https://download.pytorch.org/whl/cpu --quiet
 }
 & $wpy -m pip install openai-whisper --quiet
+# janela própria do app, com a barra de título na cor do tema (sem ele, o app abre no Edge)
+& $wpy -m pip install pywebview --quiet
 New-Item -ItemType Directory -Force (Join-Path $Tools 'modelos') | Out-Null
 
 # ---------------------------------------------------------------- sincronia e tradutores
