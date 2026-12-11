@@ -136,11 +136,14 @@ function blocoConfig(){
     <p style="color:var(--mute);font-size:13px;margin:0 0 12px">A lanterninha da Central: guia a configuração, os tutoriais e avisa quando algo dá errado. Você escolhe quanto ela aparece.</p>
     <div class="ing-modos">${MODOS.map(([v, n, d]) => `<button class="ing-modo ${m === v ? 'on' : ''}" data-ingrid="${v}">
       ${v === 'classico' ? '<span class="ing-cl">Aa</span>' : avatar(v === 'completa' ? 'feliz' : 'atenta')}<b>${n}</b><small>${d}</small></button>`).join('')}</div>
-    <div class="ing-ia"><div><b>Conversa</b><small>Qual IA dá a voz da Ingrid quando você conversa com ela.</small><small class="ing-nota">Não tem custo além da sua assinatura, mas cada conversa consome parte do limite de uso do Codex ou do Claude, o mesmo que você usa no app deles e nas traduções.</small></div>
-      <div class="ing-ia-op">${IAS.map(([v, n, d]) => `<button class="${ia === v ? 'on' : ''}" data-ingrid-ia="${v}" title="${d}">${n}</button>`).join('')}</div>
-      <button class="btn2" data-ingrid-chat>Conversar com a Ingrid</button></div>
-    <div class="ing-ia"><div><b>Assuntos</b><small>Livre: ela responde sobre qualquer tema, sem perder o jeito dela nem o que sabe da sua biblioteca.</small></div>
-      <div class="ing-ia-op">${ASSUNTOS.map(([v, n]) => `<button class="${assuntos === v ? 'on' : ''}" data-ingrid-assuntos="${v}">${n}</button>`).join('')}</div></div></div>`;
+    <div class="ing-ia">
+      <div class="ing-ia-tx"><b>Conversa</b><small>Qual IA dá a voz da Ingrid quando você conversa com ela.</small></div>
+      <div class="ing-ia-ct"><div class="ing-ia-op">${IAS.map(([v, n, d]) => `<button class="${ia === v ? 'on' : ''}" data-ingrid-ia="${v}" title="${d}">${n}</button>`).join('')}</div>
+        <button class="btn2" data-ingrid-chat>Conversar</button></div>
+      <div class="ing-nota">Não tem custo além da sua assinatura, mas cada conversa consome parte do limite de uso do Codex ou do Claude: o mesmo limite do app deles e das traduções.</div></div>
+    <div class="ing-ia">
+      <div class="ing-ia-tx"><b>Assuntos</b><small>Livre: ela responde sobre qualquer tema, sem perder o jeito dela nem o que sabe da sua biblioteca.</small></div>
+      <div class="ing-ia-ct"><div class="ing-ia-op">${ASSUNTOS.map(([v, n]) => `<button class="${assuntos === v ? 'on' : ''}" data-ingrid-assuntos="${v}">${n}</button>`).join('')}</div></div></div></div>`;
 }
 document.addEventListener('click', async e => {
   if (e.target.closest('[data-ingrid-chat]')) return abrirChat();
@@ -159,7 +162,10 @@ document.addEventListener('click', async e => {
 
 function atualizar(){ document.documentElement.classList.toggle('com-ingrid', ativa()); canto(); }
 window.Ingrid = {ativa, modo, avatar, aviso, blocoConfig, atualizar, abrirChat};
-setTimeout(() => window.CC && window.CC.api('/api/config').then(c => { ia = (c && c.ingrid_ia) || ia; assuntos = (c && c.ingrid_assuntos) || assuntos; }).catch(() => {}), 300);
+setTimeout(() => window.CC && window.CC.api('/api/config').then(c => { ia = (c && c.ingrid_ia) || ia; assuntos = (c && c.ingrid_assuntos) || assuntos;
+  // a tela de Configurações pode ter sido desenhada antes de a configuração chegar: acerta os botões
+  document.querySelectorAll('[data-ingrid-ia]').forEach(x => x.classList.toggle('on', x.dataset.ingridIa === ia));
+  document.querySelectorAll('[data-ingrid-assuntos]').forEach(x => x.classList.toggle('on', x.dataset.ingridAssuntos === assuntos)); }).catch(() => {}), 300);
 const teste = new Image();
 teste.onload = () => { tem = true; atualizar(); vigiarErros(); };
 teste.onerror = () => { tem = false; atualizar(); };
