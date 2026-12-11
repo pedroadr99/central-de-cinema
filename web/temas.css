@@ -40,3 +40,5 @@ body[data-tema="cortina"] textarea,body[data-tema="cortina"] input[type=text],bo
 body[data-tema="cortina"] .go{background:linear-gradient(#e8c877,#b88a2e);color:#2a0508;font-family:var(--fonte)}
 body[data-tema="cortina"] .apps button,body[data-tema="cortina"] .ghost{border-color:rgba(217,178,95,.45);color:var(--mute)}
 body[data-tema="cortina"] .form p.sub{color:var(--mute)}
+body[data-tema="cortina"] *{scrollbar-color:rgba(217,178,95,.55) rgba(20,2,6,.35)}
+body[data-tema="cortina"] *:hover{scrollbar-color:var(--lamp) rgba(20,2,6,.35)}

@@ -204,3 +204,12 @@ input[data-seg].tem::placeholder{color:var(--ink);opacity:.8;letter-spacing:2px}
 .motor.on{border-color:var(--lamp)}
 .motor small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
 .exemplo{font-size:13px}
+
+/* barras de rolagem no tom do tema (usa as cores do tema ativo) */
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+*:hover{scrollbar-color:var(--seat) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:var(--seat);background-clip:padding-box}
+::-webkit-scrollbar-corner{background:transparent}
