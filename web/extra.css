@@ -213,3 +213,21 @@ input[data-seg].tem::placeholder{color:var(--ink);opacity:.8;letter-spacing:2px}
 ::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
 ::-webkit-scrollbar-thumb:hover{background:var(--seat);background-clip:padding-box}
 ::-webkit-scrollbar-corner{background:transparent}
+
+/* ---------------------------------------------------------------- espaçamento (escala única: 4 · 8 · 12 · 16 · 24) */
+:root{--e1:4px;--e2:8px;--e3:12px;--e4:16px;--e5:24px}
+#jobs{display:flex;flex-direction:column;gap:var(--e3)}
+.fila{gap:var(--e4)}
+.bloco{margin-bottom:var(--e4)}
+.bloco>h3{margin:0 0 var(--e3)}
+/* filtros da Biblioteca: grade de 4 colunas iguais, tudo da mesma altura */
+.bloco[data-bloco="filtros"] .filtros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--e2)}
+.bloco[data-bloco="filtros"] .filtros>*{width:100%;min-width:0;max-width:none;height:38px;margin:0}
+.bloco[data-bloco="filtros"] .filtros>button{width:auto;justify-self:start;padding:0 var(--e4)}
+@media (max-width:1100px){.bloco[data-bloco="filtros"] .filtros{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.filtros input[type=search]{background:var(--panel2);font-size:13px;border:1px solid var(--line);border-radius:8px;padding:0 11px;min-height:38px}
+/* caixas de marcar iguais em todo o app */
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--lamp);flex:none}
+
+/* campo + botão na mesma linha */
+.lin>input[type=text],.lin>input[type=search],.lin>input[type=password]{width:auto;flex:1 1 200px}
