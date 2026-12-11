@@ -734,6 +734,9 @@ function aplicarLayout(){
   const tema = new URLSearchParams(location.search).get('tema') ?? layout.tema;  // ?tema=... só para ver, sem salvar
   const raiz = document.documentElement;
   if (tema && TEMAS.some(([v]) => v === tema)) raiz.dataset.tema = tema; else delete raiz.dataset.tema;
+  // barra de título da janela (Edge/Chrome em modo app) na mesma cor do fundo do tema
+  const fundo = getComputedStyle(raiz).getPropertyValue('--bg').trim();
+  if (fundo){ let m = document.querySelector('meta[name="theme-color"]'); if (!m){ m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); } m.content = fundo; }
   for (const [k, v, , , , , , un] of MEDIDAS) if (layout[k]) r.setProperty(v, layout[k] + un);
   // menu: ordem e itens escondidos
   const nav = $('#nav');
