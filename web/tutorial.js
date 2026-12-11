@@ -132,14 +132,14 @@ function mostrar(){
     const r = n.getBoundingClientRect(), m = 6;
     Object.assign(fundo.style, {left: r.left - m + 'px', top: r.top - m + 'px', width: r.width + 2 * m + 'px', height: r.height + 2 * m + 'px'});
     fundo.className = 'foco';
-    const bw = Math.min(ing ? 460 : 380, innerWidth - 24), bh = bal.offsetHeight;
+    const bw = Math.min(ing ? Math.max(440, Math.min(innerWidth * .34, 660)) : 380, innerWidth - 24), bh = bal.offsetHeight;
     let top = r.bottom + 14, left = Math.min(Math.max(12, r.left), innerWidth - bw - 12);
     if (top + bh > innerHeight - 12) top = Math.max(12, r.top - bh - 14);
     if (top < 12 || (top + bh > r.top && top < r.bottom)){ top = Math.max(12, Math.min(innerHeight - bh - 12, r.top)); left = r.right + 14 + bw < innerWidth ? r.right + 14 : Math.max(12, r.left - bw - 14); }
     Object.assign(bal.style, {top: top + 'px', left: left + 'px', width: bw + 'px', transform: ''});
   } else {
     fundo.className = 'geral'; fundo.removeAttribute('style');
-    Object.assign(bal.style, {top: '50%', left: '50%', width: Math.min(460, innerWidth - 24) + 'px', transform: 'translate(-50%,-50%)'});
+    Object.assign(bal.style, {top: '50%', left: '50%', width: Math.min(ing ? Math.max(480, Math.min(innerWidth * .38, 720)) : 460, innerWidth - 24) + 'px', transform: 'translate(-50%,-50%)'});
   }
 }
 function iniciar(){

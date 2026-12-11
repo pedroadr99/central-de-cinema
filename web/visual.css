@@ -139,3 +139,16 @@ main.largo{grid-template-columns:224px minmax(0,1fr) 330px}
 .ing-modo .ing-av{width:48px;height:48px}
 .ing-cl{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);font-family:var(--fonte-titulo);font-weight:700;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){.ing-aviso{animation:none}}
+
+/* tamanhos que acompanham a tela: notebook 1366x768 até monitor 2560x1440 */
+.ficha.assist{max-width:clamp(640px,58vw,1040px);padding:clamp(22px,2vw,34px)}
+.ficha.assist h2{font-size:clamp(22px,1.6vw,30px)}
+.as-corpo{font-size:clamp(14px,.95vw,17px)}
+.as-ing{gap:clamp(14px,1.4vw,26px)}
+.as-ing .ing-av.grande{width:clamp(104px,13vh,180px);height:clamp(104px,13vh,180px)}
+.ing-corpo-img{height:clamp(220px,36vh,460px)}
+.as-ing .balao{font-size:clamp(15px,1.05vw,19px);padding:clamp(12px,1vw,18px) clamp(14px,1.2vw,22px)}
+#tutBalao.com-ing{font-size:clamp(14px,.9vw,17px);padding:clamp(14px,1.2vw,22px)}
+#tutBalao.com-ing .ing-av{width:clamp(80px,9.5vh,132px);height:clamp(80px,9.5vh,132px)}
+#tutBalao.com-ing .tt{font-size:clamp(15px,1vw,19px)}
+#tutBalao.com-ing .mini,#tutBalao.com-ing .btn2{font-size:clamp(13px,.8vw,15px);padding:clamp(6px,.5vw,9px) clamp(12px,.9vw,16px)}
