@@ -254,6 +254,8 @@ SEGREDOS = ("tmdb", "os_chave", "os_senha", "deepl", "anthropic", "openai", "azu
 PADRAO = {
     "biblioteca": r"D:\FILMES" if Path("D:/").exists() else str(Path.home() / "Videos" / "Filmes"),
     "entrada": r"D:\Entrada" if Path("D:/").exists() else str(Path.home() / "Videos" / "Entrada"),
+    "legendas": r"D:\Legendas" if Path("D:/").exists() else str(Path.home() / "Videos" / "Legendas"),
+    "configurado": False,
     "vigiar": str(Path.home() / "Downloads"),
     "vigia_ativo": True,
     "vigia_desde": 0,
@@ -274,6 +276,8 @@ def config():
     out = dict(PADRAO)
     out.update(c)
     out["segredos"] = dict(c.get("segredos") or {})
+    if "configurado" not in c:  # instalação de antes do assistente: quem já tem chaves já configurou
+        out["configurado"] = bool(c.get("segredos"))
     if out.get("tradutor") == "deepl":  # o DeepL saiu do app
         out["tradutor"] = "codex_cli"
     if not out.get("vigia_desde"):
@@ -302,6 +306,12 @@ def config_publica():
     pub["nomes_idiomas"] = {k: v for k, v in NOMES.items() if k != "und"}
     pub["atalho_inicio"] = atalho_inicio().exists()
     pub["modelos_disponiveis"] = modelos_disponiveis()
+    try:
+        import organizador
+        pub["organizar_origens"] = organizador.origens()
+    except Exception:
+        pass
+    pub.setdefault("estrutura", "{pais}")
     return pub
 
 
@@ -324,9 +334,16 @@ def modelos_disponiveis():
 
 def atualizar_config(d):
     c = config()
-    for k in ("biblioteca", "entrada", "vigiar", "os_usuario", "tradutor", "azure_regiao", "idioma_titulos"):
+    for k in ("biblioteca", "entrada", "vigiar", "legendas", "os_usuario", "tradutor", "azure_regiao", "idioma_titulos"):
         if k in d:
             c[k] = str(d[k]).strip().strip('"')
+    if "configurado" in d:
+        c["configurado"] = bool(d["configurado"])
+    if "estrutura" in d:
+        c["estrutura"] = str(d["estrutura"] or "").strip().strip("/\\") or "{pais}"
+    if isinstance(d.get("organizar_origens"), list):
+        c["organizar_origens"] = [{"pasta": str(o.get("pasta", "")).strip().strip('"'), "modo": "link" if o.get("modo") == "link" else "mover"}
+                                  for o in d["organizar_origens"] if str(o.get("pasta") or "").strip()]
     if "vigia_ativo" in d:
         ligou = bool(d["vigia_ativo"]) and not c.get("vigia_ativo")
         c["vigia_ativo"] = bool(d["vigia_ativo"])

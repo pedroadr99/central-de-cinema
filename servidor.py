@@ -43,7 +43,15 @@ FFMPEG_BIN = BASE / "ffmpeg" / "bin"
 FFPROBE = FFMPEG_BIN / "ffprobe.exe"
 YTDLP = BASE / "yt-dlp" / "yt-dlp.exe"
 DENO = BASE / "deno" / "deno.exe"
-LEGENDAS = Path(r"D:\Legendas") if Path("D:/").exists() else Path.home() / "Videos" / "Legendas"
+LEGENDAS_PADRAO = Path(r"D:\Legendas") if Path("D:/").exists() else Path.home() / "Videos" / "Legendas"
+
+
+def pasta_legendas() -> Path:
+    """Onde ficam as legendas feitas pelo Whisper e pelo tradutor (Configurações > Pastas)."""
+    try:
+        return Path(biblioteca.config().get("legendas") or LEGENDAS_PADRAO)
+    except Exception:
+        return LEGENDAS_PADRAO
 MODELO = "medium"
 FFSUBSYNC = CENTRAL / "tools" / "ffsubsync-venv" / "Scripts" / "ffsubsync.exe"
 ALASS = CENTRAL / "tools" / "alass" / "alass-cli.exe"
@@ -301,8 +309,8 @@ def etapa_whisper(j, video: Path, idioma: str, peso=(0, 100), destino: Path = No
         shutil.move(str(gerado), destino)
         shutil.rmtree(pasta, ignore_errors=True)
         return destino
-    LEGENDAS.mkdir(parents=True, exist_ok=True)
-    destino = nome_livre(LEGENDAS / gerado.name)
+    pasta_legendas().mkdir(parents=True, exist_ok=True)
+    destino = nome_livre(pasta_legendas() / gerado.name)
     shutil.move(str(gerado), destino)
     shutil.rmtree(pasta, ignore_errors=True)
     j["saidas"].append(str(destino))
@@ -937,6 +945,40 @@ def trabalhador(nome):
         salvar_historico()
 
 
+def programa(*caminhos):
+    for c in caminhos:
+        if c and Path(os.path.expandvars(os.path.expanduser(str(c)))).exists():
+            return True
+    return False
+
+
+def estado_programas():
+    """Para o assistente de primeira configuração: o que já está instalado neste computador."""
+    try:
+        import tradutor
+        claude, codex = tradutor.claude_exe(), tradutor.codex_exe()
+    except Exception:
+        claude = codex = None
+    mac = sys.platform == "darwin"
+    return [
+        {"id": "whisper", "nome": "Whisper (transcrição)", "ok": PYTHON.exists(), "via": "instalador"},
+        {"id": "ffmpeg", "nome": "FFmpeg", "ok": FFPROBE.exists(), "via": "instalador"},
+        {"id": "ytdlp", "nome": "yt-dlp (baixar vídeos)", "ok": YTDLP.exists(), "via": "instalador"},
+        {"id": "sync", "nome": "ffsubsync e alass (sincronia)", "ok": FFSUBSYNC.exists() and ALASS.exists(), "via": "instalador"},
+        {"id": "claude", "nome": "Claude (app do Claude, para traduzir pela assinatura)", "ok": bool(claude), "via": "link",
+         "link": "https://claude.ai/download"},
+        {"id": "codex", "nome": "ChatGPT Codex (para traduzir pela assinatura)", "ok": bool(codex), "via": "link",
+         "link": "https://chatgpt.com/codex"},
+        {"id": "qbittorrent", "nome": "qBittorrent (torrents)", "via": "link", "link": "https://www.qbittorrent.org/download",
+         "ok": programa("/Applications/qBittorrent.app") if mac else programa(r"%ProgramFiles%\qBittorrent\qbittorrent.exe",
+                                                                             CINEMA / "Abrir qBittorrent.lnk")},
+        {"id": "plex", "nome": "Plex Media Server (assistir na TV)", "via": "link", "link": "https://www.plex.tv/media-server-downloads/",
+         "ok": programa("/Applications/Plex Media Server.app") if mac else programa(
+             r"%ProgramFiles%\Plex\Plex Media Server\Plex Media Server.exe", r"%ProgramFiles(x86)%\Plex\Plex Media Server\Plex Media Server.exe",
+             CINEMA / "Abrir Plex Media Server.lnk")},
+    ]
+
+
 def cancelar_fila(incluir_rodando=False):
     n = 0
     for jid in list(ordem):
@@ -989,7 +1031,7 @@ def escolher(tipo, inicial=""):
             else:
                 tipos = [("Legendas SubRip", "*.srt"), ("Todos os arquivos", "*.*")]
                 titulo = "Escolha uma ou mais legendas"
-                inicial = inicial or (str(LEGENDAS) if LEGENDAS.exists() else "")
+                inicial = inicial or (str(pasta_legendas()) if pasta_legendas().exists() else "")
             r = filedialog.askopenfilenames(parent=root, filetypes=tipos, title=titulo,
                                             initialdir=inicial or None)
             return [str(Path(x)) for x in r]
@@ -1201,7 +1243,7 @@ class Handler(BaseHTTPRequestHandler):
                 vigiados = [publico(jobs[i], False) for i in na_fila[25:]]
             return self.enviar({"jobs": lista, "na_fila": len(na_fila), "fila_oculta": [{"id": x["id"], "tipo": x["tipo"],
                                 "status": x["status"], "arquivo": x["arquivo"]} for x in vigiados], "apps": [{"id": a, "nome": n} for a, n, _ in APPS],
-                                "legendas": str(LEGENDAS),
+                                "legendas": str(pasta_legendas()),
                                 "downloads": pasta_downloads()})
         if rota == "/api/deepl":
             return self.enviar(deepl_uso())
@@ -1235,6 +1277,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.enviar(biblioteca.entrada_publica())
         if rota == "/api/organizar":
             return self.enviar(organizador.lista_publica())
+        if rota == "/api/programas":
+            return self.enviar({"programas": estado_programas(), "sistema": sys.platform})
         self.enviar({"erro": "não encontrado"}, 404)
 
     def do_POST(self):
@@ -1365,7 +1409,7 @@ class Handler(BaseHTTPRequestHandler):
                 if d.get("editor"):
                     return self.enviar({"ok": abrir_subtitle_edit(alvo)})
                 if alvo == "legendas":
-                    alvo = str(LEGENDAS)
+                    alvo = str(pasta_legendas())
                 return self.enviar({"ok": abrir_no_explorer(alvo)})
         except Exception as e:
             log("POST " + rota + ": " + traceback.format_exc())

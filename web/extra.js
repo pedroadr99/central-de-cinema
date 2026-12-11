@@ -603,9 +603,10 @@ async function desenharConfig(){
   const aceitos = cfg.idiomas_aceitos;
   const todos = Object.entries(cfg.nomes_idiomas).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
   el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="cfg.titulo">Configurações</h2>
-    <p class="sub">As chaves ficam guardadas criptografadas pelo Windows, só para o seu usuário. Nada disso vai para o GitHub.</p></div></div>
+    <p class="sub">As chaves ficam guardadas criptografadas, só para o seu usuário. Nada disso vai para o GitHub.</p></div>
+    <div class="acoes"><button class="btn2" id="cAssist">Assistente de configuração</button></div></div>
     <div class="bloco" data-bloco="cfg-pastas"><h3>Pastas</h3>
-      ${[['biblioteca', 'Biblioteca de filmes'], ['entrada', 'Entrada (onde a vigia junta os arquivos novos)'], ['vigiar', 'Pasta vigiada (Downloads)']].map(([k, r]) =>
+      ${[['biblioteca', 'Biblioteca de filmes'], ['entrada', 'Entrada (onde a vigia junta os arquivos novos)'], ['vigiar', 'Pasta vigiada (Downloads)'], ['legendas', 'Legendas feitas pelo app (Whisper e traduções)']].map(([k, r]) =>
         `<div class="campo"><label>${r}</label><div class="lin"><input type="text" data-cfg="${k}" value="${esc(cfg[k])}"><button class="mini" data-pasta="${k}">Escolher…</button></div></div>`).join('')}
       <label class="liga" style="margin-top:6px"><input type="checkbox" id="cInicio" ${cfg.atalho_inicio ? 'checked' : ''}> Abrir em segundo plano quando o Windows ligar (para a vigia da Entrada funcionar sem você abrir o painel)</label></div>
     <div class="bloco" data-bloco="cfg-idiomas"><h3>Idiomas de legenda aceitos</h3>
@@ -660,6 +661,7 @@ el.addEventListener('click', async e => {
   if (ts){ await salvarConfig(true); const m = ts.closest('[data-bloco]').querySelector('.msg'); m.textContent = 'Testando…'; m.className = 'msg';
     const r = await api('/api/testar', {servico: ts.dataset.testar}); m.textContent = r.msg; m.className = 'msg ' + (r.ok ? 'ok' : 'err'); return; }
   if (t.closest('#cSalvar')) return salvarConfig();
+  if (t.closest('#cAssist') && window.CCAssistente) return window.CCAssistente();
 });
 el.addEventListener('change', async e => {
   if (CC.vista !== 'config') return;

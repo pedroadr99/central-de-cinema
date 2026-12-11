@@ -28,7 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import biblioteca as bib  # noqa: E402  (segredos, configuração e leitura de texto)
 
-NO_WINDOW = 0x08000000
+NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 SFX_RE = re.compile(r"^\s*(\[[^\]]+\]|\([^)]+\)|[♪#]+)\s*$")
 TEMPO_RE = re.compile(r"^\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}")
 BLOCO_PADRAO = {"claude_cli": 300, "codex_cli": 300, "claude_api": 400, "openai_api": 400, "azure": 80}
@@ -104,12 +104,22 @@ def exe_mais_novo(padrao):
 
 
 def claude_exe():
-    return exe_mais_novo(os.path.expandvars(r"%LOCALAPPDATA%\Claude-Data\*\claude-code\*\*\claude.exe")) or \
-        exe_mais_novo(os.path.expanduser(r"~\.local\bin\claude.exe"))
+    import shutil
+    if os.name == "nt":
+        return exe_mais_novo(os.path.expandvars(r"%LOCALAPPDATA%\Claude-Data\*\claude-code\*\*\claude.exe")) or \
+            exe_mais_novo(os.path.expanduser(r"~\.local\bin\claude.exe")) or shutil.which("claude")
+    # Mac: Claude Code que vem com o app do Claude, o instalador oficial (~/.local/bin) ou o Homebrew/npm
+    return exe_mais_novo(os.path.expanduser("~/Library/Application Support/Claude/claude-code/*/claude")) or \
+        exe_mais_novo(os.path.expanduser("~/.local/bin/claude")) or shutil.which("claude") or \
+        exe_mais_novo("/opt/homebrew/bin/claude")
 
 
 def codex_exe():
-    return exe_mais_novo(os.path.expandvars(r"%LOCALAPPDATA%\OpenAI\Codex\bin\*\codex.exe"))
+    import shutil
+    if os.name == "nt":
+        return exe_mais_novo(os.path.expandvars(r"%LOCALAPPDATA%\OpenAI\Codex\bin\*\codex.exe")) or shutil.which("codex")
+    return exe_mais_novo("/Applications/Codex.app/Contents/Resources/codex") or shutil.which("codex") or \
+        exe_mais_novo("/opt/homebrew/bin/codex")
 
 
 def chamar_claude_cli(sistema, entrada, modelo):
