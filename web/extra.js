@@ -709,6 +709,8 @@ function aplicarLayout(){
   ['--fonte', ...MEDIDAS.map(m => m[1])].forEach(v => r.removeProperty(v));
   for (const [k, v] of Object.entries(layout.cores || {})) r.setProperty(k, v);
   if (layout.fonte) r.setProperty('--fonte', layout.fonte);
+  const tema = new URLSearchParams(location.search).get('tema') ?? layout.tema;  // ?tema=... só para ver, sem salvar
+  if (tema) document.body.dataset.tema = tema; else delete document.body.dataset.tema;
   for (const [k, v, , , , , , un] of MEDIDAS) if (layout[k]) r.setProperty(v, layout[k] + un);
   // menu: ordem e itens escondidos
   const nav = $('#nav');
@@ -872,8 +874,10 @@ function corAtual(v){
   if (/^#[0-9a-f]{3}$/i.test(c)) return '#' + [...c.slice(1)].map(x => x + x).join('');
   return '#000000';
 }
+const TEMAS = [['', 'Padrão'], ['cortina', 'Cortina vermelha']];
 function controlesAparencia(){
-  return `<div class="cores">${VARS.map(([v, n]) => `<label>${n}<input type="color" data-cor="${v}" value="${corAtual(v)}"></label>`).join('')}</div>
+  return `<label>Tema <select data-tema>${TEMAS.map(([v, n]) => `<option value="${v}" ${(layout.tema || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <div class="cores">${VARS.map(([v, n]) => `<label>${n}<input type="color" data-cor="${v}" value="${corAtual(v)}"></label>`).join('')}</div>
     <label>Fonte <select data-fonte>${FONTES.map(([v, n]) => `<option value='${v}' ${layout.fonte === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     ${MEDIDAS.map(([k, , n, mi, ma, pa, pd]) => `<label style="margin-top:6px">${n} <input type="range" data-medida="${k}" min="${mi}" max="${ma}" step="${pa}" value="${layout[k] || pd}"></label>`).join('')}
     <div class="lin"><button class="mini" data-lay="export">Exportar</button><button class="mini" data-lay="import">Importar</button><button class="mini" data-lay="reset">Voltar ao padrão</button></div>`;
@@ -897,6 +901,7 @@ function sincronizarControles(){
 }
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.dataset && 'tema' in t.dataset){ layout.tema = t.value; aplicarLayout(); salvarLayout(); return; }
   if (t.dataset && t.dataset.cor){ layout.cores = layout.cores || {}; layout.cores[t.dataset.cor] = t.value; aplicarLayout(); salvarLayout(); }
   if (t.dataset && t.dataset.medida){ layout[t.dataset.medida] = +t.value; aplicarLayout(); salvarLayout();
     document.querySelectorAll(`[data-medida="${t.dataset.medida}"]`).forEach(i => { if (i !== t) i.value = t.value; }); }
