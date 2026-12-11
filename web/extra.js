@@ -47,16 +47,18 @@ async function vigiarFila(){
 function decada(a){ return a ? Math.floor(+a / 10) * 10 + 's' : ''; }
 function opcoes(lista){ return [...new Set(lista.filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'pt-BR')); }
 
-function filtrados(){
+// ignorar: o filtro que não entra na conta (para montar as opções da própria lista)
+function filtrados(ignorar){
   const q = busca.trim().toLowerCase();
+  const usa = k => filtro[k] && k !== ignorar;
   let fs = bib.filmes.filter(f =>
-    (!filtro.status || f.status === filtro.status) &&
-    (!filtro.diretor || (f.diretores || []).includes(filtro.diretor)) &&
-    (!filtro.pais || f.pais_nome === filtro.pais) &&
-    (!filtro.decada || decada(f.ano) === filtro.decada) &&
-    (!filtro.genero || (f.generos || []).includes(filtro.genero)) &&
-    (!filtro.idioma || f.idioma_original === filtro.idioma) &&
-    (!filtro.qualidade || f.qualidade === filtro.qualidade) &&
+    (!usa('status') || f.status === filtro.status) &&
+    (!usa('diretor') || (f.diretores || []).includes(filtro.diretor)) &&
+    (!usa('pais') || f.pais_nome === filtro.pais) &&
+    (!usa('decada') || decada(f.ano) === filtro.decada) &&
+    (!usa('genero') || (f.generos || []).includes(filtro.genero)) &&
+    (!usa('idioma') || f.idioma_original === filtro.idioma) &&
+    (!usa('qualidade') || f.qualidade === filtro.qualidade) &&
     (!q || [f.titulo, f.titulo_exibir, f.titulo_pt, f.titulo_original, ...Object.values(f.titulos || {}), ...(f.diretores || [])].some(x => (x || '').toLowerCase().includes(q))));
   const cmp = {
     titulo: (a, b) => a.titulo_exibir.localeCompare(b.titulo_exibir, 'pt-BR'),
@@ -65,7 +67,7 @@ function filtrados(){
     pais: (a, b) => (a.pais_nome || '').localeCompare(b.pais_nome || '') || a.titulo.localeCompare(b.titulo, 'pt-BR'),
     status: (a, b) => ORDEM_STATUS.indexOf(a.status) - ORDEM_STATUS.indexOf(b.status) || a.titulo.localeCompare(b.titulo, 'pt-BR'),
   }[ordem];
-  return fs.sort(cmp);
+  return ignorar ? fs : fs.sort(cmp);
 }
 
 function sel(id, rotulo, valores, atual, nome = v => v){
@@ -89,16 +91,17 @@ function blocoPend(){
 }
 
 function blocoFiltros(){
-  const fs = bib.filmes;
+  // cada lista só mostra o que existe nos filmes que passam pelos outros filtros (País = Alemanha → diretores com filme alemão)
+  const de = (k, pega) => { const v = opcoes(filtrados(k).flatMap(f => [].concat(pega(f) || []))); if (filtro[k] && !v.includes(filtro[k])) v.unshift(filtro[k]); return v; };
   return `<div class="bloco" data-bloco="filtros"><h3 data-txt="bib.filtros">Filtros</h3><div class="filtros">
     <input type="search" id="bBusca" placeholder="Título ou diretor" value="${esc(busca)}">
-    ${sel('diretor', 'Diretor', opcoes(fs.flatMap(f => f.diretores || [])), filtro.diretor)}
-    ${sel('pais', 'País', opcoes(fs.map(f => f.pais_nome)), filtro.pais)}
-    ${sel('decada', 'Década', opcoes(fs.map(f => decada(f.ano))), filtro.decada)}
-    ${sel('genero', 'Gênero', opcoes(fs.flatMap(f => f.generos || [])), filtro.genero)}
-    ${sel('idioma', 'Idioma original', opcoes(fs.map(f => f.idioma_original)), filtro.idioma, nomeIdioma)}
-    ${sel('qualidade', 'Qualidade', opcoes(fs.map(f => f.qualidade)), filtro.qualidade)}
-    ${sel('status', 'Situação da legenda', ORDEM_STATUS, filtro.status, s => ROTULO[s])}
+    ${sel('diretor', 'Diretor', de('diretor', f => f.diretores), filtro.diretor)}
+    ${sel('pais', 'País', de('pais', f => f.pais_nome), filtro.pais)}
+    ${sel('decada', 'Década', de('decada', f => decada(f.ano)), filtro.decada)}
+    ${sel('genero', 'Gênero', de('genero', f => f.generos), filtro.genero)}
+    ${sel('idioma', 'Idioma original', de('idioma', f => f.idioma_original), filtro.idioma, nomeIdioma)}
+    ${sel('qualidade', 'Qualidade', de('qualidade', f => f.qualidade), filtro.qualidade)}
+    ${sel('status', 'Situação da legenda', (s => ORDEM_STATUS.filter(x => s.has(x) || x === filtro.status))(new Set(filtrados('status').map(f => f.status))), filtro.status, s => ROTULO[s])}
     <select id="bOrdem">${[['titulo', 'Ordem: título'], ['ano', 'Ordem: ano'], ['recentes', 'Ordem: mais recentes'], ['pais', 'Ordem: país'], ['status', 'Ordem: pendências']].map(([v, t]) =>
       `<option value="${v}" ${v === ordem ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <button class="mini" id="bLimpar">Limpar</button></div></div>`;
