@@ -605,6 +605,8 @@ async function desenharConfig(){
   el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="cfg.titulo">Configurações</h2>
     <p class="sub">As chaves ficam guardadas criptografadas, só para o seu usuário. Nada disso vai para o GitHub.</p></div>
     <div class="acoes"><button class="btn2" id="cAssist">Assistente de configuração</button></div></div>
+    <div class="bloco" data-bloco="cfg-tema"><h3>Tema</h3><div class="temas">${TEMAS.map(([v, n]) =>
+      `<button class="tema ${(layout.tema || '') === v ? 'on' : ''}" data-escolher-tema="${v}"><span class="amostra" data-amostra="${v || 'cinema'}"><i></i><i></i><i></i></span>${n}</button>`).join('')}</div></div>
     <div class="bloco" data-bloco="cfg-pastas"><h3>Pastas</h3>
       ${[['biblioteca', 'Biblioteca de filmes'], ['entrada', 'Entrada (onde a vigia junta os arquivos novos)'], ['vigiar', 'Pasta vigiada (Downloads)'], ['legendas', 'Legendas feitas pelo app (Whisper e traduções)']].map(([k, r]) =>
         `<div class="campo"><label>${r}</label><div class="lin"><input type="text" data-cfg="${k}" value="${esc(cfg[k])}"><button class="mini" data-pasta="${k}">Escolher…</button></div></div>`).join('')}
@@ -662,6 +664,8 @@ el.addEventListener('click', async e => {
     const r = await api('/api/testar', {servico: ts.dataset.testar}); m.textContent = r.msg; m.className = 'msg ' + (r.ok ? 'ok' : 'err'); return; }
   if (t.closest('#cSalvar')) return salvarConfig();
   if (t.closest('#cAssist') && window.CCAssistente) return window.CCAssistente();
+  const bt = t.closest('[data-escolher-tema]');
+  if (bt){ layout.tema = bt.dataset.escolherTema; layout.cores = {}; aplicarLayout(); salvarLayout(); document.querySelectorAll('[data-escolher-tema]').forEach(x => x.classList.toggle('on', x === bt)); return; }
 });
 el.addEventListener('change', async e => {
   if (CC.vista !== 'config') return;
@@ -703,6 +707,7 @@ function migrarLayout(){
   }
 }
 
+const TEMAS = [['', 'Cinema (padrão)'], ['meianoite', 'Meia-noite'], ['ametista', 'Ametista'], ['grafite', 'Grafite'], ['sepia', 'Sépia'], ['papel', 'Papel (claro)']];
 function aplicarLayout(){
   const r = document.documentElement.style;
   for (const [v] of VARS) r.removeProperty(v);
@@ -710,7 +715,8 @@ function aplicarLayout(){
   for (const [k, v] of Object.entries(layout.cores || {})) r.setProperty(k, v);
   if (layout.fonte) r.setProperty('--fonte', layout.fonte);
   const tema = new URLSearchParams(location.search).get('tema') ?? layout.tema;  // ?tema=... só para ver, sem salvar
-  if (tema) document.body.dataset.tema = tema; else delete document.body.dataset.tema;
+  const raiz = document.documentElement;
+  if (tema && TEMAS.some(([v]) => v === tema)) raiz.dataset.tema = tema; else delete raiz.dataset.tema;
   for (const [k, v, , , , , , un] of MEDIDAS) if (layout[k]) r.setProperty(v, layout[k] + un);
   // menu: ordem e itens escondidos
   const nav = $('#nav');
@@ -874,7 +880,6 @@ function corAtual(v){
   if (/^#[0-9a-f]{3}$/i.test(c)) return '#' + [...c.slice(1)].map(x => x + x).join('');
   return '#000000';
 }
-const TEMAS = [['', 'Padrão'], ['cortina', 'Cortina vermelha']];
 function controlesAparencia(){
   return `<label>Tema <select data-tema>${TEMAS.map(([v, n]) => `<option value="${v}" ${(layout.tema || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <div class="cores">${VARS.map(([v, n]) => `<label>${n}<input type="color" data-cor="${v}" value="${corAtual(v)}"></label>`).join('')}</div>
@@ -901,7 +906,7 @@ function sincronizarControles(){
 }
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset && 'tema' in t.dataset){ layout.tema = t.value; aplicarLayout(); salvarLayout(); return; }
+  if (t.dataset && 'tema' in t.dataset){ layout.tema = t.value; layout.cores = {}; aplicarLayout(); sincronizarControles(); salvarLayout(); return; }
   if (t.dataset && t.dataset.cor){ layout.cores = layout.cores || {}; layout.cores[t.dataset.cor] = t.value; aplicarLayout(); salvarLayout(); }
   if (t.dataset && t.dataset.medida){ layout[t.dataset.medida] = +t.value; aplicarLayout(); salvarLayout();
     document.querySelectorAll(`[data-medida="${t.dataset.medida}"]`).forEach(i => { if (i !== t) i.value = t.value; }); }

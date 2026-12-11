@@ -1,44 +1,59 @@
-/* Temas: cada um só vale com <body data-tema="...">. Tudo desenhado em CSS, sem imagens. */
+/* Temas pré-definidos: cada um é só uma paleta (variáveis). O desenho fica em visual.css.
+   Escolha em Configurações > Aparência e layout > Tema. Sem tema = Cinema. */
 
-/* ---------------------------------------------------------------- Cortina vermelha */
-body[data-tema="cortina"]{
-  --bg:#1a0306;--side:#0c0c0c;--panel:rgba(48,6,14,.88);--panel2:rgba(70,10,22,.92);--line:#7a5a2a;
-  --ink:#f6ecd9;--mute:#dcc7a3;--dim:#b49a74;--seat:#8f0f22;--lamp:#d9b25f;--ok:#9fd8a8;--bad:#ffb0a0;
-  --fonte:Georgia,"Palatino Linotype","Book Antiqua",Cambria,serif;
-  --chevron:linear-gradient(135deg,#0d0d0d 25%,transparent 25%) -22px 0/44px 44px,
-            linear-gradient(225deg,#0d0d0d 25%,transparent 25%) -22px 0/44px 44px,
-            linear-gradient(315deg,#0d0d0d 25%,transparent 25%) 0 0/44px 44px,
-            linear-gradient(45deg,#0d0d0d 25%,transparent 25%) 0 0/44px 44px,#ece6da;
+/* Cinema (padrão): bordô profundo com âmbar de lanterninha */
+:root{
+  --bg:#120a0e;--side:#170c12;--panel:#1f1219;--panel2:#291820;--line:#3a2630;
+  --ink:#f5ece8;--mute:#bfaeb2;--dim:#8f7c82;--seat:#9b2246;--lamp:#ffb454;--ok:#5fd39a;--bad:#ff8c9b;--roxo:#c49bff;
+  --on-seat:#fff;--on-lamp:#24100a;
+  --grad:radial-gradient(1200px 600px at 75% -10%,rgba(155,34,70,.28),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(255,180,84,.08),transparent 60%),#120a0e;
+  --head:transparent;--log:#0c0609;
 }
-body[data-tema="cortina"] h1,body[data-tema="cortina"] h2,body[data-tema="cortina"] h3{font-family:var(--fonte);color:var(--lamp);font-weight:600;letter-spacing:.01em}
-body[data-tema="cortina"] header{background:linear-gradient(#120204,#250408);border-bottom:2px solid var(--lamp)}
-body[data-tema="cortina"] .logo{background:var(--seat);box-shadow:0 0 0 1px var(--lamp)}
-/* faixa sob o cabeçalho: o piso em zigue-zague */
-body[data-tema="cortina"] .strip{height:22px;background:var(--chevron);background-size:22px 22px,22px 22px,22px 22px,22px 22px;
-  background-position:-11px 0,-11px 0,0 0,0 0;border-bottom:2px solid var(--lamp)}
 
-/* cortina: dobras verticais com luz de cima e sombra embaixo */
-body[data-tema="cortina"] main{background:
-  radial-gradient(ellipse 90% 55% at 50% -8%,rgba(255,190,150,.22),transparent 70%),
-  linear-gradient(180deg,rgba(0,0,0,.25),transparent 18%,transparent 70%,rgba(0,0,0,.55)),
-  repeating-linear-gradient(90deg,#3d020a 0,#6e0714 14px,#a3111f 27px,#c5212e 33px,#a3111f 39px,#6e0714 52px,#3d020a 66px),
-  #5a0610}
-body[data-tema="cortina"] .form,body[data-tema="cortina"] .fila,body[data-tema="cortina"] .largura{border-color:rgba(217,178,95,.35);background:transparent}
+/* Meia-noite: azul profundo em degradê, cards em vidro */
+:root[data-tema="meianoite"]{
+  --bg:#050b2e;--side:rgba(6,14,58,.75);--panel:rgba(22,40,120,.45);--panel2:rgba(35,60,160,.45);--line:rgba(140,170,255,.22);
+  --ink:#f2f5ff;--mute:#b8c4f0;--dim:#8393c9;--seat:#2f5bff;--lamp:#7fb2ff;--ok:#6fe0b0;--bad:#ff9aa8;--roxo:#c3b2ff;
+  --on-seat:#fff;--on-lamp:#061033;
+  --grad:linear-gradient(170deg,#061046 0%,#0a2aa8 48%,#06134f 78%,#030820 100%);
+  --log:#030820;
+}
 
-/* menu lateral: piso em chevron preto e branco, com os botões por cima */
-body[data-tema="cortina"] nav{background:var(--chevron);border-right:2px solid var(--lamp)}
-body[data-tema="cortina"] nav button{background:rgba(12,2,4,.9);color:var(--mute);border:1px solid rgba(217,178,95,.35);margin-bottom:2px}
-body[data-tema="cortina"] nav button:hover:not(.on){background:rgba(60,8,16,.95);color:var(--ink)}
-body[data-tema="cortina"] nav button.on{background:var(--seat);color:#fff6e0;border-color:var(--lamp)}
-body[data-tema="cortina"] nav small{background:rgba(12,2,4,.9);border-radius:6px;padding:4px 10px;color:var(--dim)}
+/* Ametista: roxo com blocos claros, como app de viagem */
+:root[data-tema="ametista"]{
+  --bg:#17113a;--side:rgba(28,20,70,.8);--panel:rgba(62,46,140,.5);--panel2:rgba(84,64,180,.45);--line:rgba(190,170,255,.25);
+  --ink:#f6f2ff;--mute:#cbc0f5;--dim:#9a8cd2;--seat:#7b5cff;--lamp:#b9a4ff;--ok:#7be0b5;--bad:#ff9db0;--roxo:#e0d4ff;
+  --on-seat:#fff;--on-lamp:#1c1240;
+  --grad:radial-gradient(900px 600px at 85% 0%,rgba(123,92,255,.45),transparent 60%),radial-gradient(700px 500px at 0% 100%,rgba(90,60,200,.35),transparent 60%),#17113a;
+  --log:#0f0a2a;
+}
 
-/* cards e blocos em bordô, com borda dourada fina */
-body[data-tema="cortina"] .bloco,body[data-tema="cortina"] .job,body[data-tema="cortina"] .vazio{background:var(--panel);border-color:rgba(217,178,95,.45);
-  box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(2px)}
-body[data-tema="cortina"] .ficha{background:#22040a;border-color:var(--lamp)}
-body[data-tema="cortina"] textarea,body[data-tema="cortina"] input[type=text],body[data-tema="cortina"] input[type=password],body[data-tema="cortina"] select{background:rgba(20,2,6,.85);border-color:rgba(217,178,95,.4)}
-body[data-tema="cortina"] .go{background:linear-gradient(#e8c877,#b88a2e);color:#2a0508;font-family:var(--fonte)}
-body[data-tema="cortina"] .apps button,body[data-tema="cortina"] .ghost{border-color:rgba(217,178,95,.45);color:var(--mute)}
-body[data-tema="cortina"] .form p.sub{color:var(--mute)}
-body[data-tema="cortina"] *{scrollbar-color:rgba(217,178,95,.55) rgba(20,2,6,.35)}
-body[data-tema="cortina"] *:hover{scrollbar-color:var(--lamp) rgba(20,2,6,.35)}
+/* Grafite: cinza neutro com verde-menta */
+:root[data-tema="grafite"]{
+  --bg:#111315;--side:#16191c;--panel:#1c2024;--panel2:#242a2f;--line:#30373d;
+  --ink:#eef2f4;--mute:#a9b3ba;--dim:#7b868e;--seat:#1f8f78;--lamp:#4fe0b8;--ok:#4fe0b8;--bad:#ff8f8f;--roxo:#a9b8ff;
+  --on-seat:#fff;--on-lamp:#06231c;
+  --grad:radial-gradient(1000px 500px at 80% -10%,rgba(79,224,184,.10),transparent 60%),#111315;
+  --log:#0b0d0e;
+}
+
+/* Sépia: cinema clássico, marrom quente e dourado */
+:root[data-tema="sepia"]{
+  --bg:#1a130d;--side:#1f1710;--panel:#271d14;--panel2:#31251a;--line:#4a3826;
+  --ink:#f6ead8;--mute:#cdb99c;--dim:#9c8769;--seat:#8a5a24;--lamp:#e8b86b;--ok:#a8d58a;--bad:#f2a08a;--roxo:#d9b8f0;
+  --on-seat:#fff8ec;--on-lamp:#2a1a08;
+  --fonte-titulo:Georgia,"Palatino Linotype",Cambria,serif;
+  --grad:radial-gradient(1100px 600px at 70% -10%,rgba(232,184,107,.16),transparent 60%),#1a130d;
+  --log:#120c07;
+}
+
+/* Papel: claro, cards brancos com bastante respiro */
+:root[data-tema="papel"]{
+  --bg:#f1f2f6;--side:#ffffff;--panel:#ffffff;--panel2:#f3f4f8;--line:#e1e3ea;
+  --ink:#1b1d26;--mute:#5d6273;--dim:#8a8fa0;--seat:#3a4cd6;--lamp:#3a4cd6;--ok:#11875d;--bad:#d23b4e;--roxo:#6e4cd6;
+  --on-seat:#fff;--on-lamp:#fff;
+  --grad:linear-gradient(180deg,#e9ebf3,#f4f5f8 240px);
+  --sombra:0 1px 2px rgba(20,24,40,.06),0 6px 20px rgba(20,24,40,.06);
+  --sombra-alta:0 2px 4px rgba(20,24,40,.08),0 14px 34px rgba(20,24,40,.12);
+  --log:#f3f4f8;--log-ink:#3b4050;
+}

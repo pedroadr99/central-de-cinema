@@ -1,0 +1,103 @@
+/* Identidade visual: tipografia, cards, ícones e movimento. As cores vêm do tema (temas.css). */
+:root{
+  --raio:16px;--raio-p:10px;
+  --sombra:0 1px 2px rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.22);
+  --sombra-alta:0 2px 6px rgba(0,0,0,.3),0 18px 40px rgba(0,0,0,.35);
+  --mov:.18s cubic-bezier(.2,.7,.3,1);
+  --fonte:"Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  --fonte-titulo:"Segoe UI Variable Display","Segoe UI",-apple-system,"SF Pro Display",system-ui,sans-serif;
+}
+body{background:var(--grad,var(--bg));background-attachment:fixed;color:var(--ink);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--fonte-titulo);letter-spacing:-.01em}
+
+/* topo: sem a faixa de tracinhos, título limpo */
+.strip{display:none}
+header{background:var(--head,transparent);border-bottom:1px solid var(--line);padding:14px 24px;backdrop-filter:blur(10px)}
+header h1{font-size:19px;font-weight:700}
+.logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--seat),var(--lamp));box-shadow:0 4px 14px color-mix(in srgb,var(--seat) 45%,transparent)}
+.logo::after{border-left-color:var(--on-seat)}
+.apps button,.ghost{border-radius:999px;padding:6px 14px;transition:background var(--mov),border-color var(--mov),color var(--mov),transform var(--mov)}
+.apps button:hover,.ghost:hover{background:var(--panel2);transform:translateY(-1px)}
+
+/* menu lateral com ícones em blocos arredondados */
+nav{background:var(--side);padding:18px 12px;gap:4px;border-right:1px solid var(--line)}
+nav button{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;font-size:14.5px;transition:background var(--mov),color var(--mov),transform var(--mov)}
+nav button .ico{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;background:var(--panel2);border:1px solid var(--line);transition:background var(--mov),border-color var(--mov),transform var(--mov)}
+nav button .ico svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav button:hover:not(.on){background:color-mix(in srgb,var(--panel2) 70%,transparent);color:var(--ink)}
+nav button:hover .ico{transform:scale(1.06);border-color:var(--lamp)}
+nav button.on{background:color-mix(in srgb,var(--seat) 22%,transparent);color:var(--ink)}
+nav button.on .ico{background:var(--seat);border-color:var(--seat);color:var(--on-seat);box-shadow:0 6px 16px color-mix(in srgb,var(--seat) 45%,transparent)}
+nav button .badge{margin-left:auto}
+.badge{color:var(--on-lamp)}
+
+/* painéis */
+.form,.fila,.largura{border-color:var(--line)}
+.form h2,.fila h2{font-size:26px;font-weight:700}
+.form p.sub{color:var(--mute)}
+
+/* cards e blocos */
+.bloco,.job,.vazio{border-radius:var(--raio);border-color:var(--line);box-shadow:var(--sombra)}
+.bloco{background:var(--panel);padding:18px 20px;backdrop-filter:blur(8px)}
+.bloco>h3{font-size:15px;font-weight:650;color:var(--ink)}
+.job{background:var(--panel);padding:14px 16px;transition:transform var(--mov),box-shadow var(--mov),border-color var(--mov);backdrop-filter:blur(8px)}
+.job:hover{transform:translateY(-2px);box-shadow:var(--sombra-alta)}
+.job.rodando{border-color:var(--lamp);box-shadow:var(--sombra),0 0 0 1px var(--lamp) inset}
+.vazio{box-shadow:none;background:color-mix(in srgb,var(--panel) 50%,transparent)}
+.pend button{border-radius:14px;padding:12px 14px;background:var(--panel2);transition:transform var(--mov),box-shadow var(--mov),border-color var(--mov)}
+.pend button:hover{transform:translateY(-2px);box-shadow:var(--sombra-alta)}
+.pend b{font-size:26px;font-family:var(--fonte-titulo)}
+
+/* pôsteres: sobem e a imagem aproxima um pouco */
+.card .cap{border-radius:12px;box-shadow:var(--sombra);transition:transform var(--mov),box-shadow var(--mov),border-color var(--mov)}
+.card img{transition:transform .35s cubic-bezier(.2,.7,.3,1)}
+.card:hover .cap{transform:translateY(-4px);box-shadow:var(--sombra-alta)}
+.card:hover img{transform:scale(1.04)}
+.card .nm{font-weight:600}
+
+/* botões */
+.go{background:var(--lamp);color:var(--on-lamp);border-radius:12px;box-shadow:0 6px 18px color-mix(in srgb,var(--lamp) 35%,transparent);transition:transform var(--mov),box-shadow var(--mov),filter var(--mov)}
+.go:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06);box-shadow:0 10px 26px color-mix(in srgb,var(--lamp) 45%,transparent)}
+.btn,.btn2,.mini{border-radius:var(--raio-p);transition:background var(--mov),border-color var(--mov),transform var(--mov),color var(--mov)}
+.btn:hover,.btn2:hover,.mini:hover{transform:translateY(-1px);border-color:var(--lamp)}
+.btn2.forte{background:var(--seat);border-color:var(--seat);color:var(--on-seat)}
+.btn2.forte:hover{filter:brightness(1.08)}
+.chip{transition:border-color var(--mov),color var(--mov),background var(--mov)}
+
+/* campos */
+textarea,input[type=text],input[type=search],input[type=password],select,.filtros select,.filtros input{border-radius:var(--raio-p);background:var(--panel2);border:1px solid var(--line);color:var(--ink);transition:border-color var(--mov),box-shadow var(--mov)}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--lamp);box-shadow:0 0 0 3px color-mix(in srgb,var(--lamp) 25%,transparent)}
+select option{background:var(--side);color:var(--ink)}
+pre.log{background:var(--log);color:var(--log-ink,var(--mute))}
+
+/* janelas (ficha, assistente, tutorial) */
+.fundo{background:rgba(5,5,10,.55);backdrop-filter:blur(4px)}
+.ficha{background:var(--side);border-radius:20px;box-shadow:var(--sombra-alta)}
+#tutBalao,.painel-edicao{background:var(--side);box-shadow:var(--sombra-alta)}
+nav button.on{color:var(--ink)}
+
+/* quem prefere menos movimento no sistema fica sem animação */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}
+  .job:hover,.pend button:hover,.card:hover .cap,.card:hover img,.go:hover,.btn:hover,.btn2:hover,.mini:hover,nav button:hover .ico{transform:none!important}}
+
+/* menu um pouco mais largo para caber os ícones */
+main{grid-template-columns:224px minmax(0,1fr) minmax(0,1.05fr)}
+main.largo{grid-template-columns:224px minmax(0,1fr) 330px}
+
+/* etapas da tarefa (barra da Fila) nas cores do tema */
+.reel div.d{background:color-mix(in srgb,var(--seat) 30%,var(--panel2));color:var(--ink)}
+.reel div.r{background:color-mix(in srgb,var(--lamp) 28%,var(--panel2));color:var(--ink)}
+
+/* escolha de tema em Configurações: amostras das paletas */
+.temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--e3,12px)}
+.tema{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);font-size:13.5px;font-weight:600;transition:transform var(--mov),border-color var(--mov),box-shadow var(--mov)}
+.tema:hover{transform:translateY(-2px);box-shadow:var(--sombra-alta)}
+.tema.on{border-color:var(--lamp);box-shadow:0 0 0 2px var(--lamp) inset}
+.amostra{display:flex;width:100%;height:46px;border-radius:10px;overflow:hidden;border:1px solid rgba(128,128,128,.25)}
+.amostra i{flex:1}
+.amostra[data-amostra="cinema"] i:nth-child(1){background:#120a0e}.amostra[data-amostra="cinema"] i:nth-child(2){background:#9b2246}.amostra[data-amostra="cinema"] i:nth-child(3){background:#ffb454}
+.amostra[data-amostra="meianoite"] i:nth-child(1){background:#061046}.amostra[data-amostra="meianoite"] i:nth-child(2){background:#2f5bff}.amostra[data-amostra="meianoite"] i:nth-child(3){background:#7fb2ff}
+.amostra[data-amostra="ametista"] i:nth-child(1){background:#17113a}.amostra[data-amostra="ametista"] i:nth-child(2){background:#7b5cff}.amostra[data-amostra="ametista"] i:nth-child(3){background:#b9a4ff}
+.amostra[data-amostra="grafite"] i:nth-child(1){background:#111315}.amostra[data-amostra="grafite"] i:nth-child(2){background:#1f8f78}.amostra[data-amostra="grafite"] i:nth-child(3){background:#4fe0b8}
+.amostra[data-amostra="sepia"] i:nth-child(1){background:#1a130d}.amostra[data-amostra="sepia"] i:nth-child(2){background:#8a5a24}.amostra[data-amostra="sepia"] i:nth-child(3){background:#e8b86b}
+.amostra[data-amostra="papel"] i:nth-child(1){background:#f1f2f6}.amostra[data-amostra="papel"] i:nth-child(2){background:#ffffff}.amostra[data-amostra="papel"] i:nth-child(3){background:#3a4cd6}
