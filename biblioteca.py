@@ -38,7 +38,7 @@ for _p in (TMDB_DIR, POSTERS):
 EXT_VIDEO = {".mkv", ".mp4", ".avi", ".m4v", ".mov", ".mpg", ".mpeg", ".wmv", ".ts", ".webm", ".m2ts", ".divx", ".ogm"}
 EXT_SUB = {".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt", ".sup"}
 EXT_TEMP = {".crdownload", ".part", ".tmp", ".opdownload", ".download", ".partial", ".!qb", ".!ut"}
-NO_WINDOW = 0x08000000
+NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 UA = "CentralCinema v1.0"
 lock = threading.RLock()
 
@@ -209,6 +209,10 @@ def gravar_json(caminho: Path, dados):
             time.sleep(0.2)
 
 
+MAC = sys.platform == "darwin"
+_TEM_D = not MAC and Path("D:/").exists()  # o PC do Pedro tem o HD de filmes em D:
+_VIDEOS = Path.home() / ("Movies" if MAC else "Videos")
+
 if sys.platform == "win32":
     import ctypes
     import ctypes.wintypes as wt
@@ -241,20 +245,31 @@ if sys.platform == "win32":
             return ctypes.string_at(bo.pbData, bo.cbData).decode("utf-8")
         finally:
             ctypes.windll.kernel32.LocalFree(bo.pbData)
-else:  # Mac: será trocado pelas Chaves do sistema na versão para Mac
+else:  # Mac: o segredo fica no Keychain (Chaves); o config.json guarda só uma referência
+    import secrets as _sec
+
     def proteger(texto: str) -> str:
-        return "plain:" + base64.b64encode(texto.encode()).decode()
+        conta = "segredo-" + _sec.token_hex(8)
+        r = subprocess.run(["security", "add-generic-password", "-U", "-s", "Central de Cinema", "-a", conta, "-w", texto],
+                           capture_output=True, timeout=30)
+        if r.returncode != 0:
+            raise OSError("O Keychain recusou guardar o segredo")
+        return "keychain:" + conta
 
     def revelar(guardado: str) -> str:
-        return base64.b64decode(guardado[6:]).decode() if guardado and guardado.startswith("plain:") else ""
+        if not guardado or not guardado.startswith("keychain:"):
+            return ""
+        r = subprocess.run(["security", "find-generic-password", "-s", "Central de Cinema", "-a", guardado[9:], "-w"],
+                           capture_output=True, text=True, timeout=30)
+        return r.stdout.rstrip("\n") if r.returncode == 0 else ""
 
 
 # ------------------------------------------------------------------ configuração
 SEGREDOS = ("tmdb", "os_chave", "os_senha", "deepl", "anthropic", "openai", "azure")
 PADRAO = {
-    "biblioteca": r"D:\FILMES" if Path("D:/").exists() else str(Path.home() / "Videos" / "Filmes"),
-    "entrada": r"D:\Entrada" if Path("D:/").exists() else str(Path.home() / "Videos" / "Entrada"),
-    "legendas": r"D:\Legendas" if Path("D:/").exists() else str(Path.home() / "Videos" / "Legendas"),
+    "biblioteca": r"D:\FILMES" if _TEM_D else str(_VIDEOS / "Filmes"),
+    "entrada": r"D:\Entrada" if _TEM_D else str(_VIDEOS / "Entrada"),
+    "legendas": r"D:\Legendas" if _TEM_D else str(_VIDEOS / "Legendas"),
     "configurado": False,
     "vigiar": str(Path.home() / "Downloads"),
     "vigia_ativo": True,
@@ -371,6 +386,8 @@ def atualizar_config(d):
 
 
 def atalho_inicio() -> Path:
+    if MAC:
+        return Path.home() / "Library" / "LaunchAgents" / "com.centraldecinema.plist"
     return Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "Central de Cinema (segundo plano).lnk"
 
 
@@ -378,6 +395,13 @@ def definir_inicio(ligar):
     lnk = atalho_inicio()
     if not ligar:
         lnk.unlink(missing_ok=True)
+        return
+    if MAC:  # LaunchAgent: abre em segundo plano quando a pessoa entra no Mac
+        import plistlib
+        lnk.parent.mkdir(parents=True, exist_ok=True)
+        with open(lnk, "wb") as f:
+            plistlib.dump({"Label": "com.centraldecinema", "ProgramArguments": [sys.executable, str(CENTRAL / "servidor.py"), "--sem-janela"],
+                           "WorkingDirectory": str(CENTRAL), "RunAtLoad": True}, f)
         return
     pyw = Path(sys.executable).with_name("pythonw.exe")
     script = CENTRAL / "servidor.py"
@@ -1186,7 +1210,7 @@ def usar_corrigida(legenda):
 
 
 def extrair_embutida(j, video: Path, indice, destino: Path):
-    code = srv.rodar(j, [srv.FFMPEG_BIN / "ffmpeg.exe", "-v", "error", "-y", "-i", video,
+    code = srv.rodar(j, [srv.FFMPEG, "-v", "error", "-y", "-i", video,
                          "-map", f"0:{indice}", destino])
     if code != 0 or not destino.exists():
         raise RuntimeError("Não consegui extrair a legenda embutida (pode ser legenda em imagem).")

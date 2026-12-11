@@ -33,6 +33,14 @@ Tudo o que é seu fica em `dados\`, que **nunca vai para o GitHub**: chaves (cri
 
 No GitHub Desktop, *Fetch origin* e *Pull*. Depois, se o painel estiver aberto, feche a janela e abra de novo. Para atualizar os programas (yt-dlp, FFmpeg, Whisper), use a aba **Ferramentas**.
 
-## Mac
+## Instalar no Mac (Apple Silicon: M1 ou mais novo)
 
-Ainda não. A versão para Mac (Apple Silicon) vem depois.
+1. Baixe o repositório pelo GitHub Desktop, como no Windows.
+2. Abra o **Terminal**, digite `cd ` (com espaço), arraste a pasta do repositório para a janela e tecle Enter. Depois rode:
+   `bash instalar.sh`
+3. O instalador usa o Homebrew (instala se faltar) para o Python, FFmpeg, yt-dlp e Deno; instala o **mlx-whisper**, a versão do Whisper feita para o chip da Apple; compila o alass; e cria o app **Central de Cinema** em `~/Applications`.
+4. Abra o app. Na primeira vez, o assistente de configuração guia o resto.
+
+Diferenças no Mac: as chaves ficam no **Keychain**; a janela abre no Chrome ou Edge em modo app (sem eles, no navegador padrão); o Subtitle Edit não existe; "abrir em segundo plano" usa um item de início do macOS.
+
+A versão para Mac ainda não foi testada num Mac de verdade. Se algo falhar, o registro de cada tarefa (na Fila) e o arquivo `dados/servidor.log` mostram o erro.

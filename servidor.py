@@ -34,16 +34,32 @@ LOG = DADOS / "servidor.log"
 
 # Ferramentas: numa instalação nova (instalar.ps1) ficam todas em Central\tools.
 # Na instalação original do Pedro ficam na pasta de cima (Cinema\whisper310, Cinema\ffmpeg...).
+# No Mac (instalar.sh) os programas vêm do Homebrew e o Whisper é o mlx-whisper, feito para o Apple Silicon.
+MAC = sys.platform == "darwin"
 TOOLS = CENTRAL / "tools"
 _LEGADO = (CINEMA / "whisper310" / "Scripts" / "python.exe").exists() and not (TOOLS / "whisper-venv").exists()
 BASE = CINEMA if _LEGADO else TOOLS
-PYTHON = BASE / ("whisper310" if _LEGADO else "whisper-venv") / "Scripts" / "python.exe"
+VENV_BIN = "bin" if MAC else "Scripts"
+EXE = "" if MAC else ".exe"
+
+
+def _brew(nome):
+    return Path(shutil.which(nome) or f"/opt/homebrew/bin/{nome}")
+
+
+PYTHON = BASE / ("whisper310" if _LEGADO else "whisper-venv") / VENV_BIN / f"python{EXE}"
 MODEL_DIR = BASE / "modelos"
-FFMPEG_BIN = BASE / "ffmpeg" / "bin"
-FFPROBE = FFMPEG_BIN / "ffprobe.exe"
-YTDLP = BASE / "yt-dlp" / "yt-dlp.exe"
-DENO = BASE / "deno" / "deno.exe"
-LEGENDAS_PADRAO = Path(r"D:\Legendas") if Path("D:/").exists() else Path.home() / "Videos" / "Legendas"
+if MAC:
+    FFMPEG_BIN = _brew("ffmpeg").parent
+    YTDLP = _brew("yt-dlp")
+    DENO = _brew("deno")
+else:
+    FFMPEG_BIN = BASE / "ffmpeg" / "bin"
+    YTDLP = BASE / "yt-dlp" / "yt-dlp.exe"
+    DENO = BASE / "deno" / "deno.exe"
+FFMPEG = FFMPEG_BIN / f"ffmpeg{EXE}"
+FFPROBE = FFMPEG_BIN / f"ffprobe{EXE}"
+LEGENDAS_PADRAO = Path(r"D:\Legendas") if not MAC and Path("D:/").exists() else Path.home() / ("Movies" if MAC else "Videos") / "Legendas"
 
 
 def pasta_legendas() -> Path:
@@ -53,9 +69,11 @@ def pasta_legendas() -> Path:
     except Exception:
         return LEGENDAS_PADRAO
 MODELO = "medium"
-FFSUBSYNC = CENTRAL / "tools" / "ffsubsync-venv" / "Scripts" / "ffsubsync.exe"
-ALASS = CENTRAL / "tools" / "alass" / "alass-cli.exe"
-SUBTITLE_EDIT = CINEMA / "Aplicativos" / "Subtitle Edit" / "SubtitleEdit.exe"
+FFSUBSYNC = TOOLS / "ffsubsync-venv" / VENV_BIN / f"ffsubsync{EXE}"
+ALASS = TOOLS / "alass" / f"alass-cli{EXE}"
+if MAC and not ALASS.exists():
+    ALASS = Path(shutil.which("alass-cli") or shutil.which("alass") or ALASS)
+SUBTITLE_EDIT = CINEMA / "Aplicativos" / "Subtitle Edit" / "SubtitleEdit.exe"  # só no Windows (legado)
 CACHE_WHISPER = DADOS / "cache-whisper"
 
 APPS = [
@@ -65,7 +83,7 @@ APPS = [
 ]
 APPS = [a for a in APPS if (CINEMA / a[2]).exists()]  # só os programas que existem neste PC
 
-NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW
+NO_WINDOW = 0 if MAC else 0x08000000  # CREATE_NO_WINDOW (no Mac tem de ser 0)
 PORTAS = range(8765, 8781)
 
 DADOS.mkdir(parents=True, exist_ok=True)
@@ -187,7 +205,8 @@ def rodar(j, cmd, ao_ler=None, env=None, cwd=None):
         e.update(env)
     anota(j, "> " + " ".join(f'"{c}"' if " " in str(c) else str(c) for c in cmd))
     p = subprocess.Popen([str(c) for c in cmd], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                         stdin=subprocess.DEVNULL, env=e, cwd=cwd, creationflags=NO_WINDOW)
+                         stdin=subprocess.DEVNULL, env=e, cwd=cwd, creationflags=NO_WINDOW,
+                         start_new_session=MAC)
     with lock:
         procs[j["id"]] = p
     buf = b""
@@ -279,9 +298,14 @@ def etapa_whisper(j, video: Path, idioma: str, peso=(0, 100), destino: Path = No
     pasta = TMP / j["id"]
     pasta.mkdir(parents=True, exist_ok=True)
     atualiza(j, detalhe="Carregando o Whisper", inicio_etapa=time.time())
-    cmd = [PYTHON, "-m", "whisper", video, "--task", "transcribe", "--model", MODELO,
-           "--model_dir", MODEL_DIR, "--output_format", "srt", "--word_timestamps", "True",
-           "--output_dir", pasta, "--verbose", "True"]
+    if MAC:  # mlx-whisper: mesma saída do Whisper original, mas usando a GPU do Apple Silicon
+        cmd = [PYTHON.parent / "mlx_whisper", video, "--task", "transcribe", "--model", f"mlx-community/whisper-{MODELO}-mlx",
+               "--output-format", "srt", "--word-timestamps", "True", "--output-dir", pasta,
+               "--output-name", video.stem, "--verbose", "True"]
+    else:
+        cmd = [PYTHON, "-m", "whisper", video, "--task", "transcribe", "--model", MODELO,
+               "--model_dir", MODEL_DIR, "--output_format", "srt", "--word_timestamps", "True",
+               "--output_dir", pasta, "--verbose", "True"]
     if idioma:
         cmd += ["--language", idioma]
     while not gpu_lock.acquire(timeout=2):
@@ -319,7 +343,7 @@ def etapa_whisper(j, video: Path, idioma: str, peso=(0, 100), destino: Path = No
 
 
 TRADUTOR_PY = CENTRAL / "tradutor.py"
-IA_PYTHON = CENTRAL / "tools" / "ia-venv" / "Scripts" / "python.exe"
+IA_PYTHON = TOOLS / "ia-venv" / VENV_BIN / f"python{EXE}"
 MOTORES = {"claude_cli": "Claude (assinatura)", "codex_cli": "ChatGPT (assinatura)",
            "claude_api": "Claude (API)", "openai_api": "OpenAI (API)", "azure": "Azure Translator"}
 
@@ -470,6 +494,9 @@ def saida_de(cmd, timeout=30):
         return ""
 
 
+WHISPER_PKG = "mlx-whisper" if MAC else "openai-whisper"
+
+
 def versao_instalada(fid):
     if fid == "yt-dlp":
         return saida_de([YTDLP, "--version"]) if YTDLP.exists() else ""
@@ -477,10 +504,10 @@ def versao_instalada(fid):
         m = re.search(r"deno (\S+)", saida_de([DENO, "--version"])) if DENO.exists() else None
         return m.group(1) if m else ""
     if fid == "ffmpeg":
-        m = re.search(r"ffmpeg version (\S+)", saida_de([FFMPEG_BIN / "ffmpeg.exe", "-version"]))
+        m = re.search(r"ffmpeg version (\S+)", saida_de([FFMPEG, "-version"]))
         return m.group(1) if m else ""
     if fid == "whisper":
-        m = re.search(r"^Version: (\S+)", saida_de([PYTHON, "-m", "pip", "show", "openai-whisper"], 60), re.M)
+        m = re.search(r"^Version: (\S+)", saida_de([PYTHON, "-m", "pip", "show", WHISPER_PKG], 60), re.M)
         return m.group(1) if m else ""
     return ""
 
@@ -498,8 +525,9 @@ def versoes_mais_novas(forcar=False):
     fontes = {
         "yt-dlp": lambda: json.loads(ler_url("https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"))["tag_name"],
         "deno": lambda: json.loads(ler_url("https://api.github.com/repos/denoland/deno/releases/latest"))["tag_name"].lstrip("v"),
-        "ffmpeg": lambda: ler_url("https://www.gyan.dev/ffmpeg/builds/release-version").strip(),
-        "whisper": lambda: json.loads(ler_url("https://pypi.org/pypi/openai-whisper/json"))["info"]["version"],
+        "ffmpeg": lambda: (json.loads(ler_url("https://formulae.brew.sh/api/formula/ffmpeg.json"))["versions"]["stable"] if MAC
+                           else ler_url("https://www.gyan.dev/ffmpeg/builds/release-version").strip()),
+        "whisper": lambda: json.loads(ler_url(f"https://pypi.org/pypi/{WHISPER_PKG}/json"))["info"]["version"],
     }
     for fid, f in fontes.items():
         try:
@@ -561,7 +589,14 @@ def executar_atualizacao(j):
     fid = j["params"]["ferramenta"]
     antes = versao_instalada(fid)
     anota(j, f"Versão instalada: {antes or 'nenhuma'}")
-    if fid == "yt-dlp":
+    if MAC and fid in ("yt-dlp", "deno", "ffmpeg"):
+        while ocupado_fora(j):
+            atualiza(j, detalhe="Esperando a fila terminar")
+            time.sleep(3)
+        atualiza(j, detalhe=f"Atualizando pelo Homebrew: {fid}")
+        if rodar(j, [_brew("brew"), "upgrade", fid]) != 0:
+            raise RuntimeError("O Homebrew não conseguiu atualizar. Veja o registro.")
+    elif fid == "yt-dlp":
         while ocupado_fora(j):
             atualiza(j, detalhe="Esperando os downloads terminarem")
             time.sleep(3)
@@ -610,7 +645,7 @@ def executar_atualizacao(j):
             time.sleep(3)
         atualiza(j, detalhe="Atualizando o pacote do Whisper")
         # --no-deps: não mexe no PyTorch/CUDA, que já funciona com a placa de vídeo
-        if rodar(j, [PYTHON, "-m", "pip", "install", "--upgrade", "--no-deps", "openai-whisper"]) != 0:
+        if rodar(j, [PYTHON, "-m", "pip", "install", "--upgrade", "--no-deps", WHISPER_PKG]) != 0:
             raise RuntimeError("O pip não conseguiu atualizar o Whisper. Veja o registro.")
     else:
         raise RuntimeError("Ferramenta desconhecida.")
@@ -763,7 +798,7 @@ def rodar_metodo(j, res, ferramenta, ref: Path, sub: Path, saida_tmp: Path):
         if not ALASS.exists():
             raise RuntimeError("O alass não está instalado (tools\\alass).")
         cmd = [ALASS, ref, sub, saida_tmp]
-        env = {"ALASS_FFMPEG_PATH": str(FFMPEG_BIN / "ffmpeg.exe"), "ALASS_FFPROBE_PATH": str(FFPROBE)}
+        env = {"ALASS_FFMPEG_PATH": str(FFMPEG), "ALASS_FFPROBE_PATH": str(FFPROBE)}
     pct_re = re.compile(r"(\d{1,3}(?:\.\d+)?) ?%( ?\||\s+[\d.]+/s)")
     info = {}
 
@@ -999,7 +1034,13 @@ def cancelar(jid):
         atualiza(j, status="cancelando", detalhe="Cancelando")
         p = procs.get(jid)
         if p:
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True,
+            if MAC:
+                try:
+                    os.killpg(p.pid, 9)  # o grupo inteiro (ffmpeg e afins que o processo abriu)
+                except OSError:
+                    pass
+            else:
+              subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True,
                            creationflags=NO_WINDOW)
     salvar_historico()
     return True
@@ -1009,7 +1050,23 @@ def cancelar(jid):
 tk_lock = threading.Lock()
 
 
+def escolher_mac(tipo, inicial=""):
+    """Janela de escolha do próprio macOS (o tkinter não pode abrir fora da thread principal no Mac)."""
+    onde = f' default location POSIX file "{inicial}"' if inicial and Path(inicial).exists() else ""
+    if tipo == "pasta":
+        s = f'POSIX path of (choose folder with prompt "Escolha a pasta"{onde})'
+    else:
+        tipos = '{"mkv","mp4","avi","mpg","mpeg","mov","webm","m4v","ts"}' if tipo == "video" else '{"srt","ass","ssa"}'
+        s = (f'set l to choose file with prompt "Escolha os arquivos" of type {tipos} with multiple selections allowed{onde}\n'
+             'set r to ""\nrepeat with f in l\nset r to r & POSIX path of f & linefeed\nend repeat\nreturn r')
+    r = subprocess.run(["osascript", "-e", 'tell application "System Events" to activate', "-e", s],
+                       capture_output=True, text=True, timeout=600)
+    return [x.rstrip("/") if tipo == "pasta" else x for x in r.stdout.splitlines() if x.strip()]
+
+
 def escolher(tipo, inicial=""):
+    if MAC:
+        return escolher_mac(tipo, inicial)
     import tkinter as tk
     from tkinter import filedialog
     with tk_lock:
@@ -1165,6 +1222,14 @@ def janelas_explorer():
 
 def abrir_no_explorer(caminho):
     p = Path(caminho)
+    if MAC:  # Finder: mostra o arquivo selecionado ou abre a pasta, já na frente
+        if p.is_file():
+            subprocess.Popen(["open", "-R", str(p)])
+        elif p.exists() or p.parent.exists():
+            subprocess.Popen(["open", str(p if p.exists() else p.parent)])
+        else:
+            return False
+        return True
     try:
         antes = janelas_explorer()
     except Exception:
@@ -1404,7 +1469,7 @@ class Handler(BaseHTTPRequestHandler):
                     lnk = {a: l for a, _, l in APPS}.get(d["app"])
                     if not lnk or not (CINEMA / lnk).exists():
                         return self.enviar({"ok": False, "erro": "Atalho do aplicativo não encontrado."})
-                    os.startfile(str(CINEMA / lnk))
+                    (subprocess.Popen(["open", str(CINEMA / lnk)]) if MAC else os.startfile(str(CINEMA / lnk)))
                     return self.enviar({"ok": True})
                 if d.get("editor"):
                     return self.enviar({"ok": abrir_subtitle_edit(alvo)})
@@ -1501,6 +1566,13 @@ def criar_sincronias(d):
 
 # ------------------------------------------------------------- janela
 def edge():
+    if MAC:  # Chrome ou Edge no modo app; se não houver, o navegador padrão
+        for a in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                  "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+                  "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"):
+            if Path(a).exists():
+                return Path(a)
+        return None
     for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles"),
                  os.environ.get("LOCALAPPDATA")):
         if base:
