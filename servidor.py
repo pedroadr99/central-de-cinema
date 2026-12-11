@@ -1381,6 +1381,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.enviar(biblioteca.atualizar_config(d))
             if rota == "/api/layout":
                 return self.enviar(biblioteca.salvar_layout(d))
+            if rota == "/api/ingrid/conversar":
+                import ingrid_chat
+                return self.enviar(ingrid_chat.conversar(d.get("mensagens") or []))
             if rota == "/api/biblioteca/ler":
                 with lock:
                     rodando = any(x["tipo"] == "ler_biblioteca" and x["status"] in ("fila", "rodando") for x in jobs.values())
@@ -1439,6 +1442,8 @@ class Handler(BaseHTTPRequestHandler):
                         return self.enviar(biblioteca.enviar_poster(fid, d.get("dados", "")))
                     if rota == "/api/filme/poster_padrao":
                         return self.enviar(biblioteca.poster_padrao(fid))
+                    if rota == "/api/filme/queimada":
+                        return self.enviar(biblioteca.marcar_queimada(fid, d.get("idioma", "")))
                 except RuntimeError as e:
                     return self.enviar({"ok": False, "erro": str(e)})
             if rota == "/api/sync_corrigida":

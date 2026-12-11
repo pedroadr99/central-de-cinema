@@ -280,6 +280,7 @@ PADRAO = {
     "tradutor": "codex_cli",
     "idioma_titulos": "en",
     "idioma_posters": "original",
+    "ingrid_ia": "codex_cli",
     "azure_regiao": "",
     "modelos": {},
     "visoes": [],
@@ -350,7 +351,7 @@ def modelos_disponiveis():
 
 def atualizar_config(d):
     c = config()
-    for k in ("biblioteca", "entrada", "vigiar", "legendas", "os_usuario", "tradutor", "azure_regiao", "idioma_titulos", "idioma_posters"):
+    for k in ("biblioteca", "entrada", "vigiar", "legendas", "os_usuario", "tradutor", "azure_regiao", "idioma_titulos", "idioma_posters", "ingrid_ia"):
         if k in d:
             c[k] = str(d[k]).strip().strip('"')
     if "configurado" in d:
@@ -870,7 +871,7 @@ def avaliar(f, aceitos):
         return "brasileiro"
     aceitas = [s for s in f["legendas"] if s["idioma"] in aceitos]
     if aceitas:
-        if any(s["tipo"] == "embutida" or s["sync"] == "ok" for s in aceitas):
+        if any(s["tipo"] in ("embutida", "queimada") or s["sync"] == "ok" for s in aceitas):
             return "ok"
         return "verificar"  # "fora" de versões antigas: verificar de novo já corrige
     orig = f.get("idioma_original")
@@ -905,9 +906,14 @@ def biblioteca_publica():
     idioma = c.get("idioma_titulos") or "en"
     pref = c.get("idioma_posters") or "original"
     cache = cache_biblioteca()
+    corr = correcoes()
     filmes = []
     for f in cache["filmes"]:
         f = dict(f, legendas=[dict(s) for s in f["legendas"]])
+        q = (corr.get(f.get("id")) or {}).get("queimada")
+        if q:  # legenda gravada na imagem, marcada à mão na ficha
+            f["legendas"].insert(0, {"tipo": "queimada", "idioma": q, "nome": "gravada na imagem", "caminho": "", "formato": ""})
+            f["queimada"] = q
         f["status"] = avaliar(f, aceitos)
         f["titulo_exibir"] = titulo_exibir(f, idioma)
         f["pais_nome"] = pais_do_filme(f)
@@ -1065,6 +1071,13 @@ def enviar_poster(fid, dados_b64):
     (POSTERS / f"{nome}.jpg").write_bytes(bruto)
     salvar_correcao(fid, poster=nome)
     atualizar_um(Path(f["video"]))
+    return {"ok": True}
+
+
+def marcar_queimada(fid, idioma):
+    if not filme_por_id(fid):
+        return {"ok": False, "erro": "Filme não encontrado."}
+    salvar_correcao(fid, queimada=norm_idioma(idioma or "") or (idioma or ""))
     return {"ok": True}
 
 

@@ -180,3 +180,33 @@ details.guia summary::-webkit-details-marker{display:none}
 details.guia summary::before{content:"▸ ";display:inline-block;transition:transform var(--mov)}
 details.guia[open] summary::before{transform:rotate(90deg)}
 details.guia ol{margin:0;padding:0 16px 14px 34px;display:flex;flex-direction:column;gap:8px;color:var(--ink);font-size:13.5px;line-height:1.5}
+
+/* ---------------------------------------------------------------- conversa com a Ingrid */
+#ingChat{position:fixed;right:20px;bottom:92px;z-index:48;width:min(440px,calc(100vw - 40px));height:min(620px,calc(100vh - 120px));display:flex;flex-direction:column;background:var(--side);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sombra-alta);overflow:hidden;animation:ingEntra .3s cubic-bezier(.2,.7,.3,1)}
+#ingChat .ic-top{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+#ingChat .ic-top .ing-av{width:44px;height:44px}
+#ingChat .ic-top b{display:block;color:var(--ink)}
+#ingChat .ic-top small{color:var(--mute);font-size:12px}
+#ingChat .ic-top .x{margin-left:auto;background:none;border:0;color:var(--mute);font-size:22px;cursor:pointer}
+#ingChat .ic-msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.ic-m{display:flex;gap:8px;align-items:flex-end;max-width:92%}
+.ic-m .ing-av{width:32px;height:32px;box-shadow:0 0 0 1.5px var(--lamp)}
+.ic-m .ic-b{padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.5;color:var(--ink);background:var(--panel2);border:1px solid var(--line)}
+.ic-m.ingrid .ic-b{border-bottom-left-radius:4px}
+.ic-m.voce{align-self:flex-end}
+.ic-m.voce .ic-b{background:var(--seat);color:var(--on-seat);border-color:transparent;border-bottom-right-radius:4px;white-space:pre-wrap}
+.ic-m.erro .ic-b{border-color:var(--bad)}
+.ic-b p{margin:0 0 8px}.ic-b p:last-child{margin:0}
+.ic-b ul{margin:4px 0 8px;padding-left:18px}.ic-b li{margin:2px 0}
+.ic-pensa{color:var(--mute);font-style:italic}
+.ic-pensa i{animation:icPisca 1.2s infinite;font-style:normal}.ic-pensa i:nth-child(2){animation-delay:.2s}.ic-pensa i:nth-child(3){animation-delay:.4s}
+@keyframes icPisca{0%,100%{opacity:.2}50%{opacity:1}}
+#ingChat .ic-env{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);align-items:flex-end}
+#ingChat textarea{flex:1;resize:none;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:10px 12px;font:inherit;font-size:14px}
+.ing-ia{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.ing-ia>div:first-child{flex:1 1 240px}.ing-ia small{display:block;color:var(--mute);margin-top:2px}
+.ing-ia-op{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ing-ia-op button{background:none;border:0;padding:8px 16px;color:var(--mute);cursor:pointer}
+.ing-ia-op button.on{background:var(--seat);color:var(--on-seat)}
+.queima{display:inline-flex;gap:6px;align-items:center}
+.queima select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:7px 8px}

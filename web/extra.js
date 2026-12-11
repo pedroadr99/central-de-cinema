@@ -11,7 +11,7 @@ const SELO = {ok: '✓ ok', verificar: 'verificar', traduzir: 'traduzir', sem_le
 const ORDEM_STATUS = ['sem_legenda', 'traduzir', 'verificar', 'ok', 'brasileiro'];
 const TIPOS_BIB = ['ler_biblioteca', 'verificar', 'traduzir_filme', 'transcrever_filme', 'buscar_auto', 'identificar', 'organizar', 'desfazer_organizar'];
 
-let bib = null, cfg = null, filtro = {status: '', diretor: '', pais: '', decada: '', genero: '', idioma: '', qualidade: ''},
+let bib = null, cfg = null, filtro = {status: '', diretor: '', pais: '', decada: '', genero: '', idioma: '', qualidade: '', imagem: ''},
   busca = '', ordem = 'titulo', visaoAtiva = '', jobsVistos = {}, rodandoPor = {}, leitura = null, fichaAberta = null;
 
 // ------------------------------------------------------------ dados
@@ -59,6 +59,7 @@ function filtrados(ignorar){
     (!usa('genero') || (f.generos || []).includes(filtro.genero)) &&
     (!usa('idioma') || f.idioma_original === filtro.idioma) &&
     (!usa('qualidade') || f.qualidade === filtro.qualidade) &&
+    (!usa('imagem') || (filtro.imagem === 'sim') === !!f.queimada) &&
     (!q || [f.titulo, f.titulo_exibir, f.titulo_pt, f.titulo_original, ...Object.values(f.titulos || {}), ...(f.diretores || [])].some(x => (x || '').toLowerCase().includes(q))));
   const cmp = {
     titulo: (a, b) => a.titulo_exibir.localeCompare(b.titulo_exibir, 'pt-BR'),
@@ -101,6 +102,7 @@ function blocoFiltros(){
     ${sel('genero', 'Gênero', de('genero', f => f.generos), filtro.genero)}
     ${sel('idioma', 'Idioma original', de('idioma', f => f.idioma_original), filtro.idioma, nomeIdioma)}
     ${sel('qualidade', 'Qualidade', de('qualidade', f => f.qualidade), filtro.qualidade)}
+    ${sel('imagem', 'Legenda na imagem', ['sim', 'nao'], filtro.imagem, v => v === 'sim' ? 'Com legenda na imagem' : 'Sem legenda na imagem')}
     ${sel('status', 'Situação da legenda', (s => ORDEM_STATUS.filter(x => s.has(x) || x === filtro.status))(new Set(filtrados('status').map(f => f.status))), filtro.status, s => ROTULO[s])}
     <select id="bOrdem">${[['titulo', 'Ordem: título'], ['ano', 'Ordem: ano'], ['recentes', 'Ordem: mais recentes'], ['pais', 'Ordem: país'], ['status', 'Ordem: pendências']].map(([v, t]) =>
       `<option value="${v}" ${v === ordem ? 'selected' : ''}>${t}</option>`).join('')}</select>
@@ -191,7 +193,7 @@ el.addEventListener('click', async e => {
     if (del){ e.stopPropagation(); const v = cfg.visoes[+del.dataset.del];
       if (confirm(`Apagar a visão “${v.nome}”?`)){ cfg.visoes.splice(+del.dataset.del, 1); await api('/api/config', {visoes: cfg.visoes}); desenharBib(); } return; }
     const vi = t.closest('[data-vi]');
-    if (vi){ const v = cfg.visoes[+vi.dataset.vi]; filtro = Object.assign({status: '', diretor: '', pais: '', decada: '', genero: '', idioma: '', qualidade: ''}, v.filtro);
+    if (vi){ const v = cfg.visoes[+vi.dataset.vi]; filtro = Object.assign({status: '', diretor: '', pais: '', decada: '', genero: '', idioma: '', qualidade: '', imagem: ''}, v.filtro);
       busca = v.busca || ''; ordem = v.ordem || 'titulo'; visaoAtiva = v.nome; return desenharBib(); }
     if (t.closest('#bSalvarVisao')){
       const nome = prompt('Nome da visão (ex.: Soviéticos sem legenda):'); if (!nome) return;
@@ -230,7 +232,8 @@ function abrirFicha(id, manter){
   const aceitos = bib.aceitos;
   const legs = f.legendas.map(s => {
     let est = '', cls = '';
-    if (s.tipo === 'embutida'){ est = 'embutida no vídeo'; cls = 'ok'; }
+    if (s.tipo === 'queimada'){ est = 'gravada na imagem (marcada por você)'; cls = 'ok'; }
+    else if (s.tipo === 'embutida'){ est = 'embutida no vídeo'; cls = 'ok'; }
     else if (s.sync === 'ok'){ est = 'sincronizada' + (s.sync_info && s.sync_info !== 'sincronizada' ? ' · ' + s.sync_info : ''); cls = 'ok'; }
     else if (s.sync === 'fora'){ est = 'fora de sincronia · ' + (s.sync_info || ''); cls = 'fora'; }
     else { est = ['srt', 'ass', 'ssa'].includes(s.formato) ? 'sincronia não verificada' : 'formato ' + s.formato; cls = 'nv'; }
@@ -238,6 +241,7 @@ function abrirFicha(id, manter){
     if (s.tipo === 'arquivo' && ['srt', 'ass', 'ssa'].includes(s.formato)) bts.push(`<button data-fa="verificar" data-l="${esc(s.caminho)}">${s.sync ? 'Verificar de novo' : 'Verificar sincronia'}</button>`);
     if (s.sync === 'fora' && s.corrigida) bts.push(`<button data-fa="corrigida" data-l="${esc(s.caminho)}">Usar a versão corrigida</button>`);
     if (!aceitos.includes(s.idioma) && (s.formato === 'srt' || ['subrip', 'ass', 'mov_text'].includes(s.formato))) bts.push(`<button data-fa="traduzir" data-l="${esc(s.caminho)}">Traduzir para ${esc(nomeIdioma(aceitos[0]))}</button>`);
+    if (s.tipo === 'queimada') bts.push('<button data-fa="qtirar">Desmarcar</button>');
     if (s.tipo === 'arquivo' && ['srt', 'ass', 'ssa'].includes(s.formato)) bts.push(`<button data-fa="editor" data-l="${esc(s.caminho)}">Abrir no Subtitle Edit</button>`);
     return `<div class="leg"><div class="n" title="${esc(s.caminho)}"><b>${esc(nomeIdioma(s.idioma))}</b> · ${esc(s.nome)}</div><div class="e ${cls}">${esc(est)}</div>
       ${bts.length ? `<div class="bts">${bts.join('')}</div>` : ''}</div>`;
@@ -265,7 +269,8 @@ function abrirFicha(id, manter){
       <div class="legs">${legs}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn2 forte" data-fa="buscar" ${bib.tem_os ? '' : 'disabled title="Coloque a chave do OpenSubtitles em Configurações"'}>Buscar no OpenSubtitles</button>
-        <button class="btn2" data-fa="transcrever">Transcrever com o Whisper</button></div>
+        <button class="btn2" data-fa="transcrever">Transcrever com o Whisper</button>
+        ${f.queimada ? '' : `<span class="queima"><select id="fQIdioma">${[...new Set([...aceitos, f.idioma_original].filter(Boolean))].map(c => `<option value="${esc(c)}">${esc(nomeIdioma(c))}</option>`).join('')}</select><button class="btn2" data-fa="queimada" title="Para filmes com a legenda desenhada na imagem: o filme passa a contar como legendado nesse idioma">Tem legenda na imagem</button></span>`}</div>
       <div class="msg" id="fMsg"></div>
       <div class="os" id="fOs">${osHtml(f)}</div></div></div>`;
 }
@@ -321,6 +326,7 @@ async function acaoFicha(e){
   const f = bib.filmes.find(x => x.id === fichaAberta); if (!f) return;
   const a = b.dataset.fa, msg = t => { const m = $('#fMsg'); if (m){ m.textContent = t; m.className = 'msg ok'; } };
   if (a === 'fechar') return fecharFicha();
+  if (a === 'queimada' || a === 'qtirar'){ await api('/api/filme/queimada', {id: f.id, idioma: a === 'queimada' ? $('#fQIdioma').value : ''}); return recarregarFicha(f.id); }
   if (a === 'pfechar'){ painel = null; return redesenharPainel(f); }
   if (a === 'corrigir' || a === 'cbuscar'){
     const texto = a === 'cbuscar' ? $('#cBusca').value : f.titulo;

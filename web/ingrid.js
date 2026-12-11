@@ -29,6 +29,7 @@ function abrirMenu(){
   const m = document.createElement('div');
   m.id = 'ingMenu';
   m.innerHTML = `<div class="ing-fala"><b>Ingrid</b>Em que posso ajudar?</div>
+    <button data-im="conversar">Conversar com a Ingrid</button>
     <button data-im="tutorial">Rever o tutorial desta aba</button>
     <button data-im="assistente">Refazer a configuração inicial</button>
     <button data-im="ajustes">Ajustes da Ingrid</button>
@@ -37,6 +38,7 @@ function abrirMenu(){
     const b = e.target.closest('[data-im]'); if (!b) return;
     fecharMenu();
     const a = b.dataset.im;
+    if (a === 'conversar') abrirChat();
     if (a === 'tutorial') $('#tutorial') && $('#tutorial').click();
     if (a === 'assistente') window.CCAssistente && window.CCAssistente();
     if (a === 'ajustes') window.CC.mostrar('config');
@@ -47,6 +49,52 @@ function abrirMenu(){
 }
 function fecharFora(e){ if (!e.target.closest('#ingMenu')) fecharMenu(); }
 function fecharMenu(){ const m = $('#ingMenu'); if (m) m.remove(); document.removeEventListener('click', fecharFora); }
+
+// ---------------------------------------------------------------- conversa (ChatGPT ou Claude da assinatura)
+const IAS = [['codex_cli', 'ChatGPT', 'Pela sua assinatura do ChatGPT (app do Codex).'], ['claude_cli', 'Claude', 'Pela sua assinatura do Claude (Claude Code).']];
+let ia = 'codex_cli';
+const conversa = [];
+const nomeIA = () => (IAS.find(x => x[0] === ia) || IAS[0])[1];
+function formatar(txt){
+  return esc(txt).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .split(/\n{2,}/).map(par => /^\s*[-•] /m.test(par)
+      ? par.split('\n').map(l => /^\s*[-•] /.test(l) ? `<li>${l.replace(/^\s*[-•] /, '')}</li>` : `<p>${l}</p>`).join('').replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+      : `<p>${par.replace(/\n/g, '<br>')}</p>`).join('');
+}
+function desenharConversa(){
+  const l = $('#ingChat .ic-msgs'); if (!l) return;
+  l.innerHTML = (conversa.length ? '' : `<div class="ic-m ingrid">${avatar('feliz')}<div class="ic-b"><p>Oi! Pode me perguntar sobre o app ou sobre os filmes da sua biblioteca. Por exemplo: “quais filmes soviéticos estão sem legenda?” ou “me recomenda um filme francês dos anos 60 que eu tenho”.</p></div></div>`) +
+    conversa.map(m => m.de === 'voce' ? `<div class="ic-m voce"><div class="ic-b">${esc(m.texto)}</div></div>`
+      : `<div class="ic-m ingrid ${m.erro ? 'erro' : ''}">${avatar(m.erro ? 'preocupada' : m.pensando ? 'pensando' : 'explicando')}<div class="ic-b">${m.pensando ? '<span class="ic-pensa">pensando<i>.</i><i>.</i><i>.</i></span>' : formatar(m.texto)}</div></div>`).join('');
+  l.scrollTop = l.scrollHeight;
+}
+function abrirChat(){
+  fecharMenu();
+  let c = $('#ingChat');
+  if (c){ c.querySelector('textarea').focus(); return; }
+  c = document.createElement('div'); c.id = 'ingChat';
+  c.innerHTML = `<div class="ic-top">${avatar('feliz')}<div><b>Ingrid</b><small>conversando pelo ${esc(nomeIA())}</small></div><button class="x" title="Fechar">×</button></div>
+    <div class="ic-msgs"></div>
+    <form class="ic-env"><textarea rows="2" placeholder="Escreva para a Ingrid… (Enter envia)"></textarea><button class="btn2 forte">Enviar</button></form>`;
+  document.body.appendChild(c);
+  c.querySelector('.x').onclick = () => c.remove();
+  const ta = c.querySelector('textarea'), f = c.querySelector('form');
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); f.requestSubmit(); } });
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const txt = ta.value.trim(); if (!txt || conversa.some(m => m.pensando)) return;
+    ta.value = '';
+    conversa.push({de: 'voce', texto: txt});
+    const pend = {de: 'ingrid', pensando: true}; conversa.push(pend); desenharConversa();
+    let r;
+    try { r = await window.CC.api('/api/ingrid/conversar', {mensagens: conversa.filter(m => !m.pensando && !m.erro)}); }
+    catch(_){ r = {ok: false, erro: 'Perdi a conexão com o app. Ele ainda está aberto?'}; }
+    delete pend.pensando;
+    if (r && r.ok) pend.texto = r.texto; else { pend.erro = true; pend.texto = (r && r.erro) || 'Não consegui responder agora.'; }
+    desenharConversa();
+  };
+  desenharConversa(); ta.focus();
+}
 
 // ---------------------------------------------------------------- avisos curtos
 function aviso(expr, html, ms = 9000){
@@ -85,9 +133,16 @@ function blocoConfig(){
   return `<div class="bloco" data-bloco="cfg-ingrid"><h3>Ingrid</h3>
     <p style="color:var(--mute);font-size:13px;margin:0 0 12px">A lanterninha da Central: guia a configuração, os tutoriais e avisa quando algo dá errado. Você escolhe quanto ela aparece.</p>
     <div class="ing-modos">${MODOS.map(([v, n, d]) => `<button class="ing-modo ${m === v ? 'on' : ''}" data-ingrid="${v}">
-      ${v === 'classico' ? '<span class="ing-cl">Aa</span>' : avatar(v === 'completa' ? 'feliz' : 'atenta')}<b>${n}</b><small>${d}</small></button>`).join('')}</div></div>`;
+      ${v === 'classico' ? '<span class="ing-cl">Aa</span>' : avatar(v === 'completa' ? 'feliz' : 'atenta')}<b>${n}</b><small>${d}</small></button>`).join('')}</div>
+    <div class="ing-ia"><div><b>Conversa</b><small>Qual IA dá a voz da Ingrid quando você conversa com ela. Usa a sua assinatura, sem custo extra.</small></div>
+      <div class="ing-ia-op">${IAS.map(([v, n, d]) => `<button class="${ia === v ? 'on' : ''}" data-ingrid-ia="${v}" title="${d}">${n}</button>`).join('')}</div>
+      <button class="btn2" data-ingrid-chat>Conversar com a Ingrid</button></div></div>`;
 }
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
+  if (e.target.closest('[data-ingrid-chat]')) return abrirChat();
+  const bi = e.target.closest('[data-ingrid-ia]');
+  if (bi){ ia = bi.dataset.ingridIa; document.querySelectorAll('[data-ingrid-ia]').forEach(x => x.classList.toggle('on', x === bi));
+    await window.CC.api('/api/config', {ingrid_ia: ia}); const s = $('#ingChat small'); if (s) s.textContent = 'conversando pelo ' + nomeIA(); return; }
   const b = e.target.closest('[data-ingrid]'); if (!b) return;
   localStorage.setItem('ingrid', b.dataset.ingrid); atualizar();
   document.querySelectorAll('[data-ingrid]').forEach(x => x.classList.toggle('on', x === b));
@@ -95,7 +150,8 @@ document.addEventListener('click', e => {
 });
 
 function atualizar(){ document.documentElement.classList.toggle('com-ingrid', ativa()); canto(); }
-window.Ingrid = {ativa, modo, avatar, aviso, blocoConfig, atualizar};
+window.Ingrid = {ativa, modo, avatar, aviso, blocoConfig, atualizar, abrirChat};
+setTimeout(() => window.CC && window.CC.api('/api/config').then(c => { ia = (c && c.ingrid_ia) || ia; }).catch(() => {}), 300);
 const teste = new Image();
 teste.onload = () => { tem = true; atualizar(); vigiarErros(); };
 teste.onerror = () => { tem = false; atualizar(); };
