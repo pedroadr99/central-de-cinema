@@ -152,3 +152,31 @@ main.largo{grid-template-columns:224px minmax(0,1fr) 330px}
 #tutBalao.com-ing .ing-av{width:clamp(80px,9.5vh,132px);height:clamp(80px,9.5vh,132px)}
 #tutBalao.com-ing .tt{font-size:clamp(15px,1vw,19px)}
 #tutBalao.com-ing .mini,#tutBalao.com-ing .btn2{font-size:clamp(13px,.8vw,15px);padding:clamp(6px,.5vw,9px) clamp(12px,.9vw,16px)}
+
+/* ---------------------------------------------------------------- painel do modo de edição */
+.painel-edicao{width:min(380px,calc(100vw - 36px));max-height:calc(100vh - 36px);overflow:auto;padding:16px;border-radius:16px;border:1px solid var(--line);display:flex;flex-direction:column;gap:16px}
+.painel-edicao h4{margin:0;font-size:15px;color:var(--ink)}
+.painel-edicao .pe-sec{display:flex;flex-direction:column;gap:8px}
+.painel-edicao .pe-tit{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.painel-edicao select{width:100%;max-width:none}
+.painel-edicao .cores{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+.painel-edicao .cores label{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-width:0;padding:6px 8px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);font-size:13px;cursor:pointer}
+.painel-edicao .cores label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.painel-edicao .cores input[type=color]{flex:none;width:22px;height:22px;border-radius:50%;overflow:hidden;border:1px solid var(--line);padding:0;-webkit-appearance:none;appearance:none}
+.painel-edicao .cores input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.painel-edicao .cores input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.painel-edicao .pe-campo{display:grid;grid-template-columns:130px minmax(0,1fr);align-items:center;gap:12px;color:var(--mute);font-size:13px}
+.painel-edicao .pe-campo input[type=range]{width:100%}
+.painel-edicao .lin{margin:0;gap:8px}
+.painel-edicao p{margin:0;line-height:1.5}
+body.editando #ingCanto,body.editando #ingMenu{display:none}
+/* botão Editar layout dentro de Configurações > Tema */
+.tema-ed{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.tema-ed small{display:block;color:var(--mute);margin-top:2px}
+/* passo a passo das chaves */
+details.guia{margin:-4px 0 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+details.guia summary{cursor:pointer;padding:10px 14px;color:var(--lamp);font-weight:600;font-size:13.5px;list-style:none}
+details.guia summary::-webkit-details-marker{display:none}
+details.guia summary::before{content:"▸ ";display:inline-block;transition:transform var(--mov)}
+details.guia[open] summary::before{transform:rotate(90deg)}
+details.guia ol{margin:0;padding:0 16px 14px 34px;display:flex;flex-direction:column;gap:8px;color:var(--ink);font-size:13.5px;line-height:1.5}

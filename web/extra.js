@@ -609,7 +609,9 @@ async function desenharConfig(){
     <p class="sub">As chaves ficam guardadas criptografadas, só para o seu usuário. Nada disso vai para o GitHub.</p></div>
     <div class="acoes"><button class="btn2" id="cAssist">Assistente de configuração</button></div></div>
     <div class="bloco" data-bloco="cfg-tema"><h3>Tema</h3><div class="temas">${TEMAS.map(([v, n]) =>
-      `<button class="tema ${(layout.tema || '') === v ? 'on' : ''}" data-escolher-tema="${v}"><span class="amostra" data-amostra="${v || 'cinema'}"><i></i><i></i><i></i></span>${n}</button>`).join('')}</div></div>
+      `<button class="tema ${(layout.tema || '') === v ? 'on' : ''}" data-escolher-tema="${v}"><span class="amostra" data-amostra="${v || 'cinema'}"><i></i><i></i><i></i></span>${n}</button>`).join('')}</div>
+      <div class="tema-ed"><div><b>Personalizar</b><small>Mudar cores e fonte, reescrever textos e trocar a ordem dos blocos de qualquer tela.</small></div>
+        <button class="btn2" data-lay="editar">${editando() ? 'Sair do modo de edição' : 'Editar layout'}</button></div></div>
     ${window.Ingrid ? window.Ingrid.blocoConfig() : ''}
     <div class="bloco" data-bloco="cfg-pastas"><h3>Pastas</h3>
       ${[['biblioteca', 'Biblioteca de filmes'], ['entrada', 'Entrada (onde a vigia junta os arquivos novos)'], ['vigiar', 'Pasta vigiada (Downloads)'], ['legendas', 'Legendas feitas pelo app (Whisper e traduções)']].map(([k, r]) =>
@@ -620,17 +622,21 @@ async function desenharConfig(){
       <div class="idiomas" id="cAceitos">${aceitos.map((c, i) => `<span class="chip on" data-tira="${c}"><b>${i + 1}</b>${esc(cfg.nomes_idiomas[c] || c)}<i>×</i></span>`).join('')}</div>
       <select id="cAdd"><option value="">+ Adicionar idioma</option>${todos.filter(([c]) => !aceitos.includes(c)).map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select></div>
     <div class="bloco" data-bloco="cfg-chaves"><h3>Chaves</h3>
-      ${campoChave('tmdb', 'TMDB: chave de API ou token de leitura', 'Grátis em themoviedb.org → Configurações → API. Traz pôster, diretor, gênero e idioma original.', 'tmdb')}
-      ${campoChave('os_chave', 'OpenSubtitles: chave de API (Api Key)', 'Grátis em opensubtitles.com → Perfil → API consumers → New consumer.', 'os')}
+      ${campoChave('tmdb', 'TMDB: chave de API ou token de leitura', 'Grátis em themoviedb.org → Configurações → API. Traz pôster, diretor, gênero e idioma original.', 'tmdb')}${window.CCGuia ? CCGuia('tmdb') : ''}
+      ${campoChave('os_chave', 'OpenSubtitles: chave de API (Api Key)', 'Grátis em opensubtitles.com → Perfil → API consumers → New consumer.', 'os')}${window.CCGuia ? CCGuia('os') : ''}
       <div class="campo"><label>OpenSubtitles: usuário</label><div class="lin"><input type="text" data-cfg="os_usuario" value="${esc(cfg.os_usuario || '')}" autocomplete="off"></div>
         <small>Com usuário e senha a cota diária de downloads é maior.</small></div>
       ${campoChave('os_senha', 'OpenSubtitles: senha', 'Guardada criptografada, só usada para entrar na API.', '')}
       <div class="msg" id="cTeste"></div></div>
-    <div class="bloco" data-bloco="cfg-titulos"><h3>Títulos dos filmes</h3>
+    <div class="bloco" data-bloco="cfg-titulos"><h3>Títulos e pôsteres</h3>
       <div class="campo"><label>Idioma dos títulos na Biblioteca</label><div class="lin">
         <select data-cfg="idioma_titulos" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:8px 10px">
-        ${[['en', 'Inglês (como no Letterboxd)'], ['pt', 'Português do Brasil'], ['original', 'Título original']].map(([v, n]) => `<option value="${v}" ${(cfg.idioma_titulos || 'en') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-        <small>Vem do TMDB. Quando o filme não tem título nesse idioma, aparece o nome da pasta. A busca encontra o filme por qualquer um dos títulos.</small></div></div>
+        ${[['en', 'Inglês'], ['pt', 'Português'], ['original', 'Título original']].map(([v, n]) => `<option value="${v}" ${(cfg.idioma_titulos || 'en') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        <small>Vem do TMDB. Quando o filme não tem título nesse idioma, aparece o nome da pasta. A busca encontra o filme por qualquer um dos títulos.</small></div>
+      <div class="campo"><label>Idioma dos pôsteres</label><div class="lin">
+        <select data-cfg="idioma_posters" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:8px 10px">
+        ${[['original', 'Idioma original do filme'], ['en', 'Inglês'], ['pt', 'Português']].map(([v, n]) => `<option value="${v}" ${(cfg.idioma_posters || 'original') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        <small>Quando não existir pôster nesse idioma, aparece o do idioma original. Ao trocar, os pôsteres são baixados de novo em segundo plano. Um pôster escolhido à mão no filme continua valendo.</small></div></div>
     <div class="bloco" data-bloco="cfg-tradutor"><h3>Tradutor de legendas</h3>
       <div class="campo"><label>Tradutor padrão (dá para trocar em cada tradução)</label><div class="lin">
         <select data-cfg="tradutor" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:8px 10px">
@@ -640,7 +646,7 @@ async function desenharConfig(){
         <small>Usa o Claude Code que veio com o app do Claude. Se o teste pedir login, abra o Claude Code uma vez e entre com a sua conta.</small></div>
       <div class="campo"><label>ChatGPT pela sua assinatura</label><div class="lin"><button class="mini" data-testar="codex_cli">Testar</button></div>
         <small>Usa o Codex que veio com o app do ChatGPT/Codex, já logado na sua conta.</small></div>
-      ${campoChave('azure', 'Azure Translator: chave', 'Grátis até 2 milhões de caracteres por mês (plano F0). Portal do Azure → Criar recurso → Translator → Chaves e ponto de extremidade.', 'azure')}
+      ${campoChave('azure', 'Azure Translator: chave', 'Grátis até 2 milhões de caracteres por mês (plano F0). Portal do Azure → Criar recurso → Translator → Chaves e ponto de extremidade.', 'azure')}${window.CCGuia ? CCGuia('azure') : ''}
       <div class="campo"><label>Azure Translator: região</label><div class="lin"><input type="text" data-cfg="azure_regiao" value="${esc(cfg.azure_regiao || '')}" placeholder="ex.: brazilsouth"></div>
         <small>A mesma região que aparece ao lado da chave no portal.</small></div>
       ${campoChave('anthropic', 'Claude (API paga): chave', 'Opcional, cobrado por uso. console.anthropic.com → API Keys.', 'claude_api')}
@@ -675,6 +681,7 @@ el.addEventListener('change', async e => {
   if (CC.vista !== 'config') return;
   if (e.target.id === 'cAdd' && e.target.value){ await api('/api/config', {idiomas_aceitos: cfg.idiomas_aceitos.concat([e.target.value])}); carregarBib(); desenharConfig(); }
   if (e.target.dataset.cfg === 'idioma_titulos'){ await api('/api/config', {idioma_titulos: e.target.value}); await carregarBib(); }
+  if (e.target.dataset.cfg === 'idioma_posters'){ await api('/api/config', {idioma_posters: e.target.value}); await carregarBib(); await api('/api/biblioteca/ler', {}); CC.atualizar(); }
   if (e.target.id === 'cInicio'){ await api('/api/config', {iniciar_com_windows: e.target.checked}); }
 });
 async function salvarConfig(quieto){
@@ -885,11 +892,12 @@ function corAtual(v){
   return '#000000';
 }
 function controlesAparencia(){
-  return `<label>Tema <select data-tema>${TEMAS.map(([v, n]) => `<option value="${v}" ${(layout.tema || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-    <div class="cores">${VARS.map(([v, n]) => `<label>${n}<input type="color" data-cor="${v}" value="${corAtual(v)}"></label>`).join('')}</div>
-    <label>Fonte <select data-fonte>${FONTES.map(([v, n]) => `<option value='${v}' ${layout.fonte === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-    ${MEDIDAS.map(([k, , n, mi, ma, pa, pd]) => `<label style="margin-top:6px">${n} <input type="range" data-medida="${k}" min="${mi}" max="${ma}" step="${pa}" value="${layout[k] || pd}"></label>`).join('')}
-    <div class="lin"><button class="mini" data-lay="export">Exportar</button><button class="mini" data-lay="import">Importar</button><button class="mini" data-lay="reset">Voltar ao padrão</button></div>`;
+  return `<div class="pe-sec"><span class="pe-tit">Tema</span><select data-tema>${TEMAS.map(([v, n]) => `<option value="${v}" ${(layout.tema || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <div class="pe-sec"><span class="pe-tit">Cores</span><div class="cores">${VARS.map(([v, n]) => `<label title="${n}"><input type="color" data-cor="${v}" value="${corAtual(v)}"><span>${n}</span></label>`).join('')}</div></div>
+    <div class="pe-sec"><span class="pe-tit">Texto e tamanhos</span>
+      <label class="pe-campo"><span>Fonte</span><select data-fonte>${FONTES.map(([v, n]) => `<option value='${v}' ${layout.fonte === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      ${MEDIDAS.map(([k, , n, mi, ma, pa, pd]) => `<label class="pe-campo"><span>${n}</span><input type="range" data-medida="${k}" min="${mi}" max="${ma}" step="${pa}" value="${layout[k] || pd}"></label>`).join('')}</div>
+    <div class="lin pe-acoes"><button class="mini" data-lay="export">Exportar</button><button class="mini" data-lay="import">Importar</button><button class="mini" data-lay="reset">Voltar ao padrão</button></div>`;
 }
 function blocoAparencia(){
   return `<div class="bloco" data-bloco="cfg-aparencia"><h3>Aparência e layout</h3><div class="painel-edicao embutido" id="painelAparencia">
@@ -938,7 +946,7 @@ document.addEventListener('click', async e => {
 }, true);
 function alternarEdicao(){
   const on = document.body.classList.toggle('editando');
-  $('#editarLayout').classList.toggle('on', on);
+  const bEd = $('#editarLayout'); if (bEd) bEd.classList.toggle('on', on);
   ligarTextos(on);
   document.querySelectorAll('#nav button[data-v]').forEach(b => b.draggable = on);
   painelEdicao();

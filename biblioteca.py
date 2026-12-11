@@ -279,6 +279,7 @@ PADRAO = {
     "os_usuario": "",
     "tradutor": "codex_cli",
     "idioma_titulos": "en",
+    "idioma_posters": "original",
     "azure_regiao": "",
     "modelos": {},
     "visoes": [],
@@ -349,7 +350,7 @@ def modelos_disponiveis():
 
 def atualizar_config(d):
     c = config()
-    for k in ("biblioteca", "entrada", "vigiar", "legendas", "os_usuario", "tradutor", "azure_regiao", "idioma_titulos"):
+    for k in ("biblioteca", "entrada", "vigiar", "legendas", "os_usuario", "tradutor", "azure_regiao", "idioma_titulos", "idioma_posters"):
         if k in d:
             c[k] = str(d[k]).strip().strip('"')
     if "configurado" in d:
@@ -489,6 +490,42 @@ def tmdb_filme(tmdb_id, forcar=False):
     }
     gravar_json(arq, enxuto)
     return enxuto
+
+
+def posters_por_idioma(tmdb_id, meta):
+    """Melhor pôster (mais votado) no idioma original, em inglês e em português; fica guardado no cache do filme."""
+    if isinstance(meta.get("posters_idioma"), dict):
+        return meta["posters_idioma"]
+    orig = ISO3_2.get(meta.get("idioma_original") or "", "") or ""
+    d = tmdb_get(f"/movie/{tmdb_id}/images", {"include_image_language": ",".join(x for x in (orig, "en", "pt", "null") if x)})
+    if d is None:
+        return {}
+    melhor = {}
+    for p in sorted(d.get("posters") or [], key=lambda p: -(p.get("vote_count") or 0)):
+        melhor.setdefault(p.get("iso_639_1") or "", p["file_path"])
+    res = {"original": melhor.get(orig) or melhor.get("") or "", "en": melhor.get("en", ""), "pt": melhor.get("pt", "")}
+    meta["posters_idioma"] = res
+    gravar_json(TMDB_DIR / f"{tmdb_id}.json", meta)
+    return res
+
+
+def poster_preferido(tmdb_id, meta, pref):
+    """Baixa o pôster no idioma escolhido (ou, se não houver, no original) como {id}-{idioma}.jpg."""
+    if pref not in ("original", "en", "pt") or (POSTERS / f"{tmdb_id}-{pref}.jpg").exists():
+        return
+    caminhos = posters_por_idioma(tmdb_id, meta)
+    caminho = caminhos.get(pref) or caminhos.get("original")
+    if caminho:
+        baixar_poster(tmdb_id, caminho, nome=f"{tmdb_id}-{pref}")
+
+
+def falta_poster_preferido(f, pref):
+    tid = f.get("tmdb")
+    if not tid or (POSTERS / f"{tid}-{pref}.jpg").exists():
+        return False
+    meta = ler_json(TMDB_DIR / f"{tid}.json", None) or {}
+    cam = meta.get("posters_idioma")
+    return not isinstance(cam, dict) or bool(cam.get(pref) or cam.get("original"))
 
 
 def tmdb_buscar(titulo, ano=""):
@@ -755,6 +792,7 @@ def ler_filme(video: Path, raiz: Path, tmdb_conhecido=""):
     poster = corr.get("poster") if corr.get("poster") and (POSTERS / f"{corr['poster']}.jpg").exists() else (
         str(tmdb) if tmdb and (POSTERS / f"{tmdb}.jpg").exists() else "")
     f["poster"] = bool(poster)
+    f["poster_manual"] = bool(corr.get("poster")) and poster == corr.get("poster")
     f["poster_url"] = f"/api/poster/{poster}" if poster else ""
     if not f.get("idioma_original"):
         f["idioma_original"] = PAIS_IDIOMA.get(pais, "")
@@ -865,6 +903,7 @@ def biblioteca_publica():
     c = config()
     aceitos = c["idiomas_aceitos"]
     idioma = c.get("idioma_titulos") or "en"
+    pref = c.get("idioma_posters") or "original"
     cache = cache_biblioteca()
     filmes = []
     for f in cache["filmes"]:
@@ -874,6 +913,11 @@ def biblioteca_publica():
         f["pais_nome"] = pais_do_filme(f)
         if "poster_url" not in f:  # cache antigo
             f["poster_url"] = f"/api/poster/{f['tmdb']}" if f.get("poster") else ""
+        if f.get("tmdb") and not f.get("poster_manual"):  # pôster no idioma escolhido em Configurações
+            for nome in (f"{f['tmdb']}-{pref}", f"{f['tmdb']}-original"):
+                if (POSTERS / f"{nome}.jpg").exists():
+                    f["poster"], f["poster_url"] = True, f"/api/poster/{nome}"
+                    break
         filmes.append(f)
     filmes.sort(key=lambda x: (x["titulo_exibir"].lower(), x["ano"]))
     return {"filmes": filmes, "lido_em": cache.get("lido_em", 0), "raiz": c["biblioteca"],
@@ -1093,7 +1137,9 @@ def tarefa_ler(j):
         j["resumo"] = f"{len(filmes)} filmes lidos. Coloque a chave do TMDB para ver pôsteres e diretores."
         return
     srv.atualiza(j, etapa=1)
-    faltam = [f for f in filmes if not f.get("titulo_original") or not f.get("poster") or not f.get("titulos")]
+    pref = c.get("idioma_posters") or "original"
+    faltam = [f for f in filmes if not f.get("titulo_original") or not f.get("poster") or not f.get("titulos")
+              or falta_poster_preferido(f, pref)]
     try:
         paises_tmdb()
     except RuntimeError:
@@ -1117,6 +1163,7 @@ def tarefa_ler(j):
                 meta = tmdb_filme(tid, forcar=True)  # cache antigo, sem os títulos em cada idioma
             if meta:
                 baixar_poster(tid, meta.get("poster"))
+                poster_preferido(tid, meta, pref)
         except RuntimeError as e:
             erros += 1
             srv.anota(j, f"{f['titulo']}: {e}")

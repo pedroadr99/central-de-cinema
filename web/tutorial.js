@@ -149,7 +149,7 @@ function iniciar(){
 }
 const bt = document.createElement('button');
 bt.className = 'ghost'; bt.id = 'tutorial'; bt.textContent = 'Tutorial'; bt.title = 'Explica cada parte desta aba, com dicas de uso';
-const ed = $('#editarLayout'); ed.parentNode.insertBefore(bt, ed);
+$('header').appendChild(bt);
 bt.onclick = iniciar;
 addEventListener('resize', () => { if ($('#tutBalao')) mostrar(); });
 // ?tutorial=N abre o tutorial da aba já no passo N (útil para prints)

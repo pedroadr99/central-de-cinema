@@ -12,7 +12,33 @@ const MOTORES = [
   ['claude_api', 'Claude pela API (paga)', 'Cobra por uso. Chave em console.anthropic.com.'],
   ['openai_api', 'OpenAI pela API (paga)', 'Cobra por uso. Chave em platform.openai.com.'],
 ];
-const TITULOS = [['en', 'Inglês (como no Letterboxd)'], ['pt', 'Português do Brasil'], ['original', 'Título original']];
+const TITULOS = [['en', 'Inglês'], ['pt', 'Português'], ['original', 'Título original']];
+const POSTERS = [['original', 'Idioma original do filme'], ['en', 'Inglês'], ['pt', 'Português']];
+// passo a passo para criar cada chave (fica recolhido até a pessoa abrir)
+const GUIAS = {
+  tmdb: ['Como criar a chave do TMDB (grátis, uns 3 minutos)', [
+    'Crie uma conta em <b>themoviedb.org</b> (Entrar → Cadastre-se) e confirme o e-mail.',
+    'Clique na sua foto no canto de cima → <b>Configurações</b> → <b>API</b> no menu da esquerda.',
+    'Em “Pedir uma chave de API”, escolha <b>Developer</b> e aceite os termos.',
+    'No formulário, marque uso <b>Pessoal</b>. Nome do aplicativo: “Central de Cinema”. No campo URL pode pôr qualquer endereço (o do seu Letterboxd, por exemplo). Preencha o resumo com uma frase e envie.',
+    'Na mesma página aparece a <b>Chave da API</b> (uma sequência curta de letras e números). Copie e cole aqui.']],
+  os: ['Como criar a chave do OpenSubtitles (grátis, uns 2 minutos)', [
+    'Use o <b>opensubtitles.com</b> (o .com, não o .org). Crie a conta e confirme o e-mail.',
+    'Entre e abra <b>opensubtitles.com/consumers</b> (ou: sua foto → API consumers).',
+    'Clique em <b>New consumer</b>, dê um nome (“Central de Cinema”) e salve.',
+    'Copie a <b>API Key</b> que aparece no consumer criado e cole aqui. Não é o token, é a API Key.',
+    'Usuário e senha logo abaixo são os mesmos da conta: com eles a cota diária de downloads aumenta.']],
+  azure: ['Como criar a chave do Azure Translator (grátis até 2 milhões de caracteres por mês)', [
+    'Entre em <b>portal.azure.com</b> com uma conta Microsoft. Se for a primeira vez, crie a assinatura gratuita. A Microsoft pede um cartão só para confirmar a identidade; o plano F0 não cobra nada.',
+    'No topo, clique em <b>Criar um recurso</b>, procure <b>Tradutor</b> (Translator) e clique em <b>Criar</b>.',
+    'Assinatura: a sua. Grupo de recursos: <b>Criar novo</b>, com qualquer nome (ex.: cinema). Região: <b>Brazil South</b>. Nome: qualquer um, ex.: central-cinema. Tipo de preço: <b>Free F0</b>.',
+    'Clique em <b>Revisar + criar</b> e depois em <b>Criar</b>. Espere aparecer “A implantação foi concluída” e clique em <b>Ir para o recurso</b>.',
+    'No menu da esquerda, abra <b>Chaves e Ponto de Extremidade</b>. Copie a <b>Chave 1</b> e cole aqui. Em região, escreva o que aparece em “Local/Região”, sem espaços: <b>brazilsouth</b>.']],
+};
+function guia(id){
+  const g = GUIAS[id]; if (!g) return '';
+  return `<details class="guia"><summary>${g[0]}</summary><ol>${g[1].map(x => `<li>${x}</li>`).join('')}</ol></details>`;
+}
 
 function campoPasta(k, rotulo, ajuda){
   return `<div class="campo"><label>${rotulo}</label><div class="lin"><input type="text" data-k="${k}" value="${esc(s[k] || '')}"><button class="mini" data-pasta="${k}">Escolher…</button></div>
@@ -56,16 +82,18 @@ const PASSOS = [
       <div class="idiomas">${s.aceitos.map((c, i) => `<span class="chip on" data-tira="${c}"><b>${i + 1}</b>${esc(cfg.nomes_idiomas[c] || c)}<i>×</i></span>`).join('')}</div>
       <select id="asAdd"><option value="">+ Adicionar idioma</option>${Object.entries(cfg.nomes_idiomas).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')).filter(([c]) => !s.aceitos.includes(c)).map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select>
       <small>Um filme com legenda num destes idiomas não aparece como pendência. O primeiro é o idioma para onde as traduções vão.</small></div>
-    <div class="campo"><label>Idioma dos títulos dos filmes</label><div class="lin"><select data-k="idioma_titulos">${TITULOS.map(([v, n]) => `<option value="${v}" ${s.idioma_titulos === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>`},
+    <div class="campo"><label>Idioma dos títulos dos filmes</label><div class="lin"><select data-k="idioma_titulos">${TITULOS.map(([v, n]) => `<option value="${v}" ${s.idioma_titulos === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
+    <div class="campo"><label>Idioma dos pôsteres</label><div class="lin"><select data-k="idioma_posters">${POSTERS.map(([v, n]) => `<option value="${v}" ${s.idioma_posters === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <small>Quando não existir pôster nesse idioma, aparece o do idioma original.</small></div>`},
   {t: 'Chaves dos serviços', h: () => `<p>As duas são grátis e ficam guardadas criptografadas ${mac ? 'no Keychain do Mac' : 'pelo Windows'}, só para o seu usuário.</p>
-    ${chave('tmdb', 'TMDB', 'Pôster, diretor, país e identificação dos filmes. Crie a conta em themoviedb.org > Configurações > API e copie a “chave da API”.', 'tmdb')}
-    ${chave('os_chave', 'OpenSubtitles: chave da API', 'Para buscar legendas. Crie a conta em opensubtitles.com > Perfil > API consumers > New consumer.', 'os')}
+    ${chave('tmdb', 'TMDB', 'Pôster, diretor, país e identificação dos filmes. Crie a conta em themoviedb.org > Configurações > API e copie a “chave da API”.', 'tmdb')}${guia('tmdb')}
+    ${chave('os_chave', 'OpenSubtitles: chave da API', 'Para buscar legendas. Crie a conta em opensubtitles.com > Perfil > API consumers > New consumer.', 'os')}${guia('os')}
     <div class="campo"><label>OpenSubtitles: usuário</label><div class="lin"><input type="text" data-k="os_usuario" value="${esc(s.os_usuario || '')}" autocomplete="off"></div></div>
     ${chave('os_senha', 'OpenSubtitles: senha', 'Com usuário e senha, a cota diária de downloads é maior.', '')}
     <div class="msg" id="asMsg"></div>`},
   {t: 'Tradutor de legendas', h: () => `<div class="motores">${MOTORES.map(([v, n, a]) => `<label class="motor ${s.tradutor === v ? 'on' : ''}"><input type="radio" name="asMotor" value="${v}" ${s.tradutor === v ? 'checked' : ''}>
       <span><b>${n}</b><small>${a}</small></span>${['claude_cli', 'codex_cli'].includes(v) ? `<button class="mini" data-teste="${v}">Testar</button>` : ''}</label>`).join('')}</div>
-    <div id="asAzure" class="${s.tradutor === 'azure' ? '' : 'hide'}">${chave('azure', 'Azure: chave', 'Portal do Azure > seu recurso Translator > Chaves e ponto de extremidade.', 'azure')}
+    <div id="asAzure" class="${s.tradutor === 'azure' ? '' : 'hide'}">${chave('azure', 'Azure: chave', 'Portal do Azure > seu recurso Translator > Chaves e ponto de extremidade.', 'azure')}${guia('azure')}
       <div class="campo"><label>Azure: região</label><div class="lin"><input type="text" data-k="azure_regiao" value="${esc(s.azure_regiao || '')}" placeholder="ex.: brazilsouth"></div></div></div>
     <div id="asApi">${s.tradutor === 'claude_api' ? chave('anthropic', 'Claude API: chave', '', 'claude_api') : ''}${s.tradutor === 'openai_api' ? chave('openai', 'OpenAI API: chave', '', 'openai_api') : ''}</div>
     <div class="msg" id="asMsg"></div>`},
@@ -118,7 +146,7 @@ function lerTela(){
 async function salvar(fim){
   lerTela();
   const d = {biblioteca: s.biblioteca, entrada: s.entrada, vigiar: s.vigiar, legendas: s.legendas, os_usuario: s.os_usuario || '',
-    tradutor: s.tradutor, azure_regiao: s.azure_regiao || '', idioma_titulos: s.idioma_titulos, idiomas_aceitos: s.aceitos,
+    tradutor: s.tradutor, azure_regiao: s.azure_regiao || '', idioma_titulos: s.idioma_titulos, idioma_posters: s.idioma_posters, idiomas_aceitos: s.aceitos,
     estrutura: s.estrutura, segredos: s.segredos};
   const origens = [{pasta: (s.entrada || '') + (mac ? '/' : '\\') + 'Vídeos', modo: 'mover'}];
   if (s.usaTorrent && s.torrents) origens.push({pasta: s.torrents, modo: 'link'});
@@ -171,12 +199,13 @@ async function abrir(){
   cfg = await api('/api/config');
   const torr = (cfg.organizar_origens || []).find(o => o.modo === 'link');
   s = {biblioteca: cfg.biblioteca, entrada: cfg.entrada, vigiar: cfg.vigiar, legendas: cfg.legendas, os_usuario: cfg.os_usuario,
-    tradutor: cfg.tradutor, azure_regiao: cfg.azure_regiao, idioma_titulos: cfg.idioma_titulos || 'en', aceitos: [...cfg.idiomas_aceitos],
+    tradutor: cfg.tradutor, azure_regiao: cfg.azure_regiao, idioma_titulos: cfg.idioma_titulos || 'en', idioma_posters: cfg.idioma_posters || 'original', aceitos: [...cfg.idiomas_aceitos],
     estrutura: cfg.estrutura ?? '{pais}', usaTorrent: !!torr, torrents: torr ? torr.pasta : '', vigia_ativo: cfg.vigia_ativo,
     iniciar_com_windows: !!cfg.atalho_inicio, segredos: {}};
   passo = 0; await carregarProgs(); desenhar();
 }
 window.CCAssistente = abrir;
+window.CCGuia = guia;
 const pedido = new URLSearchParams(location.search).get('assistente');
 if (pedido != null) abrir().then(async () => { passo = Math.max(0, Math.min(PASSOS.length - 1, +pedido || 0)); if (PASSOS[passo].t === 'Programas') await carregarProgs(); desenhar(); });
 else api('/api/config').then(c => { if (c && c.configurado === false) abrir(); }).catch(() => {});
