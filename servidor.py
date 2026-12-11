@@ -1316,8 +1316,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.enviar({"ferramentas": estado_ferramentas("forcar=1" in self.path)})
         if rota.startswith("/web/"):
             arq = (CENTRAL / "web" / rota[5:]).resolve()
-            if arq.parent == (CENTRAL / "web").resolve() and arq.is_file():
-                tipos = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
+            if arq.is_relative_to((CENTRAL / "web").resolve()) and arq.is_file():
+                tipos = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+                         ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml"}
                 return self.enviar(arq.read_bytes(), tipo=tipos.get(arq.suffix, "application/octet-stream"))
         if rota.startswith("/api/poster/"):
             nome = re.sub(r"[^\w-]", "", rota.rsplit("/", 1)[-1])

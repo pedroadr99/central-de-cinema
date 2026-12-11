@@ -607,6 +607,7 @@ async function desenharConfig(){
     <div class="acoes"><button class="btn2" id="cAssist">Assistente de configuração</button></div></div>
     <div class="bloco" data-bloco="cfg-tema"><h3>Tema</h3><div class="temas">${TEMAS.map(([v, n]) =>
       `<button class="tema ${(layout.tema || '') === v ? 'on' : ''}" data-escolher-tema="${v}"><span class="amostra" data-amostra="${v || 'cinema'}"><i></i><i></i><i></i></span>${n}</button>`).join('')}</div></div>
+    ${window.Ingrid ? window.Ingrid.blocoConfig() : ''}
     <div class="bloco" data-bloco="cfg-pastas"><h3>Pastas</h3>
       ${[['biblioteca', 'Biblioteca de filmes'], ['entrada', 'Entrada (onde a vigia junta os arquivos novos)'], ['vigiar', 'Pasta vigiada (Downloads)'], ['legendas', 'Legendas feitas pelo app (Whisper e traduções)']].map(([k, r]) =>
         `<div class="campo"><label>${r}</label><div class="lin"><input type="text" data-cfg="${k}" value="${esc(cfg[k])}"><button class="mini" data-pasta="${k}">Escolher…</button></div></div>`).join('')}

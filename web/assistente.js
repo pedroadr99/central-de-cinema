@@ -80,6 +80,26 @@ const PASSOS = [
     <p>Cada aba tem um botão <b>Tutorial</b> que explica tudo, com dicas de uso.</p>`},
 ];
 
+// falas da Ingrid em cada passo (expressão, texto)
+const FALAS = [
+  ['feliz', 'Oi! Eu sou a Ingrid, a lanterninha da Central. Em uns cinco minutos eu deixo a sua biblioteca pronta.'],
+  ['explicando', 'Primeiro, os bastidores. O que tem ✓ já está no lugar. Se aparecer Baixar, é só clicar que eu espero aqui. Dos tradutores, basta um.'],
+  ['explicando', 'Agora, onde mora cada coisa. Já deixei sugestões. A Entrada é a sala de espera: os arquivos passam por ela e seguem para a biblioteca.'],
+  ['pensando', 'Você baixa por torrent? Se sim, me diz onde o qBittorrent salva os filmes. Eu mostro o que ajustar lá, e o torrent continua semeando.'],
+  ['pensando', 'Como você gosta de achar os seus filmes? Por país, por década, por diretor... Embaixo eu mostro como fica o caminho de um filme.'],
+  ['explicando', 'Em que idiomas você aceita legenda? O primeiro da lista é o favorito: é para ele que eu traduzo quando faltar.'],
+  ['atenta', 'Hora das chaves. As duas são grátis, e eu mostro o caminho para criar cada uma. Aperte Testar, que eu confiro na hora.'],
+  ['explicando', 'Quem vai traduzir as suas legendas? Se você já assina o Claude ou o ChatGPT, dá para usar a assinatura. Se não, o Azure tem um plano grátis.'],
+  ['feliz', 'Tem Plex na TV? Então vale um minutinho: o filme organizado aparece sozinho no sofá. Se não usa, pode pular sem culpa.'],
+  ['comemorando', 'Pronto, as luzes já vão apagar! Se tiver dúvida, o botão Tutorial de cada aba me chama de volta. Bom filme!'],
+];
+function falaIngrid(){
+  if (!window.Ingrid || !window.Ingrid.ativa()) return '';
+  const [e, f] = FALAS[passo] || FALAS[0];
+  const img = passo === 0 ? '<img class="ing-corpo-img" src="/web/ingrid/corpo.webp" alt="Ingrid">' : window.Ingrid.avatar(e, 'grande');
+  return `<div class="as-ing">${img}<div class="ing-fala balao"><b>Ingrid</b>${f}</div></div>`;
+}
+
 function exemploEstrutura(){
   const sep = mac ? '/' : '\\';
   const v = {'{pais}': 'Czechoslovakia', '{decada}': '1960s', '{diretor}': 'Věra Chytilová', '{genero}': 'Comédia', '{ano}': '1966'};
@@ -113,7 +133,7 @@ function desenhar(){
   const p = PASSOS[passo];
   j.innerHTML = `<div class="ficha assist"><div class="as-top"><span>Configuração inicial · ${passo + 1} de ${PASSOS.length}</span>
       <div class="as-barra"><i style="width:${(passo + 1) / PASSOS.length * 100}%"></i></div><button class="mini" data-as="pular">${passo === PASSOS.length - 1 ? 'Fechar' : 'Pular por agora'}</button></div>
-    <h2>${p.t}</h2><div class="as-corpo">${p.h()}</div>
+    ${falaIngrid()}<h2>${p.t}</h2><div class="as-corpo">${p.h()}</div>
     <div class="lin as-bts">${passo ? '<button class="mini" data-as="voltar">Voltar</button>' : ''}<span style="flex:1"></span>
       <button class="btn2 forte" data-as="seguir">${passo === 0 ? 'Começar' : passo === PASSOS.length - 1 ? 'Concluir' : 'Próximo'}</button></div></div>`;
 }

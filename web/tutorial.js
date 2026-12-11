@@ -120,17 +120,19 @@ function mostrar(){
   if (!fundo){ fundo = document.createElement('div'); fundo.id = 'tutFundo'; document.body.appendChild(fundo); fundo.onclick = fechar; }
   if (!bal){ bal = document.createElement('div'); bal.id = 'tutBalao'; document.body.appendChild(bal);
     bal.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'x') fechar(); else if (b.dataset.t === '+' && i === passos.length - 1) fechar(); else ir(b.dataset.t === '+' ? 1 : -1); }; }
-  bal.className = p.dica ? 'dica' : '';
-  bal.innerHTML = `<div class="tt">${p.dica ? '💡 ' : ''}${esc(p.titulo)}<span>${i + 1} de ${passos.length}</span></div>
+  const ing = window.Ingrid && window.Ingrid.ativa();
+  const expr = i === 0 ? 'feliz' : i === passos.length - 1 ? 'comemorando' : p.dica ? 'pensando' : 'explicando';
+  bal.className = (p.dica ? 'dica' : '') + (ing ? ' com-ing' : '');
+  bal.innerHTML = (ing ? `<div class="ing-lado">${window.Ingrid.avatar(expr)}</div><div class="ing-corpo">` : '') + `<div class="tt">${ing ? '' : p.dica ? '💡 ' : ''}${esc(p.titulo)}<span>${ing ? 'Ingrid · ' : ''}${i + 1} de ${passos.length}</span></div>
     <div class="tx">${p.dica ? p.texto : esc(p.texto)}</div>
     <div class="tb"><button data-t="x" class="mini">Fechar</button><span style="flex:1"></span>
-      ${i ? '<button data-t="-" class="mini">Anterior</button>' : ''}<button data-t="+" class="btn2 forte">${i === passos.length - 1 ? 'Concluir' : 'Próximo'}</button></div>`;
+      ${i ? '<button data-t="-" class="mini">Anterior</button>' : ''}<button data-t="+" class="btn2 forte">${i === passos.length - 1 ? 'Concluir' : 'Próximo'}</button></div>` + (ing ? '</div>' : '');
   if (n){
     n.scrollIntoView({block: 'center', behavior: 'instant'});
     const r = n.getBoundingClientRect(), m = 6;
     Object.assign(fundo.style, {left: r.left - m + 'px', top: r.top - m + 'px', width: r.width + 2 * m + 'px', height: r.height + 2 * m + 'px'});
     fundo.className = 'foco';
-    const bw = Math.min(380, innerWidth - 24), bh = bal.offsetHeight;
+    const bw = Math.min(ing ? 460 : 380, innerWidth - 24), bh = bal.offsetHeight;
     let top = r.bottom + 14, left = Math.min(Math.max(12, r.left), innerWidth - bw - 12);
     if (top + bh > innerHeight - 12) top = Math.max(12, r.top - bh - 14);
     if (top < 12 || (top + bh > r.top && top < r.bottom)){ top = Math.max(12, Math.min(innerHeight - bh - 12, r.top)); left = r.right + 14 + bw < innerWidth ? r.right + 14 : Math.max(12, r.left - bw - 14); }
@@ -150,4 +152,6 @@ bt.className = 'ghost'; bt.id = 'tutorial'; bt.textContent = 'Tutorial'; bt.titl
 const ed = $('#editarLayout'); ed.parentNode.insertBefore(bt, ed);
 bt.onclick = iniciar;
 addEventListener('resize', () => { if ($('#tutBalao')) mostrar(); });
+// ?tutorial=N abre o tutorial da aba já no passo N (útil para prints)
+{ const n = new URLSearchParams(location.search).get('tutorial'); if (n != null) setTimeout(() => { iniciar(); i = Math.min(passos.length - 1, +n || 0); mostrar(); }, 900); }
 })();
