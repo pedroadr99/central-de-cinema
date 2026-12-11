@@ -281,6 +281,7 @@ PADRAO = {
     "idioma_titulos": "en",
     "idioma_posters": "original",
     "ingrid_ia": "codex_cli",
+    "ingrid_assuntos": "foco",
     "azure_regiao": "",
     "modelos": {},
     "visoes": [],
@@ -351,7 +352,7 @@ def modelos_disponiveis():
 
 def atualizar_config(d):
     c = config()
-    for k in ("biblioteca", "entrada", "vigiar", "legendas", "os_usuario", "tradutor", "azure_regiao", "idioma_titulos", "idioma_posters", "ingrid_ia"):
+    for k in ("biblioteca", "entrada", "vigiar", "legendas", "os_usuario", "tradutor", "azure_regiao", "idioma_titulos", "idioma_posters", "ingrid_ia", "ingrid_assuntos"):
         if k in d:
             c[k] = str(d[k]).strip().strip('"')
     if "configurado" in d:

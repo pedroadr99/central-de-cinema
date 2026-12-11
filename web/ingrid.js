@@ -52,7 +52,8 @@ function fecharMenu(){ const m = $('#ingMenu'); if (m) m.remove(); document.remo
 
 // ---------------------------------------------------------------- conversa (ChatGPT ou Claude da assinatura)
 const IAS = [['codex_cli', 'ChatGPT', 'Pela sua assinatura do ChatGPT (app do Codex).'], ['claude_cli', 'Claude', 'Pela sua assinatura do Claude (Claude Code).']];
-let ia = 'codex_cli';
+let ia = 'codex_cli', assuntos = 'foco';
+const ASSUNTOS = [['foco', 'Só o app e cinema'], ['livre', 'Livre']];
 const conversa = [];
 const nomeIA = () => (IAS.find(x => x[0] === ia) || IAS[0])[1];
 function formatar(txt){
@@ -136,13 +137,18 @@ function blocoConfig(){
       ${v === 'classico' ? '<span class="ing-cl">Aa</span>' : avatar(v === 'completa' ? 'feliz' : 'atenta')}<b>${n}</b><small>${d}</small></button>`).join('')}</div>
     <div class="ing-ia"><div><b>Conversa</b><small>Qual IA dá a voz da Ingrid quando você conversa com ela. Usa a sua assinatura, sem custo extra.</small></div>
       <div class="ing-ia-op">${IAS.map(([v, n, d]) => `<button class="${ia === v ? 'on' : ''}" data-ingrid-ia="${v}" title="${d}">${n}</button>`).join('')}</div>
-      <button class="btn2" data-ingrid-chat>Conversar com a Ingrid</button></div></div>`;
+      <button class="btn2" data-ingrid-chat>Conversar com a Ingrid</button></div>
+    <div class="ing-ia"><div><b>Assuntos</b><small>Livre: ela responde sobre qualquer tema, sem perder o jeito dela nem o que sabe da sua biblioteca.</small></div>
+      <div class="ing-ia-op">${ASSUNTOS.map(([v, n]) => `<button class="${assuntos === v ? 'on' : ''}" data-ingrid-assuntos="${v}">${n}</button>`).join('')}</div></div></div>`;
 }
 document.addEventListener('click', async e => {
   if (e.target.closest('[data-ingrid-chat]')) return abrirChat();
   const bi = e.target.closest('[data-ingrid-ia]');
   if (bi){ ia = bi.dataset.ingridIa; document.querySelectorAll('[data-ingrid-ia]').forEach(x => x.classList.toggle('on', x === bi));
     await window.CC.api('/api/config', {ingrid_ia: ia}); const s = $('#ingChat small'); if (s) s.textContent = 'conversando pelo ' + nomeIA(); return; }
+  const ba = e.target.closest('[data-ingrid-assuntos]');
+  if (ba){ assuntos = ba.dataset.ingridAssuntos; document.querySelectorAll('[data-ingrid-assuntos]').forEach(x => x.classList.toggle('on', x === ba));
+    await window.CC.api('/api/config', {ingrid_assuntos: assuntos}); return; }
   const b = e.target.closest('[data-ingrid]'); if (!b) return;
   localStorage.setItem('ingrid', b.dataset.ingrid); atualizar();
   document.querySelectorAll('[data-ingrid]').forEach(x => x.classList.toggle('on', x === b));
@@ -151,7 +157,7 @@ document.addEventListener('click', async e => {
 
 function atualizar(){ document.documentElement.classList.toggle('com-ingrid', ativa()); canto(); }
 window.Ingrid = {ativa, modo, avatar, aviso, blocoConfig, atualizar, abrirChat};
-setTimeout(() => window.CC && window.CC.api('/api/config').then(c => { ia = (c && c.ingrid_ia) || ia; }).catch(() => {}), 300);
+setTimeout(() => window.CC && window.CC.api('/api/config').then(c => { ia = (c && c.ingrid_ia) || ia; assuntos = (c && c.ingrid_assuntos) || assuntos; }).catch(() => {}), 300);
 const teste = new Image();
 teste.onload = () => { tem = true; atualizar(); vigiarErros(); };
 teste.onerror = () => { tem = false; atualizar(); };
