@@ -78,7 +78,7 @@ function abrirChat(){
     <div class="ic-msgs"></div>
     <form class="ic-env"><textarea rows="2" placeholder="Escreva para a Ingrid… (Enter envia)"></textarea><button class="btn2 forte">Enviar</button></form>`;
   document.body.appendChild(c);
-  c.querySelector('.x').onclick = () => c.remove();
+  c.querySelector('.x').onclick = () => { c.remove(); conversa.length = 0; };  // fechou, zerou: a próxima conversa começa do zero
   const ta = c.querySelector('textarea'), f = c.querySelector('form');
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); f.requestSubmit(); } });
   f.onsubmit = async e => {
