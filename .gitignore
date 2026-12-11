@@ -1,0 +1,20 @@
+# Dados de cada pessoa: chaves (criptografadas pelo Windows, mas só valem no PC de quem gravou),
+# caches, pôsteres, histórico, layout. Nunca vão para o GitHub.
+dados/
+
+# Programas baixados pelo instalar.ps1 (Whisper, FFmpeg, yt-dlp, Deno, alass, ambientes Python e modelos)
+tools/
+
+# Cópias de segurança locais e arquivos temporários
+backup/
+__pycache__/
+*.pyc
+*.log
+*.tmp
+*.bak
+.env
+*.env
+*.key
+*.pem
+Thumbs.db
+desktop.ini

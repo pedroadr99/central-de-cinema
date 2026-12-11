@@ -1,0 +1,1532 @@
+"""Central de Cinema: painel local para Whisper, DeepL e yt-dlp.
+
+Roda em http://127.0.0.1:8765 e abre numa janela própria (modo app do Edge).
+Só usa a biblioteca padrão do Python. Os scripts originais não são alterados:
+o painel chama o Whisper e o deepl_srt_translate.py com os mesmos argumentos
+dos atalhos .cmd.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import urllib.request
+import uuid
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from queue import Queue
+
+import biblioteca
+import organizador
+
+APP_ID = "central-cinema"
+CENTRAL = Path(__file__).resolve().parent
+CINEMA = CENTRAL.parent
+DADOS = CENTRAL / "dados"
+TMP = DADOS / "tmp"
+HIST = DADOS / "historico.json"
+LOG = DADOS / "servidor.log"
+
+# Ferramentas: numa instalação nova (instalar.ps1) ficam todas em Central\tools.
+# Na instalação original do Pedro ficam na pasta de cima (Cinema\whisper310, Cinema\ffmpeg...).
+TOOLS = CENTRAL / "tools"
+_LEGADO = (CINEMA / "whisper310" / "Scripts" / "python.exe").exists() and not (TOOLS / "whisper-venv").exists()
+BASE = CINEMA if _LEGADO else TOOLS
+PYTHON = BASE / ("whisper310" if _LEGADO else "whisper-venv") / "Scripts" / "python.exe"
+MODEL_DIR = BASE / "modelos"
+FFMPEG_BIN = BASE / "ffmpeg" / "bin"
+FFPROBE = FFMPEG_BIN / "ffprobe.exe"
+YTDLP = BASE / "yt-dlp" / "yt-dlp.exe"
+DENO = BASE / "deno" / "deno.exe"
+LEGENDAS = Path(r"D:\Legendas") if Path("D:/").exists() else Path.home() / "Videos" / "Legendas"
+MODELO = "medium"
+FFSUBSYNC = CENTRAL / "tools" / "ffsubsync-venv" / "Scripts" / "ffsubsync.exe"
+ALASS = CENTRAL / "tools" / "alass" / "alass-cli.exe"
+SUBTITLE_EDIT = CINEMA / "Aplicativos" / "Subtitle Edit" / "SubtitleEdit.exe"
+CACHE_WHISPER = DADOS / "cache-whisper"
+
+APPS = [
+    ("plex", "Plex", "Abrir Plex Media Server.lnk"),
+    ("qbittorrent", "qBittorrent", "Abrir qBittorrent.lnk"),
+    ("subtitleedit", "Subtitle Edit", "Abrir Subtitle Edit.lnk"),
+]
+APPS = [a for a in APPS if (CINEMA / a[2]).exists()]  # só os programas que existem neste PC
+
+NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW
+PORTAS = range(8765, 8781)
+
+DADOS.mkdir(parents=True, exist_ok=True)
+TMP.mkdir(parents=True, exist_ok=True)
+
+
+def log(msg):
+    try:
+        with open(LOG, "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
+    except OSError:
+        pass
+
+
+# ---------------------------------------------------------------- tarefas
+lock = threading.RLock()
+jobs = {}          # id -> dict
+ordem = []         # ids, mais novo no fim
+procs = {}         # id -> Popen em execução
+filas = {"legendas": Queue(), "downloads": Queue(), "ferramentas": Queue(), "sincronia": Queue()}
+gpu_lock = threading.Lock()  # um Whisper por vez na placa de vídeo
+ultimo_ping = time.time()
+
+
+salvar_lock = threading.Lock()
+
+
+def salvar_historico():
+    with lock:
+        dados = [jobs[i] for i in ordem[-150:]]
+        texto = json.dumps(dados, ensure_ascii=False, indent=1)
+    with salvar_lock:
+        tmp = HIST.with_suffix(".tmp")
+        for tentativa in range(5):
+            try:
+                tmp.write_text(texto, encoding="utf-8")
+                os.replace(tmp, HIST)
+                return
+            except OSError as e:
+                if tentativa == 4:
+                    log(f"não consegui salvar o histórico: {e}")
+                time.sleep(0.2)
+
+
+def carregar_historico():
+    if not HIST.exists():
+        return
+    try:
+        dados = json.loads(HIST.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    for j in dados:
+        if j.get("status") in ("fila", "rodando", "cancelando"):
+            if j.get("status") == "cancelando":
+                j["status"], j["detalhe"] = "cancelado", "Cancelado por você"
+            else:
+                # o painel foi fechado no meio: a tarefa volta para a fila e recomeça sozinha
+                j.update(status="fila", detalhe="Na fila (retomada)", pct=0.0, etapa=0, inicio=None)
+                retomar.append(j["id"])
+        jobs[j["id"]] = j
+        ordem.append(j["id"])
+
+
+retomar = []
+
+
+def retomar_fila():
+    for jid in retomar:
+        j = jobs.get(jid)
+        if j and j.get("fila") in filas:
+            filas[j["fila"]].put(jid)
+        elif j:
+            j.update(status="interrompido", detalhe="O painel foi fechado antes de terminar.")
+
+
+def novo_job(tipo, titulo, etapas, params, fila):
+    j = {
+        "id": uuid.uuid4().hex[:10], "tipo": tipo, "titulo": titulo,
+        "etapas": etapas, "etapa": 0, "status": "fila", "pct": 0.0,
+        "detalhe": "Na fila", "log": [], "saidas": [], "params": params,
+        "criado": time.time(), "inicio": None, "fim": None, "fila": fila,
+    }
+    with lock:
+        jobs[j["id"]] = j
+        ordem.append(j["id"])
+    filas[fila].put(j["id"])
+    salvar_historico()
+    return j
+
+
+def atualiza(j, **kw):
+    with lock:
+        j.update(kw)
+
+
+def anota(j, linha):
+    linha = linha.rstrip()
+    if not linha:
+        return
+    with lock:
+        j["log"].append(linha)
+        if len(j["log"]) > 300:
+            del j["log"][:-300]
+
+
+class Cancelado(Exception):
+    pass
+
+
+def rodar(j, cmd, ao_ler=None, env=None, cwd=None):
+    """Executa um processo sem janela, lendo a saída linha a linha (\\r ou \\n)."""
+    if j["status"] == "cancelando":
+        raise Cancelado()
+    e = dict(os.environ)
+    e["PYTHONIOENCODING"] = "utf-8"
+    e["PYTHONUNBUFFERED"] = "1"
+    e["PATH"] = os.pathsep.join([str(DENO.parent), str(FFMPEG_BIN), str(YTDLP.parent), e.get("PATH", "")])
+    if env:
+        e.update(env)
+    anota(j, "> " + " ".join(f'"{c}"' if " " in str(c) else str(c) for c in cmd))
+    p = subprocess.Popen([str(c) for c in cmd], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         stdin=subprocess.DEVNULL, env=e, cwd=cwd, creationflags=NO_WINDOW)
+    with lock:
+        procs[j["id"]] = p
+    buf = b""
+    try:
+        while True:
+            bloco = p.stdout.read1(4096) if hasattr(p.stdout, "read1") else p.stdout.read(1)
+            if not bloco:
+                break
+            buf += bloco
+            partes = re.split(rb"[\r\n]", buf)
+            buf = partes.pop()
+            for parte in partes:
+                linha = parte.decode("utf-8", "replace").strip()
+                if not linha:
+                    continue
+                if ao_ler:
+                    try:
+                        if ao_ler(linha) is False:
+                            continue
+                    except Exception:
+                        pass
+                anota(j, linha)
+        if buf.strip():
+            anota(j, buf.decode("utf-8", "replace"))
+        code = p.wait()
+    finally:
+        with lock:
+            procs.pop(j["id"], None)
+    if j["status"] == "cancelando":
+        raise Cancelado()
+    return code
+
+
+def nome_livre(caminho: Path) -> Path:
+    if not caminho.exists():
+        return caminho
+    n = 2
+    while True:
+        c = caminho.with_name(f"{caminho.stem} ({n}){caminho.suffix}")
+        if not c.exists():
+            return c
+        n += 1
+
+
+def duracao(video):
+    try:
+        out = subprocess.run([str(FFPROBE), "-v", "error", "-show_entries", "format=duration",
+                              "-of", "default=nw=1:nk=1", str(video)], capture_output=True,
+                             text=True, timeout=60, creationflags=NO_WINDOW).stdout.strip()
+        return float(out)
+    except Exception:
+        return 0.0
+
+
+def segundos(ts):
+    partes = [float(x) for x in ts.split(":")]
+    s = 0.0
+    for x in partes:
+        s = s * 60 + x
+    return s
+
+
+# ------------------------------------------------------------- etapas
+def etapa_whisper(j, video: Path, idioma: str, peso=(0, 100), destino: Path = None):
+    total = duracao(video)
+    base, faixa = peso
+    seg_re = re.compile(r"^\[(\d[\d:.]*)\s*-->\s*(\d[\d:.]*)\]")
+
+    def ao_ler(linha):
+        m = seg_re.match(linha)
+        if m and total > 0:
+            fim = segundos(m.group(2))
+            frac = min(fim / total, 1.0)
+            restante = ""
+            if j["inicio_etapa"] and frac > 0.02:
+                gasto = time.time() - j["inicio_etapa"]
+                falta = gasto / frac - gasto
+                restante = f" · faltam ~{max(1, round(falta / 60))} min"
+            atualiza(j, pct=base + faixa * frac,
+                     detalhe=f"Transcrevendo {round(frac * 100)}%{restante}")
+            return False if len(j["log"]) > 250 else None
+        if linha.startswith("Detected language"):
+            atualiza(j, detalhe=linha.replace("Detected language", "Idioma detectado"))
+        elif "%|" in linha:
+            atualiza(j, detalhe="Baixando o modelo do Whisper (só na primeira vez)")
+            return False
+        return None
+
+    pasta = TMP / j["id"]
+    pasta.mkdir(parents=True, exist_ok=True)
+    atualiza(j, detalhe="Carregando o Whisper", inicio_etapa=time.time())
+    cmd = [PYTHON, "-m", "whisper", video, "--task", "transcribe", "--model", MODELO,
+           "--model_dir", MODEL_DIR, "--output_format", "srt", "--word_timestamps", "True",
+           "--output_dir", pasta, "--verbose", "True"]
+    if idioma:
+        cmd += ["--language", idioma]
+    while not gpu_lock.acquire(timeout=2):
+        if j["status"] == "cancelando":
+            raise Cancelado()
+        atualiza(j, detalhe="Esperando a placa de vídeo (outro Whisper está rodando)")
+    try:
+        atualiza(j, detalhe="Carregando o Whisper", inicio_etapa=time.time())
+        code = rodar(j, cmd, ao_ler)
+    finally:
+        gpu_lock.release()
+    gerado = pasta / (video.stem + ".srt")
+    if code != 0 or not gerado.exists():
+        raise RuntimeError(f"O Whisper terminou com erro (código {code}). Veja o registro.")
+    # guarda também como referência de sincronia: a mesma transcrição serve depois para sincronizar
+    # qualquer legenda deste filme sem rodar o Whisper de novo
+    try:
+        CACHE_WHISPER.mkdir(parents=True, exist_ok=True)
+        for idi in {idioma.lower(), ""}:
+            shutil.copy2(gerado, cache_whisper(video, idi))
+    except OSError:
+        pass
+    if destino:
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(gerado), destino)
+        shutil.rmtree(pasta, ignore_errors=True)
+        return destino
+    LEGENDAS.mkdir(parents=True, exist_ok=True)
+    destino = nome_livre(LEGENDAS / gerado.name)
+    shutil.move(str(gerado), destino)
+    shutil.rmtree(pasta, ignore_errors=True)
+    j["saidas"].append(str(destino))
+    anota(j, f"Legenda original: {destino}")
+    return destino
+
+
+TRADUTOR_PY = CENTRAL / "tradutor.py"
+IA_PYTHON = CENTRAL / "tools" / "ia-venv" / "Scripts" / "python.exe"
+MOTORES = {"claude_cli": "Claude (assinatura)", "codex_cli": "ChatGPT (assinatura)",
+           "claude_api": "Claude (API)", "openai_api": "OpenAI (API)", "azure": "Azure Translator"}
+
+
+def etapa_deepl(j, srt: Path, origem: str, destino_lang: str, formalidade: str = "", chunk: int = 0,
+                teste: bool = False, peso=(0, 100), motor: str = ""):
+    """Nome antigo mantido: hoje traduz sempre pelo tradutor escolhido (o DeepL saiu do app)."""
+    motor = motor or j["params"].get("motor") or biblioteca.config().get("tradutor") or "codex_cli"
+    if motor not in MOTORES:
+        motor = "codex_cli"
+    return etapa_tradutor(j, srt, origem, destino_lang, teste, peso, motor)
+
+
+def etapa_tradutor(j, srt: Path, origem: str, destino_lang: str, teste: bool, peso, motor):
+    base, faixa = peso
+    tag = destino_lang.lower().replace("-", "")
+    sufixo = f"{tag}-simulacao" if teste else tag
+    saida = nome_livre(srt.with_name(f"{srt.stem}.{sufixo}.srt"))
+    chunk_re = re.compile(r"^Chunk (\d+)/(\d+)")
+    nome = MOTORES[motor]
+
+    def ao_ler(linha):
+        m = chunk_re.match(linha)
+        if m:
+            i, n = int(m.group(1)), int(m.group(2))
+            atualiza(j, pct=base + faixa * (i - 1) / max(n, 1), detalhe=f"{nome}: bloco {i} de {n}")
+        return None
+
+    atualiza(j, detalhe=f"Enviando para {nome}", inicio_etapa=time.time())
+    py = IA_PYTHON if IA_PYTHON.exists() else PYTHON
+    cmd = [py, TRADUTOR_PY, srt, destino_lang, saida, "--motor", motor]
+    modelo = (biblioteca.config().get("modelos") or {}).get(motor)
+    if modelo:
+        cmd += ["--modelo", modelo]
+    if origem:
+        cmd += ["--source", origem]
+    if teste:
+        cmd += ["--dry-run"]
+    code = rodar(j, cmd, ao_ler)
+    if code != 0 or not saida.exists():
+        detalhe = next((l for l in reversed(j["log"]) if l and not l.startswith(">") and not l.startswith("  ")), "")
+        raise RuntimeError(f"A tradução ({nome}) não foi concluída" + (f": {detalhe[-200:]}" if detalhe else ". Veja o registro."))
+    j["saidas"].append(str(saida))
+    return saida
+
+
+def executar_legendas(j):
+    p = j["params"]
+    if j["tipo"] == "legendar":
+        video = Path(p["arquivo"])
+        atualiza(j, etapa=0)
+        srt = etapa_whisper(j, video, p.get("idioma", ""), (0, 85))
+        atualiza(j, etapa=1)
+        trad = etapa_deepl(j, srt, p.get("origem", ""), p.get("destino", "PT-BR"),
+                           p.get("formalidade", "prefer_more"), int(p.get("chunk", 80)),
+                           bool(p.get("teste")), (85, 14))
+        atualiza(j, etapa=2)
+        if p.get("copiar_para_filme") and not p.get("teste"):
+            # mesmo padrão da biblioteca (FileBot): código de 3 letras, ex. .por.srt
+            iso3 = {"pt": "por", "en": "eng", "es": "spa", "fr": "fra", "it": "ita", "de": "deu"}
+            lang2 = p.get("destino", "PT-BR").split("-")[0].lower()
+            lang = iso3.get(lang2, lang2)
+            alvo = video.with_name(f"{video.stem}.{lang}.srt")
+            if alvo.exists():
+                anota(j, f"Já existe {alvo.name} na pasta do filme. Não sobrescrevi.")
+            else:
+                shutil.copy2(trad, alvo)
+                j["saidas"].append(str(alvo))
+                anota(j, f"Copiada para a pasta do filme: {alvo}")
+    elif j["tipo"] == "transcrever":
+        etapa_whisper(j, Path(p["arquivo"]), p.get("idioma", ""))
+    elif j["tipo"] == "traduzir":
+        etapa_deepl(j, Path(p["arquivo"]), p.get("origem", ""), p.get("destino", "PT-BR"),
+                    p.get("formalidade", "prefer_more"), int(p.get("chunk", 80)), bool(p.get("teste")))
+
+
+def executar_download(j):
+    p = j["params"]
+    pasta = Path(p["pasta"])
+    pasta.mkdir(parents=True, exist_ok=True)
+    prog = re.compile(r"^\[download\]\s+([\d.]+)%\s+of\s+~?\s*(\S+)(?:.*?at\s+(\S+))?(?:.*?ETA\s+(\S+))?")
+    dest = re.compile(r"^\[(?:download|Merger|ExtractAudio)\].*?(?:Destination: |into \")(.+?)\"?$")
+    ja = re.compile(r"^\[download\] (.+) has already been downloaded")
+
+    def ao_ler(linha):
+        m = prog.match(linha)
+        if m:
+            txt = f"Baixando {m.group(1)}% de {m.group(2)}"
+            if m.group(3) and "Unknown" not in m.group(3):
+                txt += f" · {m.group(3)}"
+            if m.group(4) and "Unknown" not in m.group(4):
+                txt += f" · faltam {m.group(4)}"
+            atualiza(j, pct=float(m.group(1)), detalhe=txt)
+            return False
+        for r in (dest, ja):
+            m2 = r.match(linha)
+            if m2:
+                j["arquivo_final"] = m2.group(1).strip()
+        if linha.startswith("[youtube]") or linha.startswith("[info]"):
+            atualiza(j, detalhe="Lendo informações do vídeo")
+        return None
+
+    cmd = [YTDLP, "--newline", "--no-colors", "--encoding", "utf-8", "--no-update",
+           "--ffmpeg-location", FFMPEG_BIN, "-P", pasta, "-o", "%(title).150B [%(id)s].%(ext)s"]
+    fmt = p.get("formato", "melhor")
+    if fmt == "audio":
+        cmd += ["-x", "--audio-format", "mp3"]
+    else:
+        # mesma resolução: prefere MP4/M4A, que tocam em qualquer lugar e no Plex
+        cmd += ["-S", "res,ext:mp4:m4a", "--merge-output-format", "mp4"]
+        if fmt == "1080":
+            cmd += ["-f", "bv*[height<=1080]+ba/b[height<=1080]"]
+        elif fmt == "720":
+            cmd += ["-f", "bv*[height<=720]+ba/b[height<=720]"]
+    if p.get("legendas"):
+        cmd += ["--write-subs", "--sub-langs", "pt.*,en.*", "--convert-subs", "srt"]
+    if p.get("playlist"):
+        cmd += ["--yes-playlist"]
+    else:
+        cmd += ["--no-playlist"]
+    cmd += [p["url"]]
+    atualiza(j, detalhe="Iniciando o yt-dlp", inicio_etapa=time.time())
+    code = rodar(j, cmd, ao_ler)
+    if code != 0:
+        raise RuntimeError(f"O yt-dlp terminou com erro (código {code}). Veja o registro.")
+    final = j.get("arquivo_final")
+    j["saidas"].append(final if final and Path(final).exists() else str(pasta))
+
+
+# ------------------------------------------------------------- ferramentas
+FFMPEG_ZIP = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+DENO_ZIP = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip"
+FERRAMENTAS = [
+    ("yt-dlp", "yt-dlp", "Baixa vídeos do YouTube e de outros sites"),
+    ("deno", "Deno", "Resolve os desafios do YouTube para o yt-dlp"),
+    ("ffmpeg", "FFmpeg", "Áudio, vídeo e legendas (usado pelo Whisper e pelo yt-dlp)"),
+    ("whisper", "Whisper", "Transcrição (só o pacote do Whisper, sem mexer na placa de vídeo)"),
+]
+cache_ultimas = {"t": 0, "v": {}}
+
+
+def saida_de(cmd, timeout=30):
+    try:
+        r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=timeout, creationflags=NO_WINDOW)
+        return (r.stdout or r.stderr or "").strip()
+    except Exception:
+        return ""
+
+
+def versao_instalada(fid):
+    if fid == "yt-dlp":
+        return saida_de([YTDLP, "--version"]) if YTDLP.exists() else ""
+    if fid == "deno":
+        m = re.search(r"deno (\S+)", saida_de([DENO, "--version"])) if DENO.exists() else None
+        return m.group(1) if m else ""
+    if fid == "ffmpeg":
+        m = re.search(r"ffmpeg version (\S+)", saida_de([FFMPEG_BIN / "ffmpeg.exe", "-version"]))
+        return m.group(1) if m else ""
+    if fid == "whisper":
+        m = re.search(r"^Version: (\S+)", saida_de([PYTHON, "-m", "pip", "show", "openai-whisper"], 60), re.M)
+        return m.group(1) if m else ""
+    return ""
+
+
+def ler_url(url, timeout=15):
+    req = urllib.request.Request(url, headers={"User-Agent": "central-cinema"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def versoes_mais_novas(forcar=False):
+    if not forcar and time.time() - cache_ultimas["t"] < 3600 and cache_ultimas["v"]:
+        return cache_ultimas["v"]
+    v = {}
+    fontes = {
+        "yt-dlp": lambda: json.loads(ler_url("https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"))["tag_name"],
+        "deno": lambda: json.loads(ler_url("https://api.github.com/repos/denoland/deno/releases/latest"))["tag_name"].lstrip("v"),
+        "ffmpeg": lambda: ler_url("https://www.gyan.dev/ffmpeg/builds/release-version").strip(),
+        "whisper": lambda: json.loads(ler_url("https://pypi.org/pypi/openai-whisper/json"))["info"]["version"],
+    }
+    for fid, f in fontes.items():
+        try:
+            v[fid] = f()
+        except Exception:
+            v[fid] = ""
+    cache_ultimas.update(t=time.time(), v=v)
+    return v
+
+
+def em_dia(fid, inst, nova):
+    if not inst or not nova:
+        return None
+    if fid == "ffmpeg":
+        # builds "git" (data) não se comparam com o número da versão estável
+        return inst.startswith(nova) or inst.split("-")[0] == nova
+    return inst == nova
+
+
+def estado_ferramentas(forcar=False):
+    novas = versoes_mais_novas(forcar)
+    lista = []
+    for fid, nome, desc in FERRAMENTAS:
+        inst = versao_instalada(fid)
+        lista.append({"id": fid, "nome": nome, "desc": desc, "instalada": inst,
+                      "nova": novas.get(fid, ""), "em_dia": em_dia(fid, inst, novas.get(fid, ""))})
+    return lista
+
+
+def baixar_arquivo(j, url, destino: Path, base, faixa):
+    req = urllib.request.Request(url, headers={"User-Agent": "central-cinema"})
+    with urllib.request.urlopen(req, timeout=60) as r, open(destino, "wb") as f:
+        total = int(r.headers.get("Content-Length") or 0)
+        feito = 0
+        while True:
+            if j["status"] == "cancelando":
+                raise Cancelado()
+            bloco = r.read(1 << 16)
+            if not bloco:
+                break
+            f.write(bloco)
+            feito += len(bloco)
+            mb = feito / 1048576
+            if total:
+                atualiza(j, pct=base + faixa * feito / total,
+                         detalhe=f"Baixando {mb:.0f} de {total / 1048576:.0f} MB")
+            else:
+                atualiza(j, detalhe=f"Baixando {mb:.0f} MB")
+
+
+def ocupado_fora(j):
+    with lock:
+        return any(x["status"] in ("rodando", "cancelando") and x["id"] != j["id"] and x["fila"] != "ferramentas"
+                   for x in jobs.values())
+
+
+def executar_atualizacao(j):
+    import zipfile
+    fid = j["params"]["ferramenta"]
+    antes = versao_instalada(fid)
+    anota(j, f"Versão instalada: {antes or 'nenhuma'}")
+    if fid == "yt-dlp":
+        while ocupado_fora(j):
+            atualiza(j, detalhe="Esperando os downloads terminarem")
+            time.sleep(3)
+        atualiza(j, detalhe="Atualizando o yt-dlp")
+        if rodar(j, [YTDLP, "-U"]) != 0:
+            raise RuntimeError("O yt-dlp não conseguiu se atualizar. Veja o registro.")
+    elif fid == "deno":
+        if DENO.exists():
+            atualiza(j, detalhe="Atualizando o Deno")
+            if rodar(j, [DENO, "upgrade"]) != 0:
+                raise RuntimeError("O Deno não conseguiu se atualizar. Veja o registro.")
+        else:
+            DENO.parent.mkdir(parents=True, exist_ok=True)
+            z = TMP / "deno.zip"
+            baixar_arquivo(j, DENO_ZIP, z, 0, 90)
+            with zipfile.ZipFile(z) as arq:
+                arq.extract("deno.exe", DENO.parent)
+            z.unlink(missing_ok=True)
+    elif fid == "ffmpeg":
+        while ocupado_fora(j):
+            atualiza(j, detalhe="Esperando a fila terminar (o FFmpeg está em uso)")
+            time.sleep(3)
+        z = TMP / "ffmpeg.zip"
+        baixar_arquivo(j, FFMPEG_ZIP, z, 0, 85)
+        atualiza(j, pct=88, detalhe="Instalando")
+        novo = TMP / "ffmpeg-novo"
+        shutil.rmtree(novo, ignore_errors=True)
+        novo.mkdir(parents=True)
+        with zipfile.ZipFile(z) as arq:
+            for nome in arq.namelist():
+                if re.search(r"/bin/[^/]+\.exe$", nome):
+                    (novo / Path(nome).name).write_bytes(arq.read(nome))
+        if not (novo / "ffmpeg.exe").exists():
+            raise RuntimeError("O pacote baixado não tem o ffmpeg.exe.")
+        anterior = FFMPEG_BIN.parent / "bin-anterior"
+        shutil.rmtree(anterior, ignore_errors=True)
+        shutil.copytree(FFMPEG_BIN, anterior)
+        for exe in novo.glob("*.exe"):
+            shutil.copy2(exe, FFMPEG_BIN / exe.name)
+        shutil.rmtree(novo, ignore_errors=True)
+        z.unlink(missing_ok=True)
+        anota(j, f"Versão anterior guardada em {anterior}")
+    elif fid == "whisper":
+        while ocupado_fora(j):
+            atualiza(j, detalhe="Esperando a fila terminar (o Whisper está em uso)")
+            time.sleep(3)
+        atualiza(j, detalhe="Atualizando o pacote do Whisper")
+        # --no-deps: não mexe no PyTorch/CUDA, que já funciona com a placa de vídeo
+        if rodar(j, [PYTHON, "-m", "pip", "install", "--upgrade", "--no-deps", "openai-whisper"]) != 0:
+            raise RuntimeError("O pip não conseguiu atualizar o Whisper. Veja o registro.")
+    else:
+        raise RuntimeError("Ferramenta desconhecida.")
+    depois = versao_instalada(fid)
+    anota(j, f"Versão agora: {depois}")
+    cache_ultimas["t"] = 0
+    atualiza(j, resumo=f"Atualizado: {antes or 'nenhuma'} → {depois}" if antes != depois
+             else f"Já estava na versão mais nova ({depois})")
+
+
+# ------------------------------------------------------------- sincronizar legenda
+EXT_LEG = (".srt", ".ass", ".ssa")
+IDIOMA_ARQ = {"por": "por", "pob": "por", "pt": "por", "ptbr": "por", "pt-br": "por", "pt_br": "por",
+              "eng": "eng", "en": "eng", "spa": "spa", "es": "spa", "fre": "fra", "fra": "fra", "fr": "fra",
+              "ita": "ita", "it": "ita", "ger": "deu", "deu": "deu", "de": "deu", "rus": "rus", "ru": "rus",
+              "jpn": "jpn", "ja": "jpn", "kor": "kor", "ko": "kor", "chi": "zho", "zho": "zho", "zh": "zho",
+              "pol": "pol", "pl": "pol", "cze": "ces", "ces": "ces", "cs": "ces", "hun": "hun", "hu": "hun",
+              "dut": "nld", "nld": "nld", "nl": "nld", "swe": "swe", "sv": "swe", "tur": "tur", "tr": "tur",
+              "ara": "ara", "ar": "ara", "gre": "ell", "ell": "ell", "el": "ell", "hin": "hin", "hi": "hin"}
+PALAVRAS = {
+    "por": "não você que está isso uma muito também então aqui só agora vamos onde ele ela".split(),
+    "eng": "the you and what is that this to have it don't not with your are".split(),
+    "spa": "que no usted está pero qué muy aquí ahora vamos ella señor eso esta bien".split(),
+    "fra": "je vous est pas que c'est le la les et une qui pour mais".split(),
+    "ita": "che non sono è il di per una questo cosa lei io anche".split(),
+    "deu": "ich nicht und ist das die der sie es was du wir ein".split(),
+}
+
+
+def ler_legenda(caminho: Path) -> str:
+    dados = caminho.read_bytes()
+    for cod in ("utf-8-sig", "cp1252"):
+        try:
+            return dados.decode(cod)
+        except UnicodeDecodeError:
+            continue
+    return dados.decode("latin-1")
+
+
+def idioma_legenda(sub: Path) -> str:
+    """Código de 3 letras: pelo nome do arquivo (Filme.eng.srt) ou pelas palavras do texto."""
+    partes = sub.stem.lower().split(".")
+    for parte in reversed(partes[1:]):
+        if parte in IDIOMA_ARQ:
+            return IDIOMA_ARQ[parte]
+    try:
+        texto = re.sub(r"[\d:,.\->]+|<[^>]+>|\{[^}]+\}", " ", ler_legenda(sub)[:60000]).lower()
+        palavras = re.findall(r"[a-zà-ÿ']+", texto)
+        cont = {k: sum(palavras.count(w) for w in ws) for k, ws in PALAVRAS.items()}
+        melhor = max(cont, key=cont.get)
+        if cont[melhor] >= 20:
+            return melhor
+    except OSError:
+        pass
+    return "por"
+
+
+TEMPO_SRT = re.compile(r"(\d+):(\d+):(\d+)[,.](\d+)\s*-->")
+TEMPO_ASS = re.compile(r"^Dialogue:\s*[^,]*,(\d+):(\d+):(\d+)\.(\d+),", re.M)
+
+
+def inicios(caminho: Path):
+    try:
+        texto = ler_legenda(caminho)
+    except OSError:
+        return []
+    r = TEMPO_ASS if caminho.suffix.lower() in (".ass", ".ssa") else TEMPO_SRT
+    out = []
+    for h, m, s, f in r.findall(texto):
+        out.append(int(h) * 3600 + int(m) * 60 + int(s) + int(f) / (10 ** len(f)))
+    return out
+
+
+def fmt_seg(x):
+    return f"{x:+.2f} s".replace(".", ",")
+
+
+FPS_CONHECIDOS = {23.976 / 25: "25 → 23,976 fps", 25 / 23.976: "23,976 → 25 fps", 24 / 25: "25 → 24 fps",
+                  25 / 24: "24 → 25 fps", 23.976 / 24: "24 → 23,976 fps", 24 / 23.976: "23,976 → 24 fps",
+                  25 / 29.97: "29,97 → 25 fps", 29.97 / 25: "25 → 29,97 fps"}
+
+
+def resumo_ajuste(original: Path, nova: Path, blocos=0) -> str:
+    """Compara os horários da legenda original com os da sincronizada (reta: novo = k·antigo + c)."""
+    a, b = inicios(original), inicios(nova)
+    if len(a) < 3 or len(a) != len(b):
+        return ""
+    n = len(a)
+    ma, mb = sum(a) / n, sum(b) / n
+    var = sum((x - ma) ** 2 for x in a)
+    k = sum((x - ma) * (y - mb) for x, y in zip(a, b)) / var if var else 1.0
+    if abs(k - 1) < 0.0005:
+        k = 1.0
+    d = sorted(y - k * x for x, y in zip(a, b))
+    c = d[n // 2]
+    partes = []
+    if k != 1.0:
+        nome = next((v for r, v in FPS_CONHECIDOS.items() if abs(k - r) < 0.0015), None)
+        partes.append(f"framerate {nome}" if nome else f"velocidade ×{k:.4f}".replace(".", ","))
+    partes.append("sem deslocamento" if abs(c) < 0.05 and k == 1.0 else f"deslocou {fmt_seg(c)}")
+    fora = sum(1 for x in d if abs(x - c) > 0.3)
+    if blocos > 1:
+        partes.append(f"em {blocos} trechos, com ajuste próprio cada")
+    elif fora > n * 0.05:
+        partes.append("o ajuste muda ao longo do filme")
+    return " · ".join(partes)
+
+
+def nome_resultado(video: Path, lang: str, metodo: str, ext: str) -> Path:
+    alvo = video.with_name(f"{video.stem}.{lang}.sync-{metodo}{ext}")
+    n = 2
+    while alvo.exists():
+        alvo = video.with_name(f"{video.stem}.{lang}.sync-{metodo}-{n}{ext}")
+        n += 1
+    return alvo
+
+
+def ultima_linha_util(j):
+    for linha in reversed(j["log"]):
+        if linha.startswith(">") or "%|" in linha:
+            continue
+        if re.search(r"error|erro|failed|exception|invalid|could not|no such|unable", linha, re.I):
+            return linha[-300:]
+    return ""
+
+
+def cache_whisper(video: Path, idioma: str) -> Path:
+    import hashlib
+    st = video.stat()
+    chave = hashlib.sha1(f"{video.resolve()}|{st.st_size}|{int(st.st_mtime)}|{idioma.lower()}".encode()).hexdigest()[:12]
+    return CACHE_WHISPER / f"{video.stem}.{chave}.srt"
+
+
+def referencia_whisper(j, video: Path, idioma: str) -> Path:
+    for idi in (idioma, ""):
+        cache = cache_whisper(video, idi)
+        if cache.exists() and cache.stat().st_size > 0:
+            anota(j, f"Usando a transcrição guardada: {cache}")
+            return cache
+    return etapa_whisper(j, video, idioma, (0, 100), destino=cache_whisper(video, idioma))
+
+
+def rodar_metodo(j, res, ferramenta, ref: Path, sub: Path, saida_tmp: Path):
+    if ferramenta == "ffsubsync":
+        if not FFSUBSYNC.exists():
+            raise RuntimeError("O ffsubsync não está instalado (tools\\ffsubsync-venv).")
+        cmd = [FFSUBSYNC, ref, "-i", sub, "-o", saida_tmp, "--ffmpeg-path", FFMPEG_BIN]
+        env = {"COLUMNS": "250"}  # o ffsubsync quebra linhas longas do registro
+    else:
+        if not ALASS.exists():
+            raise RuntimeError("O alass não está instalado (tools\\alass).")
+        cmd = [ALASS, ref, sub, saida_tmp]
+        env = {"ALASS_FFMPEG_PATH": str(FFMPEG_BIN / "ffmpeg.exe"), "ALASS_FFPROBE_PATH": str(FFPROBE)}
+    pct_re = re.compile(r"(\d{1,3}(?:\.\d+)?) ?%( ?\||\s+[\d.]+/s)")
+    info = {}
+
+    def ao_ler(linha):
+        m = pct_re.search(linha)
+        if m:
+            atualiza(j, pct=float(m.group(1)))
+            return False
+        m = re.search(r"offset seconds:\s*(-?[\d.]+)", linha)
+        if m:
+            info["offset"] = float(m.group(1))
+        m = re.search(r"framerate scale factor:\s*([\d.]+)", linha)
+        if m:
+            info["escala"] = float(m.group(1))
+        m = re.search(r"ratio is ([\d.]+)/([\d.]+)", linha)
+        if m and m.group(1) != m.group(2):
+            info["escala"] = float(m.group(1)) / float(m.group(2))
+        if linha.startswith("shifted block"):
+            info["blocos"] = info.get("blocos", 0) + 1
+        return None
+
+    code = rodar(j, cmd, ao_ler, env=env)
+    if code != 0 or not saida_tmp.exists() or saida_tmp.stat().st_size == 0:
+        detalhe = ultima_linha_util(j)
+        raise RuntimeError(f"{ferramenta} terminou com erro (código {code})" + (f": {detalhe}" if detalhe else ". Veja o registro."))
+    return info
+
+
+def executar_sincronia(j):
+    p = j["params"]
+    video, sub = Path(p["arquivo"]), Path(p["legenda"])
+    if not video.is_file():
+        raise RuntimeError(f"Não encontrei o filme: {video}")
+    if not sub.is_file():
+        raise RuntimeError(f"Não encontrei a legenda: {sub}")
+    lang = idioma_legenda(sub)
+    ext = sub.suffix.lower()
+    pasta_tmp = TMP / (j["id"] + "-sync")  # TMP/<id> é do Whisper, que apaga a pasta ao terminar
+    pasta_tmp.mkdir(parents=True, exist_ok=True)
+    j.setdefault("resultados", [])
+    passos = []  # (etapa, id do método, ferramenta, referência)
+    if "ffsubsync" in p["metodos"]:
+        passos.append(("ffsubsync", "ffsubsync", "ffsubsync", "video"))
+    if "alass" in p["metodos"]:
+        passos.append(("alass", "alass", "alass", "video"))
+    if "whisper" in p["metodos"]:
+        passos.append(("Whisper (referência)", None, "whisper", None))
+        passos.append(("Whisper + alass", "whisper-alass", "alass", "whisper"))
+        passos.append(("Whisper + ffsubsync", "whisper-ffsubsync", "ffsubsync", "whisper"))
+    ref_whisper, erro_whisper = None, None
+    anota(j, f"Idioma da legenda: {lang}")
+    # o alass não lê legendas em ANSI (Windows-1252): todos os métodos recebem uma cópia em UTF-8
+    entrada = pasta_tmp / f"entrada{ext}"
+    entrada.write_bytes(ler_legenda(sub).encode("utf-8"))
+    try:
+        for i, (etapa, mid, ferramenta, refde) in enumerate(passos):
+            atualiza(j, etapa=i, pct=0.0, detalhe=f"{etapa}…", inicio_etapa=time.time())
+            if ferramenta == "whisper":
+                try:
+                    ref_whisper = referencia_whisper(j, video, p.get("idioma", ""))
+                except Cancelado:
+                    raise
+                except Exception as e:
+                    erro_whisper = str(e)
+                    anota(j, f"Whisper falhou: {e}")
+                continue
+            res = {"metodo": mid, "nome": etapa, "status": "rodando", "segundos": None,
+                   "ajuste": "", "saida": "", "erro": "", "lang": lang}
+            with lock:
+                j["resultados"].append(res)
+            t0 = time.time()
+            try:
+                if refde == "whisper":
+                    if not ref_whisper:
+                        raise RuntimeError("Sem a transcrição do Whisper: " + (erro_whisper or "falhou."))
+                    ref = ref_whisper
+                else:
+                    ref = video
+                saida_tmp = pasta_tmp / f"{mid}{ext}"
+                saida_tmp.unlink(missing_ok=True)
+                info = rodar_metodo(j, res, ferramenta, ref, entrada, saida_tmp)
+                final = nome_resultado(video, lang, mid, ext)
+                shutil.move(str(saida_tmp), final)
+                ajuste = resumo_ajuste(sub, final, info.get("blocos", 0))
+                extra = []
+                if not ajuste and "offset" in info:
+                    ajuste = f"deslocou {fmt_seg(info['offset'])}"
+                res.update(status="ok", saida=str(final),
+                           ajuste=" · ".join(x for x in [ajuste] + extra if x))
+                j["saidas"].append(str(final))
+                anota(j, f"{etapa}: {res['ajuste'] or 'pronto'} → {final.name}")
+            except Cancelado:
+                res.update(status="cancelado")
+                raise
+            except Exception as e:
+                res.update(status="erro", erro=str(e))
+                anota(j, f"{etapa} falhou: {e}")
+            finally:
+                res["segundos"] = round(time.time() - t0, 1)
+    finally:
+        shutil.rmtree(pasta_tmp, ignore_errors=True)
+    oks = [r for r in j["resultados"] if r["status"] == "ok"]
+    if not oks:
+        raise RuntimeError("Nenhum método conseguiu sincronizar. Veja os erros abaixo.")
+    atualiza(j, resumo=f"{len(oks)} de {len([x for x in passos if x[1]])} métodos geraram legenda")
+
+
+def usar_resultado(jid, i):
+    """Coloca um resultado como Filme.<lang>.srt, guardando o atual como .bak."""
+    j = jobs.get(jid)
+    if not j or j["tipo"] != "sincronizar":
+        return {"ok": False, "erro": "Tarefa não encontrada."}
+    try:
+        r = j["resultados"][int(i)]
+    except (IndexError, ValueError, KeyError):
+        return {"ok": False, "erro": "Resultado não encontrado."}
+    src = Path(r.get("saida") or "")
+    if r.get("status") != "ok" or not src.is_file():
+        return {"ok": False, "erro": "O arquivo desse resultado não existe mais."}
+    video = Path(j["params"]["arquivo"])
+    alvo = video.with_name(f"{video.stem}.{r.get('lang') or 'por'}{src.suffix}")
+    bak = None
+    if alvo.exists():
+        bak = alvo.with_name(alvo.name + ".bak")
+        n = 2
+        while bak.exists():
+            bak = alvo.with_name(f"{alvo.name}.bak{n}")
+            n += 1
+        os.replace(alvo, bak)
+    shutil.copy2(src, alvo)
+    with lock:
+        for x in j["resultados"]:
+            x.pop("escolhido", None)
+        r["escolhido"] = str(alvo)
+    salvar_historico()
+    anota(j, f"Escolhido: {src.name} → {alvo.name}" + (f" (anterior guardado como {bak.name})" if bak else ""))
+    return {"ok": True, "alvo": str(alvo), "bak": str(bak) if bak else ""}
+
+
+def abrir_subtitle_edit(caminho):
+    p = Path(caminho or "")
+    if not p.is_file() or p.suffix.lower() not in EXT_LEG:
+        return False
+    if not SUBTITLE_EDIT.exists():
+        return False
+    subprocess.Popen([str(SUBTITLE_EDIT), str(p)])
+    return True
+
+
+def trabalhador(nome):
+    while True:
+        jid = filas[nome].get()
+        j = jobs.get(jid)
+        if not j or j["status"] != "fila":
+            continue
+        atualiza(j, status="rodando", inicio=time.time(), detalhe="Começando")
+        salvar_historico()
+        try:
+            if j["tipo"] in organizador.TIPOS:
+                organizador.executar(j)
+            elif j["tipo"] in biblioteca.TIPOS:
+                biblioteca.executar(j)
+            elif nome == "downloads":
+                executar_download(j)
+            elif nome == "ferramentas":
+                executar_atualizacao(j)
+            elif nome == "sincronia":
+                executar_sincronia(j)
+            else:
+                executar_legendas(j)
+            atualiza(j, status="ok", pct=100.0, etapa=len(j["etapas"]) - 1, detalhe=j.get("resumo") or "Pronto")
+        except Cancelado:
+            atualiza(j, status="cancelado", detalhe="Cancelado por você")
+        except Exception as e:
+            anota(j, traceback.format_exc(limit=2))
+            atualiza(j, status="erro", detalhe=str(e))
+            log(f"job {jid} erro: {e}")
+        atualiza(j, fim=time.time())
+        salvar_historico()
+
+
+def cancelar_fila(incluir_rodando=False):
+    n = 0
+    for jid in list(ordem):
+        j = jobs.get(jid)
+        if j and (j["status"] == "fila" or (incluir_rodando and j["status"] == "rodando")):
+            cancelar(jid)
+            n += 1
+    return n
+
+
+def cancelar(jid):
+    j = jobs.get(jid)
+    if not j:
+        return False
+    if j["status"] == "fila":
+        atualiza(j, status="cancelado", detalhe="Removido da fila", fim=time.time())
+    elif j["status"] == "rodando":
+        atualiza(j, status="cancelando", detalhe="Cancelando")
+        p = procs.get(jid)
+        if p:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True,
+                           creationflags=NO_WINDOW)
+    salvar_historico()
+    return True
+
+
+# ------------------------------------------------------------- seletores
+tk_lock = threading.Lock()
+
+
+def escolher(tipo, inicial=""):
+    import tkinter as tk
+    from tkinter import filedialog
+    with tk_lock:
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        try:
+            if tipo == "pasta":
+                r = filedialog.askdirectory(parent=root, initialdir=inicial or None,
+                                            title="Escolha a pasta")
+                return [r] if r else []
+            if tipo == "video":
+                tipos = [("Vídeos", "*.mkv *.mp4 *.avi *.mpg *.mpeg *.mov *.webm *.m4v *.ts"),
+                         ("Todos os arquivos", "*.*")]
+                titulo = "Escolha um ou mais filmes"
+            elif tipo == "legenda":
+                tipos = [("Legendas", "*.srt *.ass *.ssa"), ("Todos os arquivos", "*.*")]
+                titulo = "Escolha uma ou mais legendas"
+            else:
+                tipos = [("Legendas SubRip", "*.srt"), ("Todos os arquivos", "*.*")]
+                titulo = "Escolha uma ou mais legendas"
+                inicial = inicial or (str(LEGENDAS) if LEGENDAS.exists() else "")
+            r = filedialog.askopenfilenames(parent=root, filetypes=tipos, title=titulo,
+                                            initialdir=inicial or None)
+            return [str(Path(x)) for x in r]
+        finally:
+            root.destroy()
+
+
+def deepl_uso():
+    chave = biblioteca.segredo("deepl")
+    if not chave:
+        return {"ok": False, "erro": "sem chave. Coloque em Configurações."}
+    host = "api-free.deepl.com" if chave.endswith(":fx") else "api.deepl.com"
+    req = urllib.request.Request(f"https://{host}/v2/usage",
+                                 headers={"Authorization": f"DeepL-Auth-Key {chave}"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            d = json.loads(r.read().decode("utf-8"))
+        return {"ok": True, "usado": d.get("character_count", 0), "limite": d.get("character_limit", 0)}
+    except urllib.error.HTTPError as e:
+        if e.code == 403:
+            return {"ok": False, "erro": "chave recusada. Confira a chave na sua conta DeepL."}
+        return {"ok": False, "erro": f"o DeepL respondeu com erro {e.code}."}
+    except Exception:
+        return {"ok": False, "erro": "sem conexão com o DeepL."}
+
+
+def pasta_downloads():
+    c = biblioteca.config()
+    entrada = Path(c["entrada"]) / "Vídeos"
+    if c.get("vigia_ativo") and Path(c["entrada"]).exists():
+        return str(entrada)
+    return str(Path.home() / "Downloads")
+
+
+def testar_chave(servico):
+    try:
+        if servico == "tmdb":
+            d = biblioteca.tmdb_get("/configuration")
+            return {"ok": bool(d), "msg": "TMDB conectado."}
+        if servico == "os":
+            biblioteca.os_req("GET", "/infos/formats")
+            msg = "Chave do OpenSubtitles aceita."
+            if biblioteca.config().get("os_usuario"):
+                biblioteca._os_token["t"] = ""
+                biblioteca.os_login()
+                info = biblioteca.os_req("GET", "/infos/user", auth=True)
+                u = (info or {}).get("data") or {}
+                msg += f" Login ok: {u.get('remaining_downloads', '?')} downloads restantes hoje."
+            return {"ok": True, "msg": msg}
+        if servico in ("claude_cli", "codex_cli", "claude_api", "openai_api", "azure"):
+            return testar_motor(servico)
+    except RuntimeError as e:
+        return {"ok": False, "msg": str(e)}
+    except Exception as e:
+        return {"ok": False, "msg": f"Falhou: {e}"}
+    return {"ok": False, "msg": "Serviço desconhecido."}
+
+
+def testar_motor(motor):
+    """Traduz duas falas de teste com o motor escolhido."""
+    pasta = TMP / f"teste-{motor}"
+    pasta.mkdir(parents=True, exist_ok=True)
+    ent, sai = pasta / "teste.eng.srt", pasta / "teste.ptbr.srt"
+    ent.write_text("1\n00:00:01,000 --> 00:00:03,000\nWhere is the train station?\n\n"
+                   "2\n00:00:04,000 --> 00:00:06,000\n<i>I don't know, kid.</i>\n\n", encoding="utf-8")
+    sai.unlink(missing_ok=True)
+    py = IA_PYTHON if IA_PYTHON.exists() else PYTHON
+    cmd = [str(py), str(TRADUTOR_PY), str(ent), "PT-BR", str(sai), "--motor", motor, "--source", "EN"]
+    modelo = (biblioteca.config().get("modelos") or {}).get(motor)
+    if modelo:
+        cmd += ["--modelo", modelo]
+    inicio = time.time()
+    r = subprocess.run(cmd, capture_output=True, timeout=600, creationflags=NO_WINDOW,
+                       env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+    if r.returncode != 0 or not sai.exists():
+        erro = (r.stderr.decode("utf-8", "replace") or r.stdout.decode("utf-8", "replace")).strip().splitlines()
+        return {"ok": False, "msg": f"{MOTORES[motor]}: " + (erro[-1] if erro else "falhou")}
+    falas = [b.split("\n", 2)[-1].replace("\n", " ") for b in sai.read_text(encoding="utf-8").strip().split("\n\n")]
+    return {"ok": True, "msg": f"{MOTORES[motor]} funcionando ({time.time() - inicio:.0f} s): " + " / ".join(falas)}
+
+
+def trazer_para_frente(nome_pasta, antes):
+    """O Windows abre o Explorer atrás do painel quando quem pede é um programa em segundo plano.
+    Procura a janela nova da pasta e a traz para a frente."""
+    import ctypes
+    from ctypes import wintypes
+    u = ctypes.windll.user32
+    alvo = nome_pasta.lower()
+    for _ in range(30):
+        time.sleep(0.15)
+        achadas = []
+
+        def cada(h, _):
+            if u.IsWindowVisible(h):
+                cls = ctypes.create_unicode_buffer(64)
+                u.GetClassNameW(h, cls, 64)
+                if cls.value == "CabinetWClass":
+                    n = u.GetWindowTextLengthW(h)
+                    tit = ctypes.create_unicode_buffer(n + 1)
+                    u.GetWindowTextW(h, tit, n + 1)
+                    if h not in antes or alvo in tit.value.lower():
+                        achadas.append((h not in antes, alvo in tit.value.lower(), h))
+            return True
+        u.EnumWindows(ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)(cada), 0)
+        if achadas:
+            h = max(achadas)[2]
+            u.keybd_event(0x12, 0, 0, 0)        # Alt: libera o SetForegroundWindow
+            u.keybd_event(0x12, 0, 2, 0)
+            if u.IsIconic(h):
+                u.ShowWindow(h, 9)
+            u.SetForegroundWindow(h)
+            u.BringWindowToTop(h)
+            return
+
+
+def janelas_explorer():
+    import ctypes
+    from ctypes import wintypes
+    u = ctypes.windll.user32
+    out = set()
+
+    def cada(h, _):
+        cls = ctypes.create_unicode_buffer(64)
+        u.GetClassNameW(h, cls, 64)
+        if cls.value == "CabinetWClass":
+            out.add(h)
+        return True
+    u.EnumWindows(ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)(cada), 0)
+    return out
+
+
+def abrir_no_explorer(caminho):
+    p = Path(caminho)
+    try:
+        antes = janelas_explorer()
+    except Exception:
+        antes = set()
+    if p.is_file():
+        subprocess.Popen(["explorer.exe", "/select,", str(p)])
+        nome = p.parent.name
+    elif p.exists():
+        subprocess.Popen(["explorer.exe", str(p)])
+        nome = p.name
+    elif p.parent.exists():
+        subprocess.Popen(["explorer.exe", str(p.parent)])
+        nome = p.parent.name
+    else:
+        return False
+    threading.Thread(target=lambda: trazer_para_frente(nome, antes), daemon=True).start()
+    return True
+
+
+# ------------------------------------------------------------- HTTP
+def limpa_caminho(s):
+    return str(s or "").strip().strip('"').strip()
+
+
+def publico(j, com_log):
+    d = {k: v for k, v in j.items() if k not in ("log", "params")}
+    d["arquivo"] = j["params"].get("arquivo") or j["params"].get("url", "") or j["params"].get("video", "")
+    if j["tipo"] == "sincronizar":
+        d["legenda"] = j["params"].get("legenda", "")
+        d["metodos"] = j["params"].get("metodos", [])
+        d["idioma"] = j["params"].get("idioma", "")
+    if com_log:
+        d["log"] = j["log"][-200:]
+    return d
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def enviar(self, obj, status=200, tipo="application/json; charset=utf-8"):
+        corpo = obj if isinstance(obj, bytes) else json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def corpo(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        return json.loads(self.rfile.read(n).decode("utf-8") or "{}") if n else {}
+
+    def do_GET(self):
+        global ultimo_ping
+        ultimo_ping = time.time()
+        rota = self.path.split("?")[0]
+        if rota in ("/", "/index.html"):
+            return self.enviar((CENTRAL / "interface.html").read_bytes(), tipo="text/html; charset=utf-8")
+        if rota == "/icone.ico" and (CENTRAL / "icone.ico").exists():
+            return self.enviar((CENTRAL / "icone.ico").read_bytes(), tipo="image/x-icon")
+        if rota == "/api/ping":
+            return self.enviar({"app": APP_ID})
+        if rota == "/api/estado":
+            aberto = None
+            if "log=" in self.path:
+                aberto = self.path.split("log=")[1].split("&")[0]
+            with lock:
+                # o que está rodando vem primeiro, depois a fila na ordem em que vai rodar, depois os concluídos;
+                # numa fila grande (verificar 96 de uma vez) só os próximos aparecem, com a contagem do resto
+                ativos = [i for i in ordem if jobs[i]["status"] in ("rodando", "cancelando")]
+                na_fila = [i for i in ordem if jobs[i]["status"] == "fila"]
+                feitos = [i for i in reversed(ordem) if jobs[i]["status"] not in ("rodando", "cancelando", "fila")][:40]
+                mostrar = ativos + na_fila[:25] + feitos
+                lista = [publico(jobs[i], i == aberto) for i in mostrar]
+                vigiados = [publico(jobs[i], False) for i in na_fila[25:]]
+            return self.enviar({"jobs": lista, "na_fila": len(na_fila), "fila_oculta": [{"id": x["id"], "tipo": x["tipo"],
+                                "status": x["status"], "arquivo": x["arquivo"]} for x in vigiados], "apps": [{"id": a, "nome": n} for a, n, _ in APPS],
+                                "legendas": str(LEGENDAS),
+                                "downloads": pasta_downloads()})
+        if rota == "/api/deepl":
+            return self.enviar(deepl_uso())
+        if rota == "/api/ferramentas":
+            return self.enviar({"ferramentas": estado_ferramentas("forcar=1" in self.path)})
+        if rota.startswith("/web/"):
+            arq = (CENTRAL / "web" / rota[5:]).resolve()
+            if arq.parent == (CENTRAL / "web").resolve() and arq.is_file():
+                tipos = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
+                return self.enviar(arq.read_bytes(), tipo=tipos.get(arq.suffix, "application/octet-stream"))
+        if rota.startswith("/api/poster/"):
+            nome = re.sub(r"[^\w-]", "", rota.rsplit("/", 1)[-1])
+            arq = biblioteca.POSTERS / f"{nome}.jpg"
+            if nome and arq.is_file():
+                corpo = arq.read_bytes()
+                tipo = "image/png" if corpo[:4] == b"\x89PNG" else "image/webp" if corpo[8:12] == b"WEBP" else "image/jpeg"
+                self.send_response(200)
+                self.send_header("Content-Type", tipo)
+                self.send_header("Cache-Control", "max-age=86400")
+                self.send_header("Content-Length", str(len(corpo)))
+                self.end_headers()
+                self.wfile.write(corpo)
+                return
+        if rota == "/api/biblioteca":
+            return self.enviar(biblioteca.biblioteca_publica())
+        if rota == "/api/config":
+            return self.enviar(biblioteca.config_publica())
+        if rota == "/api/layout":
+            return self.enviar(biblioteca.ler_layout())
+        if rota == "/api/entrada":
+            return self.enviar(biblioteca.entrada_publica())
+        if rota == "/api/organizar":
+            return self.enviar(organizador.lista_publica())
+        self.enviar({"erro": "não encontrado"}, 404)
+
+    def do_POST(self):
+        global ultimo_ping
+        ultimo_ping = time.time()
+        if self.headers.get("Origin") not in (None, "null") and not str(self.headers.get("Origin")).startswith(
+                ("http://127.0.0.1", "http://localhost")):
+            return self.enviar({"erro": "origem recusada"}, 403)
+        rota = self.path.split("?")[0]
+        try:
+            d = self.corpo()
+        except ValueError:
+            return self.enviar({"erro": "JSON inválido"}, 400)
+        try:
+            if rota == "/api/escolher":
+                return self.enviar({"caminhos": escolher(d.get("tipo", "video"), d.get("inicial", ""))})
+            if rota == "/api/tarefa":
+                return self.enviar(criar_tarefas(d))
+            if rota == "/api/atualizar":
+                pedido = d.get("ferramenta")
+                ids_validos = [f for f, _, _ in FERRAMENTAS]
+                alvos = ids_validos if pedido == "tudo" else [pedido] if pedido in ids_validos else []
+                if pedido == "tudo":
+                    lst = estado_ferramentas()
+                    alvos = [f["id"] for f in lst if f["em_dia"] is not True]
+                with lock:
+                    pendentes = {x["params"].get("ferramenta") for x in jobs.values()
+                                 if x["tipo"] == "atualizar" and x["status"] in ("fila", "rodando")}
+                nomes = {f: n for f, n, _ in FERRAMENTAS}
+                ids = [novo_job("atualizar", f"Atualizar {nomes[a]}", ["Atualizar"], {"ferramenta": a},
+                                "ferramentas")["id"] for a in alvos if a not in pendentes]
+                return self.enviar({"ids": ids})
+            if rota == "/api/config":
+                return self.enviar(biblioteca.atualizar_config(d))
+            if rota == "/api/layout":
+                return self.enviar(biblioteca.salvar_layout(d))
+            if rota == "/api/biblioteca/ler":
+                with lock:
+                    rodando = any(x["tipo"] == "ler_biblioteca" and x["status"] in ("fila", "rodando") for x in jobs.values())
+                if rodando:
+                    return self.enviar({"ids": []})
+                return self.enviar({"ids": [novo_job("ler_biblioteca", "Ler a biblioteca", ["Arquivos", "TMDB"], {},
+                                                     "biblioteca")["id"]]})
+            if rota == "/api/organizar":
+                return self.enviar(organizador.criar(d))
+            if rota == "/api/cancelar_fila":
+                return self.enviar({"cancelados": cancelar_fila(bool(d.get("rodando")))})
+            if rota == "/api/idioma":
+                return self.enviar(biblioteca.idioma_falado(d.get("arquivo", "")))
+            if rota == "/api/organizar/previa":
+                return self.enviar(organizador.previa(d.get("estrutura", "")))
+            if rota == "/api/organizar/reorganizar":
+                return self.enviar(organizador.plano_reorganizar(d.get("estrutura")))
+            if rota == "/api/organizar/corrigir":
+                return self.enviar(organizador.corrigir_item(d.get("video"), d.get("tmdb")))
+            if rota == "/api/biblioteca/acao":
+                return self.enviar(biblioteca.acao(d))
+            if rota == "/api/legendas/buscar":
+                f = next((x for x in biblioteca.biblioteca_publica()["filmes"] if x["id"] == d.get("id")), None)
+                if not f:
+                    return self.enviar({"erro": "Filme não encontrado."})
+                idiomas = d.get("idiomas") or biblioteca.config()["idiomas_aceitos"]
+                try:
+                    return self.enviar({"resultados": biblioteca.os_buscar(f, idiomas)})
+                except RuntimeError as e:
+                    return self.enviar({"erro": str(e)})
+            if rota == "/api/legendas/baixar":
+                f = next((x for x in biblioteca.biblioteca_publica()["filmes"] if x["id"] == d.get("id")), None)
+                if not f:
+                    return self.enviar({"erro": "Filme não encontrado."})
+                try:
+                    info = biblioteca.os_baixar(d.get("file_id"), Path(f["video"]), d.get("idioma") or "und")
+                except RuntimeError as e:
+                    return self.enviar({"erro": str(e)})
+                biblioteca.atualizar_um(Path(f["video"]))
+                info["verificacao"] = biblioteca.criar_verificacao(f["video"], info["alvo"], d.get("idioma") or "")
+                return self.enviar(info)
+            if rota.startswith("/api/filme/"):
+                fid = d.get("id", "")
+                try:
+                    if rota == "/api/filme/buscar":
+                        return self.enviar({"resultados": biblioteca.buscar_correspondencia(d.get("texto"), d.get("ano", ""))})
+                    if rota == "/api/filme/corrigir":
+                        return self.enviar(biblioteca.aplicar_correspondencia(fid, d.get("tmdb")))
+                    if rota == "/api/filme/desfazer":
+                        return self.enviar(biblioteca.desfazer_correspondencia(fid))
+                    if rota == "/api/filme/posters":
+                        return self.enviar(biblioteca.posters_do_filme(fid))
+                    if rota == "/api/filme/poster":
+                        return self.enviar(biblioteca.escolher_poster(fid, d.get("caminho")))
+                    if rota == "/api/filme/enviar_poster":
+                        return self.enviar(biblioteca.enviar_poster(fid, d.get("dados", "")))
+                    if rota == "/api/filme/poster_padrao":
+                        return self.enviar(biblioteca.poster_padrao(fid))
+                except RuntimeError as e:
+                    return self.enviar({"ok": False, "erro": str(e)})
+            if rota == "/api/sync_corrigida":
+                r = biblioteca.usar_corrigida(d.get("legenda", ""))
+                if r.get("ok") and d.get("video"):
+                    biblioteca.atualizar_um(Path(d["video"]))
+                return self.enviar(r)
+            if rota == "/api/entrada/arrumar":
+                return self.enviar(biblioteca.arrumar_agora(d.get("nomes")))
+            if rota == "/api/entrada/desfazer":
+                return self.enviar(biblioteca.desfazer(d.get("para", "")))
+            if rota == "/api/testar":
+                return self.enviar(testar_chave(d.get("servico")))
+            if rota == "/api/sync_usar":
+                return self.enviar(usar_resultado(d.get("id"), d.get("i")))
+            if rota == "/api/cancelar":
+                return self.enviar({"ok": cancelar(d.get("id"))})
+            if rota == "/api/limpar":
+                with lock:
+                    for i in list(ordem):
+                        if jobs[i]["status"] in ("ok", "erro", "cancelado", "interrompido"):
+                            ordem.remove(i)
+                            jobs.pop(i)
+                salvar_historico()
+                return self.enviar({"ok": True})
+            if rota == "/api/abrir":
+                alvo = d.get("caminho") or ""
+                if d.get("app"):
+                    lnk = {a: l for a, _, l in APPS}.get(d["app"])
+                    if not lnk or not (CINEMA / lnk).exists():
+                        return self.enviar({"ok": False, "erro": "Atalho do aplicativo não encontrado."})
+                    os.startfile(str(CINEMA / lnk))
+                    return self.enviar({"ok": True})
+                if d.get("editor"):
+                    return self.enviar({"ok": abrir_subtitle_edit(alvo)})
+                if alvo == "legendas":
+                    alvo = str(LEGENDAS)
+                return self.enviar({"ok": abrir_no_explorer(alvo)})
+        except Exception as e:
+            log("POST " + rota + ": " + traceback.format_exc())
+            return self.enviar({"erro": str(e)}, 500)
+        self.enviar({"erro": "não encontrado"}, 404)
+
+
+def criar_tarefas(d):
+    tipo = d.get("tipo")
+    criadas, erros = [], []
+    if tipo == "baixar":
+        urls = [u.strip() for u in re.split(r"\s+", d.get("url", "")) if u.strip().startswith("http")]
+        pasta = limpa_caminho(d.get("pasta")) or str(Path.home() / "Downloads")
+        if not urls:
+            return {"erro": "Cole pelo menos um link começando com http."}
+        for u in urls:
+            params = {"url": u, "pasta": pasta, "formato": d.get("formato", "melhor"),
+                      "legendas": bool(d.get("legendas")), "playlist": bool(d.get("playlist"))}
+            criadas.append(novo_job("baixar", u, ["Baixar"], params, "downloads")["id"])
+        return {"ids": criadas}
+    if tipo == "sincronizar":
+        return criar_sincronias(d)
+    etapas = {"legendar": ["Transcrever", "Traduzir", "Pronto"],
+              "transcrever": ["Transcrever"], "traduzir": ["Traduzir"]}.get(tipo)
+    if not etapas:
+        return {"erro": "Tipo de tarefa desconhecido."}
+    arquivos = d.get("arquivos") or []
+    if isinstance(arquivos, str):
+        arquivos = [a for a in arquivos.splitlines()]
+    for a in arquivos:
+        a = limpa_caminho(a)
+        if not a:
+            continue
+        if not Path(a).is_file():
+            erros.append(f"Não encontrei: {a}")
+            continue
+        params = {k: d.get(k) for k in ("idioma", "origem", "destino", "formalidade", "chunk",
+                                        "teste", "copiar_para_filme", "motor")}
+        params["arquivo"] = a
+        params["motor"] = params.get("motor") if params.get("motor") in MOTORES else biblioteca.config().get("tradutor", "codex_cli")
+        params["idioma"] = (params.get("idioma") or "").strip()
+        params["origem"] = (params.get("origem") or "").strip().upper()
+        params["destino"] = (params.get("destino") or "PT-BR").strip().upper()
+        params["formalidade"] = params.get("formalidade") or "prefer_more"
+        params["chunk"] = int(params.get("chunk") or 80)
+        criadas.append(novo_job(tipo, Path(a).name, etapas, params, "legendas")["id"])
+    if not criadas and not erros:
+        erros.append("Escolha pelo menos um arquivo.")
+    return {"ids": criadas, "erros": erros}
+
+
+def criar_sincronias(d):
+    video = limpa_caminho(d.get("video"))
+    if not video:
+        return {"erro": "Escolha o arquivo do filme."}
+    if not Path(video).is_file():
+        return {"erro": f"Não encontrei o filme: {video}"}
+    metodos = [m for m in ("ffsubsync", "alass", "whisper") if m in (d.get("metodos") or [])]
+    if not metodos:
+        return {"erro": "Marque pelo menos um método."}
+    legendas = d.get("legendas") or []
+    if isinstance(legendas, str):
+        legendas = legendas.splitlines()
+    criadas, erros = [], []
+    for a in legendas:
+        a = limpa_caminho(a)
+        if not a:
+            continue
+        if not Path(a).is_file():
+            erros.append(f"Não encontrei: {a}")
+            continue
+        if Path(a).suffix.lower() not in EXT_LEG:
+            erros.append(f"Formato não suportado (use .srt ou .ass): {Path(a).name}")
+            continue
+        etapas = []
+        if "ffsubsync" in metodos:
+            etapas.append("ffsubsync")
+        if "alass" in metodos:
+            etapas.append("alass")
+        if "whisper" in metodos:
+            etapas += ["Whisper", "Whisper + alass", "Whisper + ffsubsync"]
+        params = {"arquivo": video, "legenda": a, "metodos": metodos,
+                  "idioma": (d.get("idioma") or "").strip()}
+        criadas.append(novo_job("sincronizar", Path(a).name, etapas, params, "sincronia")["id"])
+    if not criadas and not erros:
+        erros.append("Escolha pelo menos uma legenda.")
+    return {"ids": criadas, "erros": erros}
+
+
+# ------------------------------------------------------------- janela
+def edge():
+    for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles"),
+                 os.environ.get("LOCALAPPDATA")):
+        if base:
+            p = Path(base) / "Microsoft" / "Edge" / "Application" / "msedge.exe"
+            if p.exists():
+                return p
+    return None
+
+
+def abrir_janela(url):
+    e = edge()
+    if e:
+        perfil = DADOS / "janela"
+        subprocess.Popen([str(e), f"--app={url}", f"--user-data-dir={perfil}",
+                          "--window-size=1240,860", "--no-first-run", "--no-default-browser-check"])
+    else:
+        webbrowser.open(url)
+
+
+def e_nosso(porta):
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{porta}/api/ping", timeout=2) as r:
+            return json.loads(r.read().decode()).get("app") == APP_ID
+    except Exception:
+        return False
+
+
+def vigia(servidor):
+    """Encerra quando a janela fica fechada por um tempo e não há nada rodando."""
+    while True:
+        time.sleep(15)
+        with lock:
+            ocupado = any(j["status"] in ("fila", "rodando", "cancelando") for j in jobs.values())
+        if biblioteca.config().get("vigia_ativo"):
+            continue  # a Entrada precisa do painel rodando em segundo plano
+        if not ocupado and time.time() - ultimo_ping > 90:
+            log("janela fechada e fila vazia: encerrando")
+            servidor.shutdown()
+            return
+
+
+def main():
+    sem_janela = "--sem-janela" in sys.argv
+    servidor = None
+    for porta in PORTAS:
+        try:
+            ThreadingHTTPServer.allow_reuse_address = False
+            servidor = ThreadingHTTPServer(("127.0.0.1", porta), Handler)
+            break
+        except OSError:
+            if e_nosso(porta):  # já está aberto: só mostra a janela
+                if not sem_janela:
+                    abrir_janela(f"http://127.0.0.1:{porta}/")
+                return
+            continue
+    if servidor:
+        carregar_historico()
+    if not servidor:
+        log("nenhuma porta livre entre 8765 e 8780")
+        return
+    biblioteca.init(sys.modules[__name__])
+    retomar_fila()
+    for nome in filas:
+        threading.Thread(target=trabalhador, args=(nome,), daemon=True).start()
+    if not sem_janela:
+        threading.Thread(target=vigia, args=(servidor,), daemon=True).start()
+        abrir_janela(f"http://127.0.0.1:{porta}/")
+    log(f"servidor iniciado na porta {porta}")
+    servidor.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

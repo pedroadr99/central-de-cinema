@@ -1,0 +1,948 @@
+// Biblioteca, Entrada, Configurações e modo de edição do layout.
+(() => {
+const CC = window.CC;
+const {api, esc} = CC;
+const $ = s => document.querySelector(s);
+const el = $('#largo');
+
+const ROTULO = {ok: 'Legenda ok', verificar: 'Verificar sincronia', traduzir: 'Traduzir',
+  sem_legenda: 'Só o filme', brasileiro: 'Nacional'};
+const SELO = {ok: '✓ ok', verificar: 'verificar', traduzir: 'traduzir', sem_legenda: 'só o filme', brasileiro: 'nacional'};
+const ORDEM_STATUS = ['sem_legenda', 'traduzir', 'verificar', 'ok', 'brasileiro'];
+const TIPOS_BIB = ['ler_biblioteca', 'verificar', 'traduzir_filme', 'transcrever_filme', 'buscar_auto', 'identificar', 'organizar', 'desfazer_organizar'];
+
+let bib = null, cfg = null, filtro = {status: '', diretor: '', pais: '', decada: '', genero: '', idioma: '', qualidade: ''},
+  busca = '', ordem = 'titulo', visaoAtiva = '', jobsVistos = {}, rodandoPor = {}, leitura = null, fichaAberta = null;
+
+// ------------------------------------------------------------ dados
+async function carregarBib(){
+  bib = await api('/api/biblioteca');
+  const pend = bib.filmes.filter(f => ['verificar', 'traduzir', 'sem_legenda'].includes(f.status)).length;
+  $('#badgeBib').textContent = pend; $('#badgeBib').classList.toggle('hide', !pend);
+  return bib;
+}
+async function carregarCfg(){ cfg = await api('/api/config'); return cfg; }
+const nomeIdioma = c => (bib && bib.nomes_idiomas[c]) || (cfg && cfg.nomes_idiomas[c]) || c || '?';
+
+// acompanha a fila para atualizar a biblioteca quando uma tarefa dela termina
+async function vigiarFila(){
+  let e; try{ e = await api('/api/estado'); } catch(_){ return; }
+  let mudou = false;
+  rodandoPor = {}; leitura = null;
+  for (const j of e.jobs.concat(e.fila_oculta || [])){
+    if (!TIPOS_BIB.includes(j.tipo)) continue;
+    const ativo = j.status === 'fila' || j.status === 'rodando';
+    if (ativo && j.arquivo) rodandoPor[j.arquivo] = j;
+    if (j.tipo === 'ler_biblioteca' && ativo) leitura = j;
+    const antes = jobsVistos[j.id];
+    if (antes !== undefined && antes !== j.status && !ativo) mudou = true;
+    jobsVistos[j.id] = j.status;
+  }
+  if (mudou){ await carregarBib(); if (CC.vista === 'biblioteca') desenharBib(); if (fichaAberta) abrirFicha(fichaAberta, true);
+    if (CC.vista === 'organizar'){ await carregarOrg(); desenharOrg(); } else org = null; }
+  else if (CC.vista === 'biblioteca'){ marcarRodando(); mostrarLeitura(); }
+}
+
+// ------------------------------------------------------------ Biblioteca
+function decada(a){ return a ? Math.floor(+a / 10) * 10 + 's' : ''; }
+function opcoes(lista){ return [...new Set(lista.filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'pt-BR')); }
+
+function filtrados(){
+  const q = busca.trim().toLowerCase();
+  let fs = bib.filmes.filter(f =>
+    (!filtro.status || f.status === filtro.status) &&
+    (!filtro.diretor || (f.diretores || []).includes(filtro.diretor)) &&
+    (!filtro.pais || f.pais_nome === filtro.pais) &&
+    (!filtro.decada || decada(f.ano) === filtro.decada) &&
+    (!filtro.genero || (f.generos || []).includes(filtro.genero)) &&
+    (!filtro.idioma || f.idioma_original === filtro.idioma) &&
+    (!filtro.qualidade || f.qualidade === filtro.qualidade) &&
+    (!q || [f.titulo, f.titulo_exibir, f.titulo_pt, f.titulo_original, ...Object.values(f.titulos || {}), ...(f.diretores || [])].some(x => (x || '').toLowerCase().includes(q))));
+  const cmp = {
+    titulo: (a, b) => a.titulo_exibir.localeCompare(b.titulo_exibir, 'pt-BR'),
+    ano: (a, b) => (a.ano || '').localeCompare(b.ano || '') || a.titulo.localeCompare(b.titulo, 'pt-BR'),
+    recentes: (a, b) => b.adicionado - a.adicionado,
+    pais: (a, b) => (a.pais_nome || '').localeCompare(b.pais_nome || '') || a.titulo.localeCompare(b.titulo, 'pt-BR'),
+    status: (a, b) => ORDEM_STATUS.indexOf(a.status) - ORDEM_STATUS.indexOf(b.status) || a.titulo.localeCompare(b.titulo, 'pt-BR'),
+  }[ordem];
+  return fs.sort(cmp);
+}
+
+function sel(id, rotulo, valores, atual, nome = v => v){
+  return `<select data-f="${id}"><option value="">${esc(rotulo)}</option>${valores.map(v =>
+    `<option value="${esc(v)}" ${v === atual ? 'selected' : ''}>${esc(nome(v))}</option>`).join('')}</select>`;
+}
+
+function blocoPend(){
+  const cont = {}; for (const s of ORDEM_STATUS) cont[s] = 0;
+  for (const f of bib.filmes) cont[f.status] = (cont[f.status] || 0) + 1;
+  const n = filtrados().length;
+  const atual = filtro.status;
+  const lote = [];
+  if (atual === 'verificar') lote.push(`<button class="btn2" data-lote="verificar">Verificar e corrigir a sincronia dos ${n}</button>`);
+  if (atual === 'sem_legenda' || atual === 'traduzir') lote.push(`<button class="btn2" data-lote="buscar_auto" ${bib.tem_os ? '' : 'disabled title="Coloque a chave do OpenSubtitles em Configurações"'}>Buscar legendas para os ${n}</button>`);
+  if (atual === 'traduzir') lote.push(`<button class="btn2" data-lote="traduzir">Traduzir os ${n}</button>`);
+  if (atual === 'sem_legenda') lote.push(`<button class="btn2" data-lote="transcrever">Transcrever os ${n} com o Whisper</button>`);
+  return `<div class="bloco" data-bloco="pendencias"><h3 data-txt="bib.pend">Pendências</h3><div class="pend">${ORDEM_STATUS.map(s =>
+    `<button class="s-${s} ${atual === s ? 'on' : ''}" data-st="${s}"><b>${cont[s]}</b><span data-txt="pend.${s}">${esc(ROTULO[s])}</span></button>`).join('')}</div>
+    ${atual ? `<div class="lote">${lote.length ? 'Em lote:' : ''} ${lote.join('')} <button class="mini" data-st="">Mostrar todos</button></div>` : ''}</div>`;
+}
+
+function blocoFiltros(){
+  const fs = bib.filmes;
+  return `<div class="bloco" data-bloco="filtros"><h3 data-txt="bib.filtros">Filtros</h3><div class="filtros">
+    <input type="search" id="bBusca" placeholder="Título ou diretor" value="${esc(busca)}">
+    ${sel('diretor', 'Diretor', opcoes(fs.flatMap(f => f.diretores || [])), filtro.diretor)}
+    ${sel('pais', 'País', opcoes(fs.map(f => f.pais_nome)), filtro.pais)}
+    ${sel('decada', 'Década', opcoes(fs.map(f => decada(f.ano))), filtro.decada)}
+    ${sel('genero', 'Gênero', opcoes(fs.flatMap(f => f.generos || [])), filtro.genero)}
+    ${sel('idioma', 'Idioma original', opcoes(fs.map(f => f.idioma_original)), filtro.idioma, nomeIdioma)}
+    ${sel('qualidade', 'Qualidade', opcoes(fs.map(f => f.qualidade)), filtro.qualidade)}
+    ${sel('status', 'Situação da legenda', ORDEM_STATUS, filtro.status, s => ROTULO[s])}
+    <select id="bOrdem">${[['titulo', 'Ordem: título'], ['ano', 'Ordem: ano'], ['recentes', 'Ordem: mais recentes'], ['pais', 'Ordem: país'], ['status', 'Ordem: pendências']].map(([v, t]) =>
+      `<option value="${v}" ${v === ordem ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <button class="mini" id="bLimpar">Limpar</button></div></div>`;
+}
+
+function blocoVisoes(){
+  const vs = (cfg && cfg.visoes) || [];
+  return `<div class="bloco" data-bloco="visoes"><h3 data-txt="bib.visoes">Visões salvas</h3><div class="chips">
+    ${vs.map((v, i) => `<span class="chip ${visaoAtiva === v.nome ? 'on' : ''}" data-vi="${i}">${esc(v.nome)}<i data-del="${i}" title="Apagar">×</i></span>`).join('')}
+    <span class="chip" id="bSalvarVisao">+ Salvar filtros atuais como visão</span></div></div>`;
+}
+
+function cartao(f){
+  const cap = f.poster_url ? `<img loading="lazy" src="${esc(f.poster_url)}" alt="">` :
+    `<div class="ph">${esc(f.titulo_exibir)}<small>${esc(f.ano)}</small></div>`;
+  return `<div class="card" data-id="${esc(f.id)}" title="${esc(f.titulo_exibir)} (${esc(f.ano)})${f.titulo_original && f.titulo_original !== f.titulo_exibir ? '\n' + esc(f.titulo_original) : ''}">
+    <div class="cap">${cap}<span class="selo ${f.status}">${esc(SELO[f.status])}</span><span class="qual">${esc(f.qualidade)}</span>
+    ${rodandoPor[f.video] ? '<span class="rodando-mini"></span>' : ''}</div>
+    <div class="nm">${esc(f.titulo_exibir)}</div>
+    <div class="mt">${esc(f.ano)}${f.pais_nome ? ' · ' + esc(f.pais_nome) : ''}${(f.diretores || []).length ? ' · ' + esc(f.diretores[0]) : ''}</div></div>`;
+}
+
+function blocoGrade(){
+  const fs = filtrados();
+  return `<div data-bloco="grade" style="position:relative"><div class="grade">${fs.map(cartao).join('') ||
+    '<div class="vazio2">Nenhum filme com esses filtros.</div>'}</div></div>`;
+}
+
+function avisoChaves(){
+  if (!bib.filmes.length) return `<div class="bloco aviso-chave">A biblioteca ainda não foi lida. Clique em <b>Ler biblioteca</b> (leva alguns minutos na primeira vez).</div>`;
+  const falta = [];
+  if (!bib.tem_tmdb) falta.push('a chave do <b>TMDB</b> (pôsteres, diretor, gênero e idioma original)');
+  if (!bib.tem_os) falta.push('a chave do <b>OpenSubtitles</b> (buscar legendas)');
+  return falta.length ? `<div class="bloco aviso-chave">Falta ${falta.join(' e ')}. <button class="mini" data-ir="config">Abrir Configurações</button></div>` : '';
+}
+
+const BLOCOS = {pendencias: blocoPend, filtros: blocoFiltros, visoes: blocoVisoes, grade: blocoGrade};
+function desenharBib(){
+  if (!bib) return;
+  const ordemBlocos = ['pendencias', 'visoes', 'filtros', 'grade'];
+  const lido = bib.lido_em ? new Date(bib.lido_em * 1000).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'}) : 'nunca';
+  const n = filtrados().length;
+  const foco = document.activeElement && document.activeElement.id === 'bBusca' ? document.activeElement.selectionStart : null;
+  el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="bib.titulo">Biblioteca</h2>
+      <p class="sub">${bib.filmes.length} filmes em ${esc(bib.raiz)} · ${n !== bib.filmes.length ? n + ' na tela · ' : ''}lida em ${esc(lido)} <span id="bLendo"></span></p></div>
+    <div class="acoes"><button class="btn2 forte" id="bLer">Ler biblioteca</button></div></div>
+    ${avisoChaves()}${ordemBlocos.map(b => BLOCOS[b]()).join('')}`;
+  aplicarOrdens();
+  mostrarLeitura();
+  if (foco !== null){ const i = $('#bBusca'); i.focus(); i.setSelectionRange(foco, foco); }
+}
+
+function marcarRodando(){
+  document.querySelectorAll('.card').forEach(c => {
+    const f = bib.filmes.find(x => x.id === c.dataset.id);
+    const tem = f && rodandoPor[f.video];
+    const m = c.querySelector('.rodando-mini');
+    if (tem && !m) c.querySelector('.cap').insertAdjacentHTML('beforeend', '<span class="rodando-mini"></span>');
+    if (!tem && m) m.remove();
+  });
+}
+function mostrarLeitura(){
+  const s = $('#bLendo'); if (!s) return;
+  s.textContent = leitura ? '· ' + (leitura.status === 'fila' ? 'na fila para ler' : leitura.detalhe) : '';
+  const b = $('#bLer'); if (b) b.disabled = !!leitura;
+}
+
+el.addEventListener('input', e => {
+  if (e.target.id === 'bBusca'){ busca = e.target.value; visaoAtiva = ''; clearTimeout(el._t); el._t = setTimeout(desenharBib, 180); }
+});
+el.addEventListener('change', e => {
+  const s = e.target;
+  if (s.dataset.f){ filtro[s.dataset.f] = s.value; visaoAtiva = ''; desenharBib(); }
+  if (s.id === 'bOrdem'){ ordem = s.value; desenharBib(); }
+});
+el.addEventListener('click', async e => {
+  if (document.body.classList.contains('editando') && e.target.closest('[data-txt]')) return;
+  const t = e.target;
+  if (CC.vista === 'biblioteca'){
+    const st = t.closest('[data-st]');
+    if (st){ filtro.status = filtro.status === st.dataset.st ? '' : st.dataset.st; visaoAtiva = ''; return desenharBib(); }
+    if (t.closest('#bLer')){ await api('/api/biblioteca/ler', {}); CC.atualizar(); vigiarFila(); return; }
+    if (t.closest('#bLimpar')){ for (const k in filtro) filtro[k] = ''; busca = ''; visaoAtiva = ''; return desenharBib(); }
+    const lote = t.closest('[data-lote]');
+    if (lote) return emLote(lote.dataset.lote);
+    const del = t.closest('[data-del]');
+    if (del){ e.stopPropagation(); const v = cfg.visoes[+del.dataset.del];
+      if (confirm(`Apagar a visão “${v.nome}”?`)){ cfg.visoes.splice(+del.dataset.del, 1); await api('/api/config', {visoes: cfg.visoes}); desenharBib(); } return; }
+    const vi = t.closest('[data-vi]');
+    if (vi){ const v = cfg.visoes[+vi.dataset.vi]; filtro = Object.assign({status: '', diretor: '', pais: '', decada: '', genero: '', idioma: '', qualidade: ''}, v.filtro);
+      busca = v.busca || ''; ordem = v.ordem || 'titulo'; visaoAtiva = v.nome; return desenharBib(); }
+    if (t.closest('#bSalvarVisao')){
+      const nome = prompt('Nome da visão (ex.: Soviéticos sem legenda):'); if (!nome) return;
+      cfg.visoes = (cfg.visoes || []).filter(v => v.nome !== nome).concat([{nome, filtro: {...filtro}, busca, ordem}]);
+      await api('/api/config', {visoes: cfg.visoes}); visaoAtiva = nome; return desenharBib();
+    }
+    const card = t.closest('.card');
+    if (card && !document.body.classList.contains('editando')) return abrirFicha(card.dataset.id);
+  }
+  const ir = t.closest('[data-ir]'); if (ir) CC.mostrar(ir.dataset.ir);
+});
+
+async function emLote(acao){
+  const fs = filtrados();
+  const ids = fs.map(f => f.id);
+  const nomes = {verificar: 'verificar a sincronia de', buscar_auto: 'buscar legendas no OpenSubtitles para', traduzir: 'traduzir as legendas de', transcrever: 'transcrever com o Whisper'};
+  let extra = '';
+  if (acao === 'transcrever') extra = `\n\nO Whisper leva uns minutos por filme, um de cada vez.`;
+  if (acao === 'buscar_auto') extra = `\n\nBaixa a melhor legenda de cada um (a que bate com o arquivo vem primeiro) e já verifica a sincronia. Conta no seu limite diário do OpenSubtitles.`;
+  if (!confirm(`Vou ${nomes[acao]} ${ids.length} filme(s).${extra}\n\nContinuar?`)) return;
+  const r = await api('/api/biblioteca/acao', {acao, ids});
+  if (r.erro) alert(r.erro);
+  else if ((r.erros || []).length) alert(`${(r.ids || []).length} tarefa(s) na fila.\n\nNão deu para:\n` + r.erros.slice(0, 12).join('\n'));
+  CC.atualizar(); vigiarFila();
+}
+
+// ------------------------------------------------------------ ficha do filme
+let osResultados = null;
+function abrirFicha(id, manter){
+  const f = bib.filmes.find(x => x.id === id); if (!f) return;
+  fichaAberta = id;
+  if (!manter) osResultados = null;
+  let fundo = $('#fichaFundo');
+  if (!fundo){ fundo = document.createElement('div'); fundo.id = 'fichaFundo'; fundo.className = 'fundo'; document.body.appendChild(fundo);
+    fundo.addEventListener('click', e => { if (e.target === fundo) fecharFicha(); acaoFicha(e); }); }
+  const aceitos = bib.aceitos;
+  const legs = f.legendas.map(s => {
+    let est = '', cls = '';
+    if (s.tipo === 'embutida'){ est = 'embutida no vídeo'; cls = 'ok'; }
+    else if (s.sync === 'ok'){ est = 'sincronizada' + (s.sync_info && s.sync_info !== 'sincronizada' ? ' · ' + s.sync_info : ''); cls = 'ok'; }
+    else if (s.sync === 'fora'){ est = 'fora de sincronia · ' + (s.sync_info || ''); cls = 'fora'; }
+    else { est = ['srt', 'ass', 'ssa'].includes(s.formato) ? 'sincronia não verificada' : 'formato ' + s.formato; cls = 'nv'; }
+    const bts = [];
+    if (s.tipo === 'arquivo' && ['srt', 'ass', 'ssa'].includes(s.formato)) bts.push(`<button data-fa="verificar" data-l="${esc(s.caminho)}">${s.sync ? 'Verificar de novo' : 'Verificar sincronia'}</button>`);
+    if (s.sync === 'fora' && s.corrigida) bts.push(`<button data-fa="corrigida" data-l="${esc(s.caminho)}">Usar a versão corrigida</button>`);
+    if (!aceitos.includes(s.idioma) && (s.formato === 'srt' || ['subrip', 'ass', 'mov_text'].includes(s.formato))) bts.push(`<button data-fa="traduzir" data-l="${esc(s.caminho)}">Traduzir para ${esc(nomeIdioma(aceitos[0]))}</button>`);
+    if (s.tipo === 'arquivo' && ['srt', 'ass', 'ssa'].includes(s.formato)) bts.push(`<button data-fa="editor" data-l="${esc(s.caminho)}">Abrir no Subtitle Edit</button>`);
+    return `<div class="leg"><div class="n" title="${esc(s.caminho)}"><b>${esc(nomeIdioma(s.idioma))}</b> · ${esc(s.nome)}</div><div class="e ${cls}">${esc(est)}</div>
+      ${bts.length ? `<div class="bts">${bts.join('')}</div>` : ''}</div>`;
+  }).join('') || '<div class="e" style="color:var(--mute);font-size:13px">Nenhuma legenda ainda.</div>';
+  const info = [
+    ['Diretor', (f.diretores || []).join(', ')], ['País', f.pais_nome], ['Idioma original', f.idioma_original ? nomeIdioma(f.idioma_original) + (f.idioma_estimado ? ' (pelo país)' : '') : ''],
+    ['Gênero', (f.generos || []).join(', ')], ['Qualidade', f.qualidade + ' · ' + f.ext.toUpperCase()],
+    ['Duração', f.duracao ? Math.round(f.duracao / 60) + ' min' : ''], ['Tamanho', (f.tamanho / 1073741824).toFixed(1).replace('.', ',') + ' GB'],
+  ].filter(x => x[1]).map(([k, v]) => `<span>${k}: <b>${esc(v)}</b></span>`).join('');
+  const rod = rodandoPor[f.video];
+  fundo.innerHTML = `<div class="ficha"><button class="fechar" data-fa="fechar">×</button>
+    <div><div class="pst">${f.poster_url ? `<img src="${esc(f.poster_url)}" alt="">` : ''}</div>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
+        <button class="btn2" data-fa="posters" ${f.tmdb ? '' : 'disabled'}>Trocar pôster</button>
+        <button class="btn2" data-fa="corrigir">Corrigir correspondência</button>
+        <button class="btn2" data-fa="pasta">Abrir pasta do filme</button></div></div>
+    <div><h2>${esc(f.titulo_exibir)} <span style="color:var(--mute);font-weight:400">(${esc(f.ano)})</span></h2>
+      <div class="orig">${esc([f.titulo_original, f.titulos && f.titulos.pt].filter((x, i, a) => x && x !== f.titulo_exibir && a.indexOf(x) === i).join(' · '))}${f.status === 'brasileiro' ? ' · filme brasileiro: sem checagens' : ''}
+        ${f.tmdb ? `<span style="color:var(--dim)"> · TMDB ${esc(f.tmdb)}${f.corrigido ? ' (corrigido por você)' : ''}</span>` : ''}</div>
+      <div id="fPainel">${painelHtml(f)}</div>
+      <div class="info">${info}</div>
+      ${f.sinopse ? `<div class="sinopse">${esc(f.sinopse)}</div>` : ''}
+      <h3 style="font-size:14px;margin:0">Legendas <span class="selo ${f.status}" style="position:static;margin-left:6px">${esc(SELO[f.status])}</span></h3>
+      ${rod ? `<div class="msg ok">Tarefa em andamento: ${esc(rod.titulo)} (${esc(rod.status === 'fila' ? 'na fila' : rod.detalhe)})</div>` : ''}
+      <div class="legs">${legs}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn2 forte" data-fa="buscar" ${bib.tem_os ? '' : 'disabled title="Coloque a chave do OpenSubtitles em Configurações"'}>Buscar no OpenSubtitles</button>
+        <button class="btn2" data-fa="transcrever">Transcrever com o Whisper</button></div>
+      <div class="msg" id="fMsg"></div>
+      <div class="os" id="fOs">${osHtml(f)}</div></div></div>`;
+}
+function fecharFicha(){ const f = $('#fichaFundo'); if (f) f.remove(); fichaAberta = null; painel = null; }
+
+// painéis da ficha: corrigir correspondência (como no Plex) e trocar pôster
+let painel = null;
+function painelHtml(f){
+  if (!painel) return '';
+  if (painel.tipo === 'corrigir'){
+    const rs = painel.resultados;
+    return `<div class="bloco" style="margin:6px 0 14px"><h3>Corrigir correspondência</h3>
+      <div class="filtros"><input type="search" id="cBusca" value="${esc(painel.texto)}" placeholder="Título, código do TMDB ou do IMDb (tt...)" style="flex:1;min-width:220px">
+        <input type="text" id="cAno" value="${esc(painel.ano || '')}" placeholder="Ano" style="width:70px"><button class="mini" data-fa="cbuscar">Buscar</button>
+        ${f.corrigido ? '<button class="mini" data-fa="cdesfazer">Voltar ao da pasta</button>' : ''}<button class="mini" data-fa="pfechar">Fechar</button></div>
+      <div class="cands">${rs == null ? '' : rs === 'carregando' ? '<div class="e">Buscando…</div>' : rs.erro ? `<div class="msg err">${esc(rs.erro)}</div>` :
+        rs.length ? rs.map(r => `<div class="cand ${String(r.id) === String(f.tmdb) ? 'atual' : ''}">${r.poster ? `<img src="${esc(r.poster)}" alt="">` : '<div class="semimg"></div>'}
+          <div><b>${esc(r.titulo)}</b> <span style="color:var(--mute)">(${esc(r.ano || '?')})</span>${r.original && r.original !== r.titulo ? `<div class="d">${esc(r.original)}</div>` : ''}
+          <div class="d">${esc(r.sinopse || '')}</div></div>
+          ${String(r.id) === String(f.tmdb) ? '<span class="d">atual</span>' : `<button class="mini" data-fa="cescolher" data-t="${r.id}">É este</button>`}</div>`).join('') :
+        '<div class="e">Nada encontrado. Tente o título original, o código do TMDB ou o do IMDb.</div>'}</div></div>`;
+  }
+  if (painel.tipo === 'posters'){
+    const ps = painel.posters;
+    return `<div class="bloco" style="margin:6px 0 14px"><h3>Trocar pôster</h3>
+      <div class="filtros"><button class="mini" data-fa="penviar">Enviar imagem do computador…</button>
+        <button class="mini" data-fa="ppadrao">Voltar ao pôster padrão</button><button class="mini" data-fa="pfechar">Fechar</button></div>
+      <div class="psts">${ps == null || ps === 'carregando' ? '<div class="e">Carregando os pôsteres do TMDB…</div>' : ps.erro ? `<div class="msg err">${esc(ps.erro)}</div>` :
+        ps.map(p => `<button class="pop" data-fa="pescolher" data-c="${esc(p.caminho)}" title="${esc(p.idioma ? 'Idioma: ' + p.idioma : 'Sem texto')}">
+          <img loading="lazy" src="${esc(p.miniatura)}" alt=""><span>${esc(p.idioma || '—')}</span></button>`).join('') || '<div class="e">O TMDB não tem outros pôsteres deste filme.</div>'}</div></div>`;
+  }
+  return '';
+}
+function redesenharPainel(f){ const p = $('#fPainel'); if (p) p.innerHTML = painelHtml(f); }
+async function recarregarFicha(fid){ await carregarBib(); if (CC.vista === 'biblioteca') desenharBib(); abrirFicha(fid, true); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharFicha(); });
+
+function osHtml(f){
+  if (!osResultados) return '';
+  if (osResultados.carregando) return '<div class="e" style="color:var(--mute)">Buscando pelo código do filme e pela impressão digital do arquivo…</div>';
+  if (osResultados.erro) return `<div class="msg err">${esc(osResultados.erro)}</div>`;
+  const rs = osResultados.lista;
+  if (!rs.length) return '<div class="e" style="color:var(--mute)">Nada encontrado nesses idiomas. Dá para transcrever com o Whisper.</div>';
+  return `<div style="font-size:12px;color:var(--mute);margin-bottom:4px">${rs.length} resultado(s). “Bate com o arquivo” quer dizer que foi feita para este mesmo arquivo de vídeo.</div>` +
+    rs.slice(0, 40).map(r => `<div class="linha"><div><div class="n">${esc(r.release || r.nome)}</div>
+      <div class="d"><span class="tag">${esc(nomeIdioma(r.idioma))}</span>${r.hash ? '<span class="tag bom">bate com o arquivo</span>' : ''}${r.ia ? '<span class="tag ruim">tradução automática</span>' : ''}${r.deficientes ? '<span class="tag">para surdos</span>' : ''}
+      ${r.downloads.toLocaleString('pt-BR')} downloads${r.fps ? ' · ' + r.fps + ' fps' : ''}${r.enviado ? ' · ' + esc(r.enviado) : ''}</div></div>
+      <button class="mini" data-fa="baixar" data-file="${esc(r.file_id)}" data-lang="${esc(r.idioma)}">Baixar</button></div>`).join('');
+}
+
+async function acaoFicha(e){
+  const b = e.target.closest('[data-fa]'); if (!b) return;
+  const f = bib.filmes.find(x => x.id === fichaAberta); if (!f) return;
+  const a = b.dataset.fa, msg = t => { const m = $('#fMsg'); if (m){ m.textContent = t; m.className = 'msg ok'; } };
+  if (a === 'fechar') return fecharFicha();
+  if (a === 'pfechar'){ painel = null; return redesenharPainel(f); }
+  if (a === 'corrigir' || a === 'cbuscar'){
+    const texto = a === 'cbuscar' ? $('#cBusca').value : f.titulo;
+    const ano = a === 'cbuscar' ? $('#cAno').value : f.ano;
+    painel = {tipo: 'corrigir', texto, ano, resultados: 'carregando'}; redesenharPainel(f);
+    const r = await api('/api/filme/buscar', {texto, ano});
+    painel.resultados = r.erro ? {erro: r.erro} : (r.resultados || []); redesenharPainel(f); return;
+  }
+  if (a === 'cescolher'){
+    b.disabled = true; b.textContent = 'Aplicando…';
+    const r = await api('/api/filme/corrigir', {id: f.id, tmdb: b.dataset.t});
+    if (!r.ok) return alert(r.erro || 'Não deu certo.');
+    painel = null; return recarregarFicha(f.id);
+  }
+  if (a === 'cdesfazer'){ await api('/api/filme/desfazer', {id: f.id}); painel = null; return recarregarFicha(f.id); }
+  if (a === 'posters'){
+    painel = {tipo: 'posters', posters: 'carregando'}; redesenharPainel(f);
+    const r = await api('/api/filme/posters', {id: f.id});
+    painel.posters = r.erro ? {erro: r.erro} : r.posters; redesenharPainel(f); return;
+  }
+  if (a === 'pescolher'){
+    b.classList.add('on');
+    const r = await api('/api/filme/poster', {id: f.id, caminho: b.dataset.c});
+    if (!r.ok) return alert(r.erro || 'Não deu certo.');
+    return recarregarFicha(f.id);
+  }
+  if (a === 'ppadrao'){ await api('/api/filme/poster_padrao', {id: f.id}); return recarregarFicha(f.id); }
+  if (a === 'penviar'){
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/jpeg,image/png,image/webp';
+    i.onchange = () => {
+      const fr = new FileReader();
+      fr.onload = async () => { const r = await api('/api/filme/enviar_poster', {id: f.id, dados: fr.result});
+        if (!r.ok) return alert(r.erro || 'Não deu certo.'); recarregarFicha(f.id); };
+      fr.readAsDataURL(i.files[0]);
+    };
+    i.click(); return;
+  }
+  if (a === 'pasta') return api('/api/abrir', {caminho: f.video});
+  if (a === 'editor'){ const r = await api('/api/abrir', {caminho: b.dataset.l, editor: true}); if (!r.ok) alert('Não consegui abrir no Subtitle Edit.'); return; }
+  if (a === 'verificar'){ await api('/api/biblioteca/acao', {acao: 'verificar', id: f.id, legenda: b.dataset.l}); msg('Verificação na fila. Leva alguns segundos.'); }
+  if (a === 'traduzir'){ const r = await api('/api/biblioteca/acao', {acao: 'traduzir', id: f.id, legenda: b.dataset.l}); msg((r.erros || [])[0] || 'Tradução na fila.'); }
+  if (a === 'transcrever'){
+    if (!confirm(`Transcrever “${f.titulo_exibir}” com o Whisper no idioma ${nomeIdioma(f.idioma_original) || 'detectado'}? Leva alguns minutos.`)) return;
+    await api('/api/biblioteca/acao', {acao: 'transcrever', id: f.id}); msg('Transcrição na fila.');
+  }
+  if (a === 'corrigida'){
+    if (!confirm('Trocar a legenda pela versão corrigida? A atual fica guardada como .bak.')) return;
+    const r = await api('/api/sync_corrigida', {legenda: b.dataset.l, video: f.video});
+    if (!r.ok) return alert(r.erro || 'Não deu certo.');
+    await carregarBib(); desenharBib(); return abrirFicha(f.id, true);
+  }
+  if (a === 'buscar'){
+    const idiomas = [...bib.aceitos]; if (f.idioma_original && !idiomas.includes(f.idioma_original)) idiomas.push(f.idioma_original);
+    osResultados = {carregando: true}; $('#fOs').innerHTML = osHtml(f);
+    const r = await api('/api/legendas/buscar', {id: f.id, idiomas});
+    osResultados = r.erro ? {erro: r.erro} : {lista: r.resultados};
+    if ($('#fOs')) $('#fOs').innerHTML = osHtml(f);
+    return;
+  }
+  if (a === 'baixar'){
+    b.disabled = true; b.textContent = 'Baixando…';
+    const r = await api('/api/legendas/baixar', {id: f.id, file_id: b.dataset.file, idioma: b.dataset.lang});
+    if (r.erro){ b.textContent = 'Erro'; return alert(r.erro); }
+    b.textContent = '✓ Baixada';
+    msg(`Salva como ${r.alvo.split(/[\\/]/).pop()}${r.bak ? ' (a anterior virou .bak)' : ''}. A sincronia já está sendo verificada.` +
+      (r.restantes != null ? ` Restam ${r.restantes} downloads hoje.` : ''));
+    await carregarBib();
+  }
+  CC.atualizar(); vigiarFila();
+}
+
+// ------------------------------------------------------------ Entrada
+let entAntigos = [];
+function janelaAntigos(){
+  const fmt = n => n > 1073741824 ? (n / 1073741824).toFixed(1).replace('.', ',') + ' GB' : n > 1048576 ? Math.round(n / 1048576) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const ic = {Vídeos: '🎬', Legendas: '💬', Torrents: '🧲'};
+  const f = document.createElement('div'); f.className = 'fundo'; f.id = 'antigosFundo';
+  f.innerHTML = `<div class="ficha" style="display:block;max-width:760px"><button class="fechar" data-x>×</button>
+    <h2 style="margin:0 0 4px">Arquivos antigos em Downloads</h2>
+    <p style="color:var(--mute);font-size:13px;margin:0 0 12px">Chegaram antes da vigia ser ligada. Marque os que devem ir para a Entrada.</p>
+    <div class="lin" style="margin-bottom:8px"><label class="chk" style="margin:0"><input type="checkbox" id="aTodos" checked><span>Marcar todos</span></label></div>
+    <div class="antigos">${entAntigos.map((p, i) => `<label class="ant"><input type="checkbox" data-ai="${i}" checked>
+      <span class="ic">${ic[p.destino] || '📄'}</span><span class="nm" title="${esc(p.nome)}">${esc(p.nome)}</span>
+      <span class="d">${esc(p.destino)} · ${fmt(p.tamanho)}${p.quando ? ' · ' + new Date(p.quando * 1000).toLocaleDateString('pt-BR') : ''}</span></label>`).join('')}</div>
+    <div class="lin" style="margin-top:12px"><button class="btn2 forte" data-mover>Mover os marcados para a Entrada</button><button class="mini" data-abrirdl>Abrir Downloads</button></div></div>`;
+  document.body.appendChild(f);
+  f.addEventListener('click', async e => {
+    if (e.target === f || e.target.closest('[data-x]')) return f.remove();
+    if (e.target.id === 'aTodos') f.querySelectorAll('[data-ai]').forEach(c => c.checked = e.target.checked);
+    if (e.target.closest('[data-abrirdl]')) return api('/api/abrir', {caminho: (cfg || await carregarCfg()).vigiar});
+    if (e.target.closest('[data-mover]')){
+      const nomes = [...f.querySelectorAll('[data-ai]:checked')].map(c => entAntigos[+c.dataset.ai].nome);
+      if (!nomes.length) return;
+      const r = await api('/api/entrada/arrumar', {nomes});
+      f.remove(); alert(`${r.movidos} arquivo(s) movido(s)` + (r.falhas ? `, ${r.falhas} em uso (tente de novo depois)` : '') + '.'); desenharEntrada();
+    }
+  });
+}
+async function desenharEntrada(){
+  const e = await api('/api/entrada');
+  entAntigos = e.pendentes_antigos;
+  const quando = t => new Date(t * 1000).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
+  el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="ent.titulo">Entrada</h2>
+    <p class="sub">Tudo que chegar em ${esc(e.vigiar)} vai sozinho para ${esc(e.entrada)}, separado em Vídeos, Legendas e Torrents.</p></div>
+    <div class="acoes"><button class="btn2" data-ea="abrir">Abrir a pasta Entrada</button></div></div>
+    <div class="bloco" data-bloco="ent-liga"><label class="liga"><input type="checkbox" id="eLiga" ${e.ativo ? 'checked' : ''}>
+      <span><b>${e.ativo ? 'Ligada' : 'Desligada'}</b>. ${e.ativo ? 'Só mexe em arquivos novos, e espera o download terminar antes de mover. Com ela ligada, o painel continua rodando em segundo plano quando você fecha a janela.' : 'Ligue para os arquivos novos irem direto para a Entrada.'}</span></label>
+      <p style="color:var(--dim);font-size:12px;margin:10px 0 0">Vão: vídeos, legendas (.srt, .ass, .sub…), .torrent e .zip que só tenham legendas. O resto fica em Downloads. As configurações do qBittorrent não foram mexidas.</p></div>
+    ${e.pendentes_antigos.length ? `<div class="bloco aviso-chave" data-bloco="ent-antigos"><b>${e.pendentes_antigos.length} arquivo(s) antigo(s)</b> em Downloads que poderiam ir para a Entrada
+      <button class="mini" data-ea="lista">Ver a lista</button></div>` : ''}
+    <div class="pastas3">${Object.entries(e.pastas).map(([n, l]) => `<div class="bloco"><h3>${esc(n)} (${l.length})</h3>
+      ${l.length ? `<ul>${l.slice(0, 50).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<span style="color:var(--dim);font-size:12px">vazia</span>'}</div>`).join('')}</div>
+    <div class="bloco" data-bloco="ent-movs" style="margin-top:14px"><h3>Últimos movimentos</h3><div class="movs">${e.movimentos.map(m => `<div class="linha">
+      <div><div>${esc(m.para.split(/[\\/]/).pop())}</div><div class="d">${esc(quando(m.quando))} · para ${esc(m.para.split(/[\\/]/).slice(-2, -1)[0])}</div></div>
+      ${m.existe ? `<button class="mini" data-ea="desfazer" data-p="${esc(m.para)}">Devolver para Downloads</button>` : '<span class="d">já saiu da Entrada</span>'}</div>`).join('') ||
+      '<div class="d">Nada movido ainda.</div>'}</div></div>`;
+}
+el.addEventListener('change', async e => {
+  if (e.target.id === 'eLiga'){ await api('/api/config', {vigia_ativo: e.target.checked}); desenharEntrada(); }
+});
+el.addEventListener('click', async e => {
+  if (CC.vista !== 'entrada') return;
+  const b = e.target.closest('[data-ea]'); if (!b) return;
+  if (b.dataset.ea === 'abrir'){ const c = cfg || await carregarCfg(); api('/api/abrir', {caminho: c.entrada}); }
+  if (b.dataset.ea === 'lista') return janelaAntigos();
+  if (b.dataset.ea === 'arrumar'){ const r = await api('/api/entrada/arrumar', {}); alert(`${r.movidos} arquivo(s) movido(s)` + (r.falhas ? `, ${r.falhas} em uso (tento depois)` : '') + '.'); desenharEntrada(); }
+  if (b.dataset.ea === 'desfazer'){ const r = await api('/api/entrada/desfazer', {para: b.dataset.p}); if (!r.ok) alert(r.erro); desenharEntrada(); }
+});
+
+// ------------------------------------------------------------ Organizar (o substituto do FileBot)
+let org = null, orgMarcados = null, orgPlano = null, orgCorrigir = null, orgPrevia = null;
+const ST_ORG = {certo: ['certo', 'bom'], provavel: ['provável', 'bom'], conferir: ['conferir', 'ruim'], serie: ['série: ignorado', ''],
+  duplicado: ['cópia repetida', '']};
+async function carregarOrg(){ org = await api('/api/organizar'); return org; }
+function marcadoPadrao(it){ return ['certo', 'provavel'].includes(it.status) && !it.na_biblioteca && !it.ja_existe && !!it.destino; }
+function curto(c){ const raiz = (cfg && cfg.biblioteca) || ''; return raiz && c && c.toLowerCase().startsWith(raiz.toLowerCase()) ? c.slice(raiz.length).replace(/^[\\/]/, '') : c; }
+
+function itemOrg(it){
+  const [rot, cls] = ST_ORG[it.status] || [it.status, ''];
+  const marc = orgMarcados.has(it.video);
+  const leg = (it.legendas || []).map(l => `<span class="tag">${esc(nomeIdioma(l.idioma))}</span>`).join('');
+  const corr = orgCorrigir && orgCorrigir.video === it.video;
+  return `<div class="oitem ${marc ? 'on' : ''}" data-ov="${esc(it.video)}">
+    <label class="ock"><input type="checkbox" data-om ${marc ? 'checked' : ''} ${it.destino && it.status !== 'serie' ? '' : 'disabled'}></label>
+    ${it.poster_url ? `<img src="${esc(it.poster_url)}" alt="">` : '<div class="semimg"></div>'}
+    <div class="otx"><div class="n">${it.tipo === 'legenda' ? 'Legenda: ' : ''}<b>${esc(it.titulo || it.lido.titulo || it.nome)}</b> ${it.ano ? `<span style="color:var(--mute)">(${esc(it.ano)})</span>` : ''}
+        <span class="tag ${cls}">${esc(rot)}</span>${it.na_biblioteca ? '<span class="tag">já está na biblioteca</span>' : ''}${it.ja_existe ? '<span class="tag">já existe uma legenda nesse idioma (a atual vira .bak)</span>' : ''}</div>
+      <div class="d" title="${esc(it.video)}">Arquivo: ${esc(it.nome)}${it.diretor ? ' · ' + esc(it.diretor) : ''} · ${esc(it.como || '')}</div>
+      ${it.destino ? `<div class="d dest">${it.modo === 'link' ? 'Link (o torrent continua semeando) → ' : it.tipo === 'legenda' ? 'Vai para → ' : 'Move para → '}${esc(curto(it.destino))}</div>` : ''}
+      ${leg ? `<div class="d">Leva junto as legendas: ${leg}</div>` : ''}
+      ${corr ? corrigirOrgHtml() : ''}</div>
+    <div class="obts">${it.tipo === 'legenda' || it.status === 'serie' ? '' : `<button class="mini" data-oa="corrigir">${it.tmdb ? 'Não é este' : 'Identificar'}</button>`}
+      <button class="mini" data-oa="pasta">Ver arquivo</button></div></div>`;
+}
+function corrigirOrgHtml(){
+  const c = orgCorrigir, rs = c.resultados;
+  return `<div class="bloco" style="margin:8px 0 0"><div class="filtros"><input type="search" id="oBusca" value="${esc(c.texto)}" placeholder="Título, código do TMDB ou do IMDb (tt...)" style="flex:1;min-width:200px">
+    <input type="text" id="oAno" value="${esc(c.ano || '')}" placeholder="Ano" style="width:70px"><button class="mini" data-oa="cbuscar">Buscar</button><button class="mini" data-oa="cfechar">Fechar</button></div>
+    <div class="cands">${rs == null ? '' : rs === 'carregando' ? '<div class="e">Buscando…</div>' : rs.length ? rs.map(r => `<div class="cand">${r.poster ? `<img src="${esc(r.poster)}" alt="">` : '<div class="semimg"></div>'}
+      <div><b>${esc(r.titulo)}</b> <span style="color:var(--mute)">(${esc(r.ano || '?')})</span>${r.original && r.original !== r.titulo ? `<div class="d">${esc(r.original)}</div>` : ''}<div class="d">${esc(r.sinopse || '')}</div></div>
+      <button class="mini" data-oa="cescolher" data-t="${r.id}">É este</button></div>`).join('') : '<div class="e">Nada encontrado. Tente o título original (em cirílico também funciona) ou o código do IMDb.</div>'}</div></div>`;
+}
+
+function desenharOrg(){
+  if (!org) return;
+  if (!orgMarcados) orgMarcados = new Set(org.itens.filter(marcadoPadrao).map(x => x.video));
+  const novos = org.itens.filter(x => !x.na_biblioteca && !['serie', 'duplicado'].includes(x.status));
+  const outros = org.itens.filter(x => x.na_biblioteca || ['serie', 'duplicado'].includes(x.status));
+  const n = orgMarcados.size;
+  const quando = t => new Date(t * 1000).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
+  el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="org.titulo">Organizar</h2>
+      <p class="sub">Identifica os filmes que chegaram, dá o nome certo e coloca cada um na pasta da biblioteca. Nada se move sem você confirmar, e tudo pode ser desfeito.</p></div>
+    <div class="acoes"><button class="btn2 forte" data-oa="identificar">Procurar filmes novos</button></div></div>
+    <div class="bloco" data-bloco="org-novos"><h3>Filmes novos (${novos.length})</h3>
+      ${novos.length ? `<div class="olista">${novos.map(itemOrg).join('')}</div>
+        <div class="lin" style="margin-top:10px"><button class="btn2 forte" data-oa="organizar" ${n ? '' : 'disabled'}>Organizar os ${n} marcados</button>
+        <span style="color:var(--mute);font-size:12px">“Conferir” vem desmarcado: confira o filme (ou clique em “Não é este”) e marque.</span></div>` :
+        `<p class="vazio2">Nada novo. Clique em <b>Procurar filmes novos</b> para olhar ${org.origens.map(o => esc(o.pasta)).join(' e ')}.</p>`}</div>
+    ${outros.length ? `<details class="bloco" data-bloco="org-outros"><summary><b>Ignorados (${outros.length})</b>: já estão na biblioteca, séries e cópias repetidas</summary>
+      <div class="olista" style="margin-top:8px">${outros.map(itemOrg).join('')}</div></details>` : ''}
+    <div class="bloco" data-bloco="org-estrutura"><h3>Estrutura de pastas</h3>
+      <p style="color:var(--mute);font-size:13px;margin:0 0 8px">Como a biblioteca é dividida em pastas. Dentro delas cada filme fica em <b>Título (Ano) {tmdb-código}</b>, o formato que o Plex reconhece. Use / para criar níveis.</p>
+      <div class="lin"><input type="text" id="oEstr" value="${esc(org.estrutura)}" style="flex:1"><button class="btn2" data-oa="salvarEstr">Salvar</button></div>
+      <div class="chips" style="margin-top:8px">${Object.entries(org.tokens).map(([k, v]) => `<span class="chip" data-tok="${k}" title="${esc(v)}">{${k}} ${esc(v)}</span>`).join('')}
+        <span class="chip" data-omod="{pais}">Modelo: por país (o atual)</span><span class="chip" data-omod="{decada}/{pais}">Modelo: década / país</span><span class="chip" data-omod="{diretor}">Modelo: por diretor</span></div>
+      <div class="previa" id="oPrev">${(orgPrevia || []).map(x => `<div>${esc(x)}</div>`).join('')}</div></div>
+    <div class="bloco" data-bloco="org-reorg"><h3>Reorganizar a biblioteca</h3>
+      <p style="color:var(--mute);font-size:13px;margin:0 0 8px">Move as pastas dos filmes que já estão na biblioteca para a estrutura acima. Também conserta pastas com código no lugar do país (como TR e XG) e o código do TMDB das correspondências que você corrigiu. Sincronias verificadas e correções vão junto.</p>
+      ${orgPlano ? (orgPlano.mudancas.length ? `<div class="lin"><b>${orgPlano.mudancas.length} pasta(s) mudariam de lugar.</b>
+          <button class="btn2 forte" data-oa="aplicarReorg">Mover as ${orgPlano.mudancas.filter(m => !m.existe).length}</button><button class="mini" data-oa="fecharReorg">Fechar</button></div>
+          <div class="reorg">${orgPlano.mudancas.map(m => `<div class="${m.existe ? 'conflito' : ''}"><span>${esc(curto(m.de))}</span><span>→ ${esc(curto(m.para))}${m.existe ? ' (já existe, fica de fora)' : ''}</span></div>`).join('')}</div>` :
+          '<p class="vazio2">A biblioteca já está nessa estrutura. Nada para mover.</p>') :
+        '<button class="btn2" data-oa="verReorg">Ver o que mudaria</button>'}</div>
+    <div class="bloco" data-bloco="org-origens"><h3>De onde vêm os filmes</h3>
+      ${org.origens.map((o, i) => `<div class="lin" style="margin-bottom:6px"><input type="text" data-oorig="${i}" value="${esc(o.pasta)}" style="flex:1">
+        <select data-omodo="${i}"><option value="mover" ${o.modo === 'mover' ? 'selected' : ''}>Mover</option><option value="link" ${o.modo === 'link' ? 'selected' : ''}>Criar link (para torrents que ainda semeiam)</option></select>
+        <button class="mini" data-oa="tirarOrig" data-i="${i}">Tirar</button></div>`).join('')}
+      <div class="lin"><button class="mini" data-oa="addOrig">+ Adicionar pasta</button><button class="mini" data-oa="salvarOrig">Salvar</button></div>
+      <small style="color:var(--dim)">Legendas soltas em Entrada\\Legendas também entram: vão para junto do filme certo, novo ou da biblioteca.</small></div>
+    ${org.historico.length ? `<div class="bloco" data-bloco="org-hist"><h3>Histórico</h3><div class="movs">${org.historico.map(h => `<div class="linha">
+      <div><div>${esc(h.titulo)}</div><div class="d">${esc(quando(h.quando))} · ${h.n} operações</div></div>
+      ${h.desfeito ? '<span class="d">desfeito</span>' : `<button class="mini" data-oa="desfazer" data-l="${esc(h.id)}">Desfazer</button>`}</div>`).join('')}</div></div>` : ''}`;
+  aplicarOrdens();
+  if (!orgPrevia) atualizarPrevia();
+}
+let previaT = null;
+async function atualizarPrevia(){
+  const i = $('#oEstr'); if (!i) return;
+  const r = await api('/api/organizar/previa', {estrutura: i.value});
+  orgPrevia = r.exemplos;
+  const p = $('#oPrev'); if (p) p.innerHTML = '<div style="color:var(--mute)">Exemplos com filmes seus:</div>' + orgPrevia.map(x => `<div>${esc(x)}</div>`).join('');
+}
+el.addEventListener('input', e => {
+  if (CC.vista !== 'organizar' || e.target.id !== 'oEstr') return;
+  clearTimeout(previaT); previaT = setTimeout(atualizarPrevia, 250);
+});
+el.addEventListener('change', e => {
+  if (CC.vista !== 'organizar' || !e.target.hasAttribute('data-om')) return;
+  const v = e.target.closest('[data-ov]').dataset.ov;
+  if (e.target.checked) orgMarcados.add(v); else orgMarcados.delete(v);
+  desenharOrg();
+});
+el.addEventListener('click', async e => {
+  if (CC.vista !== 'organizar') return;
+  const tok = e.target.closest('[data-tok], [data-omod]');
+  if (tok){ const i = $('#oEstr'); i.value = tok.dataset.omod || (i.value ? i.value.replace(/\/?$/, '/') : '') + '{' + tok.dataset.tok + '}'; atualizarPrevia(); return; }
+  const b = e.target.closest('[data-oa]'); if (!b) return;
+  const a = b.dataset.oa, item = b.closest('[data-ov]'), video = item && item.dataset.ov;
+  const it = video && org.itens.find(x => x.video === video);
+  if (a === 'identificar'){ await api('/api/organizar', {acao: 'identificar'}); CC.aviso && b.replaceWith(Object.assign(document.createElement('span'), {className: 'd', textContent: 'Procurando… (acompanhe na Fila)'})); vigiarFila(); return; }
+  if (a === 'pasta') return api('/api/abrir', {caminho: video});
+  if (a === 'corrigir' || a === 'cbuscar'){
+    const texto = a === 'cbuscar' ? $('#oBusca').value : (it.lido.titulo || it.nome), ano = a === 'cbuscar' ? $('#oAno').value : it.lido.ano;
+    orgCorrigir = {video, texto, ano, resultados: 'carregando'}; desenharOrg();
+    const r = await api('/api/filme/buscar', {texto, ano}); orgCorrigir.resultados = r.resultados || []; return desenharOrg();
+  }
+  if (a === 'cfechar'){ orgCorrigir = null; return desenharOrg(); }
+  if (a === 'cescolher'){
+    b.disabled = true; b.textContent = 'Aplicando…';
+    const r = await api('/api/organizar/corrigir', {video, tmdb: b.dataset.t});
+    if (!r.ok) return alert(r.erro || 'Não deu certo.');
+    orgCorrigir = null; await carregarOrg(); orgMarcados.add(video); return desenharOrg();
+  }
+  if (a === 'organizar'){
+    const its = org.itens.filter(x => orgMarcados.has(x.video));
+    const links = its.filter(x => x.modo === 'link').length;
+    if (!confirm(`Organizar ${its.length} item(ns) na biblioteca?` + (links ? `\n${links} vêm de torrents: ganham um link na biblioteca e continuam semeando.` : '') + '\nDá para desfazer no Histórico.')) return;
+    const r = await api('/api/organizar', {acao: 'organizar', videos: its.map(x => x.video)});
+    if (r.erro) return alert(r.erro);
+    orgMarcados = null; vigiarFila(); return;
+  }
+  if (a === 'salvarEstr'){ await api('/api/organizar', {acao: 'estrutura', estrutura: $('#oEstr').value}); await carregarOrg(); orgPlano = null; orgPrevia = null; return desenharOrg(); }
+  if (a === 'verReorg'){ b.disabled = true; b.textContent = 'Calculando…'; orgPlano = await api('/api/organizar/reorganizar', {}); return desenharOrg(); }
+  if (a === 'fecharReorg'){ orgPlano = null; return desenharOrg(); }
+  if (a === 'aplicarReorg'){
+    const n = orgPlano.mudancas.filter(m => !m.existe).length;
+    if (!confirm(`Mover ${n} pasta(s) de filmes para a nova estrutura?\nO Plex encontra os filmes no lugar novo na próxima varredura. Dá para desfazer no Histórico.`)) return;
+    const r = await api('/api/organizar', {acao: 'reorganizar'}); if (r.erro) return alert(r.erro);
+    orgPlano = null; vigiarFila(); return;
+  }
+  if (a === 'desfazer'){ if (!confirm('Desfazer esse lote? Os arquivos voltam para onde estavam.')) return; await api('/api/organizar', {acao: 'desfazer', lote: b.dataset.l}); vigiarFila(); return; }
+  if (a === 'addOrig'){ org.origens.push({pasta: '', modo: 'mover'}); return desenharOrg(); }
+  if (a === 'tirarOrig'){ guardarOrigensTela(); org.origens.splice(+b.dataset.i, 1); return desenharOrg(); }
+  if (a === 'salvarOrig'){ guardarOrigensTela(); await api('/api/organizar', {acao: 'origens', origens: org.origens}); await carregarOrg(); return desenharOrg(); }
+});
+function guardarOrigensTela(){
+  el.querySelectorAll('[data-oorig]').forEach(i => { org.origens[+i.dataset.oorig].pasta = i.value; });
+  el.querySelectorAll('[data-omodo]').forEach(i => { org.origens[+i.dataset.omodo].modo = i.value; });
+}
+
+// ------------------------------------------------------------ Configurações
+const MOTORES = [['claude_cli', 'Claude (sua assinatura)'], ['codex_cli', 'ChatGPT (sua assinatura)'],
+  ['azure', 'Microsoft Azure Translator'], ['claude_api', 'Claude (API paga)'], ['openai_api', 'OpenAI (API paga)']];
+function campoChave(id, rotulo, ajuda, servico){
+  const tem = cfg.tem[id];
+  return `<div class="campo"><label>${rotulo} ${tem ? '<span class="guardada">✓ guardada</span>' : ''}</label>
+    <div class="lin"><input type="password" data-seg="${id}" class="${tem ? 'tem' : ''}" placeholder="${tem ? '••••••••••••••••' : 'Cole aqui'}" title="${tem ? 'Chave guardada. Para trocar, cole a nova aqui.' : ''}" autocomplete="off">
+    ${servico ? `<button class="mini" data-testar="${servico}">Testar</button>` : ''}${tem ? `<button class="mini" data-apagar="${id}">Apagar</button>` : ''}</div>
+    <small>${ajuda}</small></div>`;
+}
+async function desenharConfig(){
+  await carregarCfg();
+  const aceitos = cfg.idiomas_aceitos;
+  const todos = Object.entries(cfg.nomes_idiomas).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
+  el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="cfg.titulo">Configurações</h2>
+    <p class="sub">As chaves ficam guardadas criptografadas pelo Windows, só para o seu usuário. Nada disso vai para o GitHub.</p></div></div>
+    <div class="bloco" data-bloco="cfg-pastas"><h3>Pastas</h3>
+      ${[['biblioteca', 'Biblioteca de filmes'], ['entrada', 'Entrada (onde a vigia junta os arquivos novos)'], ['vigiar', 'Pasta vigiada (Downloads)']].map(([k, r]) =>
+        `<div class="campo"><label>${r}</label><div class="lin"><input type="text" data-cfg="${k}" value="${esc(cfg[k])}"><button class="mini" data-pasta="${k}">Escolher…</button></div></div>`).join('')}
+      <label class="liga" style="margin-top:6px"><input type="checkbox" id="cInicio" ${cfg.atalho_inicio ? 'checked' : ''}> Abrir em segundo plano quando o Windows ligar (para a vigia da Entrada funcionar sem você abrir o painel)</label></div>
+    <div class="bloco" data-bloco="cfg-idiomas"><h3>Idiomas de legenda aceitos</h3>
+      <p style="color:var(--mute);font-size:13px;margin:0 0 6px">Um filme com legenda num destes idiomas não aparece como pendência. O primeiro é o idioma para onde as traduções vão. Filmes brasileiros nunca entram nas checagens.</p>
+      <div class="idiomas" id="cAceitos">${aceitos.map((c, i) => `<span class="chip on" data-tira="${c}"><b>${i + 1}</b>${esc(cfg.nomes_idiomas[c] || c)}<i>×</i></span>`).join('')}</div>
+      <select id="cAdd"><option value="">+ Adicionar idioma</option>${todos.filter(([c]) => !aceitos.includes(c)).map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select></div>
+    <div class="bloco" data-bloco="cfg-chaves"><h3>Chaves</h3>
+      ${campoChave('tmdb', 'TMDB: chave de API ou token de leitura', 'Grátis em themoviedb.org → Configurações → API. Traz pôster, diretor, gênero e idioma original.', 'tmdb')}
+      ${campoChave('os_chave', 'OpenSubtitles: chave de API (Api Key)', 'Grátis em opensubtitles.com → Perfil → API consumers → New consumer.', 'os')}
+      <div class="campo"><label>OpenSubtitles: usuário</label><div class="lin"><input type="text" data-cfg="os_usuario" value="${esc(cfg.os_usuario || '')}" autocomplete="off"></div>
+        <small>Com usuário e senha a cota diária de downloads é maior.</small></div>
+      ${campoChave('os_senha', 'OpenSubtitles: senha', 'Guardada criptografada, só usada para entrar na API.', '')}
+      <div class="msg" id="cTeste"></div></div>
+    <div class="bloco" data-bloco="cfg-titulos"><h3>Títulos dos filmes</h3>
+      <div class="campo"><label>Idioma dos títulos na Biblioteca</label><div class="lin">
+        <select data-cfg="idioma_titulos" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:8px 10px">
+        ${[['en', 'Inglês (como no Letterboxd)'], ['pt', 'Português do Brasil'], ['original', 'Título original']].map(([v, n]) => `<option value="${v}" ${(cfg.idioma_titulos || 'en') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        <small>Vem do TMDB. Quando o filme não tem título nesse idioma, aparece o nome da pasta. A busca encontra o filme por qualquer um dos títulos.</small></div></div>
+    <div class="bloco" data-bloco="cfg-tradutor"><h3>Tradutor de legendas</h3>
+      <div class="campo"><label>Tradutor padrão (dá para trocar em cada tradução)</label><div class="lin">
+        <select data-cfg="tradutor" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:8px 10px">
+        ${MOTORES.map(([v, n]) => `<option value="${v}" ${cfg.tradutor === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        <small>O Azure manda blocos de 80 falas. As IAs recebem blocos de 300 falas (quase meio filme) com o número de cada fala; os tempos ficam no PC e são remontados, então nunca saem do lugar.</small></div>
+      <div class="campo"><label>Claude pela sua assinatura</label><div class="lin"><button class="mini" data-testar="claude_cli">Testar</button></div>
+        <small>Usa o Claude Code que veio com o app do Claude. Se o teste pedir login, abra o Claude Code uma vez e entre com a sua conta.</small></div>
+      <div class="campo"><label>ChatGPT pela sua assinatura</label><div class="lin"><button class="mini" data-testar="codex_cli">Testar</button></div>
+        <small>Usa o Codex que veio com o app do ChatGPT/Codex, já logado na sua conta.</small></div>
+      ${campoChave('azure', 'Azure Translator: chave', 'Grátis até 2 milhões de caracteres por mês (plano F0). Portal do Azure → Criar recurso → Translator → Chaves e ponto de extremidade.', 'azure')}
+      <div class="campo"><label>Azure Translator: região</label><div class="lin"><input type="text" data-cfg="azure_regiao" value="${esc(cfg.azure_regiao || '')}" placeholder="ex.: brazilsouth"></div>
+        <small>A mesma região que aparece ao lado da chave no portal.</small></div>
+      ${campoChave('anthropic', 'Claude (API paga): chave', 'Opcional, cobrado por uso. console.anthropic.com → API Keys.', 'claude_api')}
+      ${campoChave('openai', 'OpenAI (API paga): chave', 'Opcional, cobrado por uso. platform.openai.com → API keys.', 'openai_api')}
+      <details class="mais" open><summary>Modelo de cada tradutor</summary>
+        ${MOTORES.filter(([v]) => v !== 'azure').map(([v, n]) => { const atual = (cfg.modelos || {})[v] || '', lista = (cfg.modelos_disponiveis || {})[v] || [];
+          return `<div class="campo"><label>${n}</label><div class="lin">
+          <select data-modelo="${v}"><option value="">${v.endsWith('_cli') ? 'Padrão da sua conta' : 'Padrão do app'}</option>${lista.map(([id, nome]) => `<option value="${esc(id)}" ${id === atual ? 'selected' : ''}>${esc(nome)}</option>`).join('')}
+          ${atual && !lista.some(([id]) => id === atual) ? `<option value="${esc(atual)}" selected>${esc(atual)}</option>` : ''}</select></div></div>`; }).join('')}
+      </details>
+      <div class="msg" id="cTeste2"></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><button class="btn2 forte" id="cSalvar">Salvar</button><span class="msg" id="cMsg"></span></div>`;
+}
+el.addEventListener('click', async e => {
+  if (CC.vista !== 'config') return;
+  const t = e.target;
+  const tira = t.closest('[data-tira]');
+  if (tira){ if (cfg.idiomas_aceitos.length <= 1) return; await api('/api/config', {idiomas_aceitos: cfg.idiomas_aceitos.filter(c => c !== tira.dataset.tira)}); carregarBib(); return desenharConfig(); }
+  const p = t.closest('[data-pasta]');
+  if (p){ const r = await api('/api/escolher', {tipo: 'pasta', inicial: cfg[p.dataset.pasta]}); if ((r.arquivos || r.caminhos || [])[0]) el.querySelector(`[data-cfg="${p.dataset.pasta}"]`).value = (r.arquivos || r.caminhos)[0]; return; }
+  const ap = t.closest('[data-apagar]');
+  if (ap){ if (!confirm('Apagar esta chave guardada?')) return; await api('/api/config', {segredos: {[ap.dataset.apagar]: ''}}); carregarBib(); return desenharConfig(); }
+  const ts = t.closest('[data-testar]');
+  if (ts){ await salvarConfig(true); const m = ts.closest('[data-bloco]').querySelector('.msg'); m.textContent = 'Testando…'; m.className = 'msg';
+    const r = await api('/api/testar', {servico: ts.dataset.testar}); m.textContent = r.msg; m.className = 'msg ' + (r.ok ? 'ok' : 'err'); return; }
+  if (t.closest('#cSalvar')) return salvarConfig();
+});
+el.addEventListener('change', async e => {
+  if (CC.vista !== 'config') return;
+  if (e.target.id === 'cAdd' && e.target.value){ await api('/api/config', {idiomas_aceitos: cfg.idiomas_aceitos.concat([e.target.value])}); carregarBib(); desenharConfig(); }
+  if (e.target.dataset.cfg === 'idioma_titulos'){ await api('/api/config', {idioma_titulos: e.target.value}); await carregarBib(); }
+  if (e.target.id === 'cInicio'){ await api('/api/config', {iniciar_com_windows: e.target.checked}); }
+});
+async function salvarConfig(quieto){
+  const d = {segredos: {}};
+  el.querySelectorAll('[data-cfg]').forEach(i => d[i.dataset.cfg] = i.value);
+  el.querySelectorAll('[data-seg]').forEach(i => { if (i.value.trim()) d.segredos[i.dataset.seg] = i.value.trim(); });
+  d.modelos = {}; el.querySelectorAll('[data-modelo]').forEach(i => d.modelos[i.dataset.modelo] = i.value.trim());
+  cfg = await api('/api/config', d);
+  await carregarBib();
+  if (!quieto){ await desenharConfig(); const m = $('#cMsg'); m.textContent = 'Salvo.'; m.className = 'msg ok'; }
+  else el.querySelectorAll('[data-seg]').forEach(i => i.value = '');
+}
+
+// ------------------------------------------------------------ editor de layout (cores, textos, blocos e cards)
+let layout = {};
+const VARS = [['--bg', 'Fundo'], ['--side', 'Menu lateral'], ['--panel', 'Blocos'], ['--panel2', 'Campos e cards'], ['--line', 'Bordas'],
+  ['--ink', 'Texto'], ['--mute', 'Texto secundário'], ['--dim', 'Texto apagado'], ['--seat', 'Botão principal'], ['--lamp', 'Acento'],
+  ['--ok', 'Ok'], ['--bad', 'Alerta']];
+const FONTES = [['"Segoe UI",system-ui,sans-serif', 'Segoe UI'], ['Bahnschrift,"Segoe UI",sans-serif', 'Bahnschrift'], ['Georgia,serif', 'Georgia'],
+  ['"Cascadia Code",Consolas,monospace', 'Cascadia'], ['Verdana,sans-serif', 'Verdana'], ['"Trebuchet MS",sans-serif', 'Trebuchet'],
+  ['"Segoe UI Variable Display","Segoe UI",sans-serif', 'Segoe UI Display'], ['Candara,"Segoe UI",sans-serif', 'Candara']];
+const MEDIDAS = [['tamanho', '--tam', 'Tamanho do texto', 12, 18, 1, 14, 'px'], ['poster', '--poster', 'Largura dos pôsteres', 100, 260, 10, 150, 'px']];
+let salvarT = null;
+function salvarLayout(){ clearTimeout(salvarT); salvarT = setTimeout(() => api('/api/layout', layout), 400); }
+const editando = () => document.body.classList.contains('editando');
+
+function migrarLayout(){
+  // versão anterior guardava só os blocos da Biblioteca
+  if (layout.blocos){
+    layout.ordem = layout.ordem || {}; layout.ocultos = layout.ocultos || {};
+    if (layout.blocos.ordem) layout.ordem['vista:biblioteca'] = layout.blocos.ordem;
+    if (layout.blocos.ocultos) layout.ocultos['vista:biblioteca'] = layout.blocos.ocultos;
+    delete layout.blocos;
+  }
+}
+
+function aplicarLayout(){
+  const r = document.documentElement.style;
+  for (const [v] of VARS) r.removeProperty(v);
+  ['--fonte', ...MEDIDAS.map(m => m[1])].forEach(v => r.removeProperty(v));
+  for (const [k, v] of Object.entries(layout.cores || {})) r.setProperty(k, v);
+  if (layout.fonte) r.setProperty('--fonte', layout.fonte);
+  for (const [k, v, , , , , , un] of MEDIDAS) if (layout[k]) r.setProperty(v, layout[k] + un);
+  // menu: ordem e itens escondidos
+  const nav = $('#nav');
+  const botoes = [...nav.querySelectorAll('button[data-v]')];
+  if (layout.nav && layout.nav.ordem){
+    const frag = document.createDocumentFragment();
+    layout.nav.ordem.forEach(v => { const b = botoes.find(x => x.dataset.v === v); if (b) frag.appendChild(b); });
+    botoes.filter(b => !layout.nav.ordem.includes(b.dataset.v)).forEach(b => frag.appendChild(b));
+    nav.insertBefore(frag, nav.firstChild);
+  }
+  const ocultos = (layout.nav && layout.nav.ocultos) || [];
+  botoes.forEach(b => b.classList.toggle('oculto', ocultos.includes(b.dataset.v)));
+  aplicarTextos();
+}
+function aplicarTextos(){
+  document.querySelectorAll('[data-txt]').forEach(n => {
+    if (n.dataset.orig == null) n.dataset.orig = n.textContent;
+    const t = (layout.textos || {})[n.dataset.txt];
+    if (document.activeElement !== n) n.textContent = t != null ? t : n.dataset.orig;
+  });
+  if (editando()) ligarTextos(true);
+}
+
+// grupos que podem ser reordenados: blocos de cada tela e os cards de pendência
+function grupos(){
+  const out = [];
+  const v = CC.vista;
+  if (['biblioteca', 'entrada', 'config', 'organizar'].includes(v)) out.push({id: 'vista:' + v, pai: el, itens: [...el.querySelectorAll(':scope > [data-bloco]')], chave: n => n.dataset.bloco, bloco: true});
+  const pend = el.querySelector('.pend');
+  if (pend) out.push({id: 'pend', pai: pend, itens: [...pend.querySelectorAll(':scope > [data-st]')], chave: n => n.dataset.st});
+  return out;
+}
+function aplicarOrdens(){
+  for (const g of grupos()){
+    const ordem = (layout.ordem || {})[g.id], ocultos = (layout.ocultos || {})[g.id] || [];
+    if (ordem){
+      const ancora = g.itens.length ? g.itens[g.itens.length - 1].nextSibling : null;
+      const lista = [...g.itens].sort((a, b) => {
+        const ia = ordem.indexOf(g.chave(a)), ib = ordem.indexOf(g.chave(b));
+        return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+      });
+      lista.forEach(n => g.pai.insertBefore(n, ancora));
+    }
+    for (const n of g.itens){
+      n.classList.toggle('oculto', ocultos.includes(g.chave(n)));
+      n.dataset.grupo = g.id;
+      if (g.bloco){
+        n.querySelectorAll(':scope > h3').forEach(h => { if (!h.dataset.txt) h.dataset.txt = g.id + '.' + g.chave(n); });
+        let a = n.querySelector(':scope > .alca');
+        if (!a){ a = document.createElement('div'); a.className = 'alca'; n.prepend(a); }
+        a.innerHTML = `<button class="arrasta" title="Arraste para mudar a ordem">⠿ mover</button><button data-sobe title="Subir">↑</button><button data-desce title="Descer">↓</button>
+          <button data-olho>${ocultos.includes(g.chave(n)) ? 'mostrar' : 'esconder'}</button>`;
+      } else {
+        let x = n.querySelector(':scope > .tira-card');
+        if (!x){ x = document.createElement('i'); x.className = 'tira-card'; n.appendChild(x); }
+        x.textContent = ocultos.includes(g.chave(n)) ? '+' : '×';
+        x.title = ocultos.includes(g.chave(n)) ? 'Mostrar' : 'Esconder';
+      }
+      n.draggable = editando();
+    }
+  }
+  el.querySelectorAll(':scope > .cab h2').forEach(h => { if (!h.dataset.txt) h.dataset.txt = 'vista:' + CC.vista + '.titulo'; });
+  aplicarTextos();
+}
+function alternarOculto(grupo, chave){
+  layout.ocultos = layout.ocultos || {};
+  const oc = layout.ocultos[grupo] = layout.ocultos[grupo] || [];
+  const i = oc.indexOf(chave); if (i >= 0) oc.splice(i, 1); else oc.push(chave);
+  aplicarOrdens(); salvarLayout();
+}
+function guardarOrdem(grupo){
+  const g = grupos().find(x => x.id === grupo); if (!g) return;
+  layout.ordem = layout.ordem || {};
+  layout.ordem[grupo] = [...g.pai.querySelectorAll(':scope > [data-grupo="' + grupo + '"]')].map(g.chave);
+  salvarLayout();
+}
+
+// rótulos do menu viram textos editáveis
+document.querySelectorAll('#nav button[data-v], #nav #abrirLeg').forEach(b => {
+  const no = [...b.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+  if (!no) return;
+  const s = document.createElement('span'); s.textContent = no.textContent.trim(); s.dataset.txt = 'nav.' + (b.dataset.v || b.id);
+  b.replaceChild(s, no);
+  if (b.dataset.v){ const x = document.createElement('span'); x.className = 'tira'; x.textContent = '×'; x.title = 'Esconder do menu'; x.dataset.tiraNav = b.dataset.v; b.appendChild(x); }
+});
+document.querySelectorAll('.form h2, .form p.sub, .fila .top h2, header .brand b, header h1').forEach((n, i) => { if (!n.id && !n.dataset.txt) n.dataset.txt = 'fixo.' + i; });
+
+function ligarTextos(on){
+  document.querySelectorAll('[data-txt]').forEach(n => { n.contentEditable = on ? 'true' : 'false'; n.spellcheck = false; });
+}
+document.addEventListener('input', e => {
+  const n = e.target.closest && e.target.closest('[data-txt]');
+  if (!n || !editando()) return;
+  layout.textos = layout.textos || {};
+  layout.textos[n.dataset.txt] = n.textContent;
+  salvarLayout();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest && e.target.closest('[data-txt]') && editando()){ e.preventDefault(); e.target.blur(); } });
+
+// no modo de edição, cliques no menu e nas telas não executam ações (para poder editar)
+$('#nav').addEventListener('click', e => {
+  if (!editando()) return;
+  const x = e.target.closest('[data-tira-nav]');
+  e.stopImmediatePropagation(); e.preventDefault();
+  if (x){
+    layout.nav = layout.nav || {}; const oc = layout.nav.ocultos = layout.nav.ocultos || [];
+    const i = oc.indexOf(x.dataset.tiraNav); if (i >= 0) oc.splice(i, 1); else oc.push(x.dataset.tiraNav);
+    x.textContent = i >= 0 ? '×' : '+'; x.title = i >= 0 ? 'Esconder do menu' : 'Mostrar no menu';
+    aplicarLayout(); salvarLayout();
+  }
+}, true);
+el.addEventListener('click', e => {
+  if (!editando()) return;
+  if (e.target.closest('#painelAparencia')) return;  // os controles de aparência continuam funcionando
+  const b = e.target.closest('.alca button');
+  const x = e.target.closest('.tira-card');
+  if (!e.target.closest('[data-txt]')){ e.stopImmediatePropagation(); e.preventDefault(); }
+  if (x){ const n = x.parentNode; return alternarOculto(n.dataset.grupo, n.dataset.st); }
+  if (!b) return;
+  const bloco = b.closest('[data-bloco]'), grupo = bloco.dataset.grupo;
+  if (b.hasAttribute('data-olho')) return alternarOculto(grupo, bloco.dataset.bloco);
+  if (b.hasAttribute('data-sobe')){ const p = bloco.previousElementSibling; if (p && p.dataset.grupo === grupo) bloco.parentNode.insertBefore(bloco, p); }
+  if (b.hasAttribute('data-desce')){ const n = bloco.nextElementSibling; if (n && n.dataset.grupo === grupo) bloco.parentNode.insertBefore(n, bloco); }
+  guardarOrdem(grupo);
+}, true);
+
+// arrastar: blocos, cards e itens do menu
+let arrasto = null;
+document.addEventListener('dragstart', e => {
+  if (!editando() || !e.target.closest) return;
+  arrasto = e.target.closest('#nav button[data-v]') || e.target.closest('[data-grupo]');
+  if (!arrasto) return;
+  arrasto.classList.add('arrastando'); e.dataTransfer.effectAllowed = 'move';
+  try{ e.dataTransfer.setData('text/plain', ''); e.dataTransfer.setDragImage(arrasto, 20, 20); }catch(_){}
+});
+document.addEventListener('dragover', e => {
+  if (!arrasto) return;
+  const alvo = arrasto.dataset.v ? e.target.closest('#nav button[data-v]') : e.target.closest('[data-grupo="' + arrasto.dataset.grupo + '"]');
+  if (!alvo || alvo === arrasto || alvo.parentNode !== arrasto.parentNode) return;
+  e.preventDefault();
+  const r = alvo.getBoundingClientRect();
+  const horizontal = arrasto.dataset.grupo === 'pend';
+  const depois = horizontal ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
+  alvo.parentNode.insertBefore(arrasto, depois ? alvo.nextSibling : alvo);
+});
+document.addEventListener('dragend', () => {
+  if (!arrasto) return;
+  arrasto.classList.remove('arrastando');
+  if (arrasto.dataset.v){
+    layout.nav = layout.nav || {};
+    layout.nav.ordem = [...document.querySelectorAll('#nav button[data-v]')].map(b => b.dataset.v);
+    salvarLayout();
+  } else guardarOrdem(arrasto.dataset.grupo);
+  arrasto = null;
+});
+
+// controles de aparência: usados no bloco de Configurações e no painel flutuante do modo de edição
+function corAtual(v){
+  const c = getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  if (/^#[0-9a-f]{6}$/i.test(c)) return c;
+  if (/^#[0-9a-f]{3}$/i.test(c)) return '#' + [...c.slice(1)].map(x => x + x).join('');
+  return '#000000';
+}
+function controlesAparencia(){
+  return `<div class="cores">${VARS.map(([v, n]) => `<label>${n}<input type="color" data-cor="${v}" value="${corAtual(v)}"></label>`).join('')}</div>
+    <label>Fonte <select data-fonte>${FONTES.map(([v, n]) => `<option value='${v}' ${layout.fonte === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    ${MEDIDAS.map(([k, , n, mi, ma, pa, pd]) => `<label style="margin-top:6px">${n} <input type="range" data-medida="${k}" min="${mi}" max="${ma}" step="${pa}" value="${layout[k] || pd}"></label>`).join('')}
+    <div class="lin"><button class="mini" data-lay="export">Exportar</button><button class="mini" data-lay="import">Importar</button><button class="mini" data-lay="reset">Voltar ao padrão</button></div>`;
+}
+function blocoAparencia(){
+  return `<div class="bloco" data-bloco="cfg-aparencia"><h3>Aparência e layout</h3><div class="painel-edicao embutido" id="painelAparencia">
+    <p style="margin:0 0 10px">Cores, fonte e tamanhos mudam na hora. Para reescrever textos e mudar a posição dos blocos e cards de qualquer tela, use o modo de edição.</p>
+    ${controlesAparencia()}
+    <div class="lin"><button class="btn2 forte" data-lay="editar">${editando() ? 'Sair do modo de edição' : 'Editar textos, blocos e cards'}</button></div></div></div>`;
+}
+function painelEdicao(){
+  let p = $('#painelEdicao');
+  if (!editando()){ if (p) p.remove(); return; }
+  if (!p){ p = document.createElement('div'); p.id = 'painelEdicao'; p.className = 'painel-edicao'; document.body.appendChild(p); }
+  p.innerHTML = `<h4>Modo de edição</h4>${controlesAparencia()}
+    <div class="lin"><button class="btn2 forte" data-lay="editar">Concluir</button></div>
+    <p>Clique num texto tracejado para reescrever. Use ⠿, ↑ e ↓ para mudar a ordem dos blocos de cada tela, arraste os cards e os itens do menu, e “esconder” ou × para tirar algo da tela. Tudo é salvo na hora.</p>`;
+}
+function sincronizarControles(){
+  document.querySelectorAll('[data-cor]').forEach(i => i.value = corAtual(i.dataset.cor));
+}
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.cor){ layout.cores = layout.cores || {}; layout.cores[t.dataset.cor] = t.value; aplicarLayout(); salvarLayout(); }
+  if (t.dataset && t.dataset.medida){ layout[t.dataset.medida] = +t.value; aplicarLayout(); salvarLayout();
+    document.querySelectorAll(`[data-medida="${t.dataset.medida}"]`).forEach(i => { if (i !== t) i.value = t.value; }); }
+});
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.fonte != null){ layout.fonte = e.target.value; aplicarLayout(); salvarLayout(); } });
+document.addEventListener('click', async e => {
+  const t = e.target.closest ? e.target.closest('[data-lay], #editarLayout') : null;
+  if (!t) return;
+  const a = t.id === 'editarLayout' ? 'editar' : t.dataset.lay;
+  if (a === 'editar') return alternarEdicao();
+  if (a === 'reset'){
+    if (!confirm('Voltar cores, fonte, textos e a ordem dos blocos ao padrão?')) return;
+    layout = {}; await api('/api/layout', {}); location.reload();
+  }
+  if (a === 'export'){
+    const l = document.createElement('a');
+    l.href = URL.createObjectURL(new Blob([JSON.stringify(layout, null, 1)], {type: 'application/json'}));
+    l.download = 'layout-central-de-cinema.json'; l.click();
+  }
+  if (a === 'import'){
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
+    i.onchange = async () => { try{ layout = JSON.parse(await i.files[0].text()); await api('/api/layout', layout); location.reload(); } catch(_){ alert('Esse arquivo não é um layout válido.'); } };
+    i.click();
+  }
+}, true);
+function alternarEdicao(){
+  const on = document.body.classList.toggle('editando');
+  $('#editarLayout').classList.toggle('on', on);
+  ligarTextos(on);
+  document.querySelectorAll('#nav button[data-v]').forEach(b => b.draggable = on);
+  painelEdicao();
+  if (['biblioteca', 'entrada', 'config', 'organizar'].includes(CC.vista)) CC.mostrar(CC.vista); else aplicarOrdens();
+}
+
+// ------------------------------------------------------------ início
+window.CCX = {mostrar(v){
+  if (v === 'biblioteca'){ if (bib) desenharBib(); else carregarBib().then(desenharBib); if (!cfg) carregarCfg().then(() => CC.vista === 'biblioteca' && desenharBib()); }
+  if (v === 'organizar'){ if (org) desenharOrg(); Promise.all([carregarOrg(), cfg || carregarCfg()]).then(() => CC.vista === 'organizar' && desenharOrg()); }
+  if (v === 'entrada') Promise.resolve(desenharEntrada()).then(() => CC.vista === 'entrada' && aplicarOrdens());
+  if (v === 'config') desenharConfig().then(() => CC.vista === 'config' && aplicarOrdens());
+}};
+(async () => {
+  layout = await api('/api/layout').catch(() => ({})) || {};
+  migrarLayout();
+  aplicarLayout();
+  await Promise.all([carregarCfg(), carregarBib()]);
+  if (['biblioteca', 'entrada', 'config', 'organizar'].includes(CC.vista)) CC.mostrar(CC.vista);
+  vigiarFila();
+  setInterval(vigiarFila, 3000);
+})();
+})();

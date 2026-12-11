@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Central de Cinema</title>
+<link rel="icon" href="/icone.ico">
+<link rel="stylesheet" href="/web/extra.css">
+<style>
+:root{--bg:#140a0e;--side:#1b0d13;--panel:#21121a;--panel2:#2a1620;--line:#3a2530;--ink:#f3e9e4;--mute:#b9a8ac;--dim:#8d7a80;--seat:#7a1c33;--lamp:#ffb347;--ok:#5fd39a;--bad:#ff8a9a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column}
+h1,h2{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;margin:0;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;background:#0f0709;border-bottom:4px solid #0b0507;flex-wrap:wrap}
+header h1{font-size:20px;display:flex;align-items:center;gap:10px}
+.logo{width:28px;height:28px;border-radius:7px;background:var(--seat);display:grid;place-items:center}
+.logo::after{content:"";border-left:11px solid var(--lamp);border-block:7px solid transparent;margin-left:3px}
+.apps{margin-right:auto} .quota{margin-left:auto;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:8px}
+.meter{width:120px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}.meter i{display:block;height:100%;background:var(--lamp)}
+.apps{display:flex;gap:6px;flex-wrap:wrap}
+.apps button,.ghost{background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:13px;color:var(--mute)}
+.apps button:hover,.ghost:hover{border-color:var(--lamp);color:var(--ink)}
+.strip{height:14px;background:repeating-linear-gradient(90deg,#0b0507 0 10px,#3a1f28 10px 17px)}
+main{flex:1;display:grid;grid-template-columns:190px minmax(0,1fr) minmax(0,1.05fr);min-height:0}
+nav{background:var(--side);padding:16px 10px;display:flex;flex-direction:column;gap:4px}
+nav button{background:none;border:0;text-align:left;padding:10px 12px;border-radius:8px;color:var(--mute);font-size:15px}
+nav button.on{background:var(--seat);color:#fff}
+nav button:hover:not(.on){background:var(--panel)}
+nav .sep{flex:1}
+nav small{color:var(--dim);font-size:12px;padding:0 12px}
+.form{padding:22px 24px;overflow:auto;border-right:1px solid var(--line)}
+.form h2{font-size:22px;margin-bottom:4px}
+.form p.sub{color:var(--mute);margin:0 0 18px}
+.pick{display:flex;gap:8px}
+textarea,input[type=text],select{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:15px}
+textarea{min-height:76px;resize:vertical;font-size:14px}
+label.f{display:block;font-size:13px;color:var(--mute);margin:14px 0 5px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chk{display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:14px;color:var(--ink)}
+.chk input{width:18px;height:18px;margin-top:2px;accent-color:var(--lamp)}
+.chk span small{display:block;color:var(--dim);font-size:12px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 14px;white-space:nowrap}
+.btn:hover{border-color:var(--lamp)}
+.go{margin-top:20px;background:var(--lamp);color:#1a0d12;border:0;border-radius:9px;padding:12px 22px;font-weight:600;font-size:16px}
+.go:disabled{opacity:.5;cursor:default}
+.msg{margin-top:12px;font-size:14px;min-height:20px}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+details.mais{margin-top:14px}details.mais summary{cursor:pointer;color:var(--mute);font-size:14px}
+.fila{padding:22px 24px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.fila .top{display:flex;align-items:center;gap:10px}
+.fila h2{font-size:22px}
+.fila .top .ghost{margin-left:auto}
+.vazio{color:var(--dim);border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center}
+.job{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+.job.rodando{border-color:var(--lamp)}
+.job .t{display:flex;gap:10px;align-items:baseline}
+.job .nome{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.tipo{font-size:12px;color:var(--dim);white-space:nowrap}
+.det{font-size:13px;color:var(--mute);margin:3px 0 9px}
+.job.erro .det{color:var(--bad)}.job.ok .det{color:var(--ok)}
+.reel{display:flex;gap:3px}
+.reel div{flex:1;padding:5px 6px;font-size:12px;text-align:center;border-radius:4px;background:var(--panel2);color:var(--dim);position:relative;overflow:hidden;white-space:nowrap}
+.reel div.d{background:#3d1b27;color:var(--ink)}
+.reel div.r{background:#4a2a18;color:var(--ink)}
+.reel div.r b{position:absolute;inset:0 auto 0 0;background:var(--lamp);opacity:.35}
+.reel div span{position:relative}
+.acts{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.acts button{background:none;border:1px solid var(--line);border-radius:7px;padding:4px 10px;font-size:12.5px;color:var(--mute)}
+.acts button:hover{color:var(--ink);border-color:var(--lamp)}
+pre.log{margin:9px 0 0;max-height:230px;overflow:auto;background:#0f0709;border-radius:8px;padding:9px 11px;font:12px/1.45 Consolas,monospace;color:#cbbcc0;white-space:pre-wrap;word-break:break-all}
+.hide{display:none!important}
+.badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--lamp);color:#1a0d12;font-size:12px;font-weight:600;text-align:center;margin-left:4px}
+.tool{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:10px}
+.tool b{font-size:16px}.tool .d{grid-column:1;color:var(--dim);font-size:13px}
+.tool .v{grid-column:1;font-size:13px;color:var(--mute)}.tool .v.novo{color:var(--lamp)}.tool .v.ok{color:var(--ok)}
+.tool button{grid-column:2;grid-row:1/span 3}
+.res{margin-top:9px;display:flex;flex-direction:column;gap:6px}
+.res .r{background:var(--panel2);border-radius:8px;padding:7px 10px;font-size:13px}
+.res .r .l{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.res .r b{font-weight:600}.res .r .s{color:var(--mute)}.res .r.erro .s{color:var(--bad)}.res .r.ok .aj{color:var(--ok)}
+.res .r .acts{margin-top:5px}.res .r .em-uso{color:var(--lamp);font-size:12.5px}
+@media(max-width:1000px){main{grid-template-columns:1fr;overflow:auto}nav{flex-direction:row;flex-wrap:wrap}nav .sep,nav small{display:none}.form{border-right:0;border-bottom:1px solid var(--line)}}
+.dica{font-weight:400;color:var(--mute);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="logo"></span>Central de Cinema</h1>
+  <div class="apps" id="apps"></div>
+  <button class="ghost" id="editarLayout" title="Mudar cores, textos e a ordem dos blocos">Editar layout</button>
+</header>
+<div class="strip"></div>
+<main>
+  <nav id="nav">
+    <button data-v="biblioteca">Biblioteca <span class="badge hide" id="badgeBib"></span></button>
+    <button data-v="entrada">Entrada</button>
+    <button data-v="organizar">Organizar <span class="badge hide" id="badgeOrg"></span></button>
+    <button data-v="legendar" class="on">Legendar filme</button>
+    <button data-v="traduzir">Traduzir .srt</button>
+    <button data-v="sincronizar">Sincronizar legenda</button>
+    <button data-v="baixar">Baixar vídeo</button>
+    <button data-v="ferramentas">Ferramentas <span class="badge hide" id="badge"></span></button>
+    <div class="sep"></div>
+    <button data-v="config">Configurações</button>
+    <button id="abrirLeg">Pasta Legendas</button>
+    <small>Tudo roda neste PC.</small>
+  </nav>
+
+  <section class="form">
+    <div id="v-arquivos">
+      <h2 id="ttl">Legendar filme</h2>
+      <p class="sub" id="sub"></p>
+      <label class="f" for="arquivos" id="lblArq">Filmes (um por linha)</label>
+      <div class="pick"><textarea id="arquivos" placeholder="Clique em Escolher, ou cole o caminho do arquivo (no Explorer: Shift + botão direito > Copiar como caminho)"></textarea></div>
+      <div class="acts"><button id="escolher" class="btn">Escolher arquivos…</button><button id="limparArq" class="btn">Limpar</button></div>
+
+      <div id="g-whisper">
+        <label class="f" for="idioma">Idioma falado no filme <span class="dica" id="idiomaComo"></span></label>
+        <input type="text" id="idioma" list="l-idiomas" placeholder="Escolha o filme: o idioma é preenchido sozinho (vazio = o Whisper detecta)">
+        <datalist id="l-idiomas"></datalist>
+        <label class="chk"><input type="checkbox" id="traduzirJunto" checked><span>Traduzir depois de transcrever<small>Desmarcado, o painel só transcreve no idioma falado. A transcrição fica guardada e serve depois para sincronizar qualquer legenda deste filme sem rodar o Whisper de novo.</small></span></label>
+      </div>
+      <div id="g-deepl">
+        <div><label class="f" for="motor">Tradutor</label>
+          <select id="motor"><option value="claude_cli">Claude (sua assinatura)</option><option value="codex_cli">ChatGPT (sua assinatura)</option><option value="azure">Microsoft Azure Translator</option><option value="claude_api">Claude (API paga)</option><option value="openai_api">OpenAI (API paga)</option></select></div>
+        <div class="row">
+          <div><label class="f" for="origem">Idioma da legenda</label>
+            <input type="text" id="origem" list="l-origem" placeholder="Vazio = detectar"><datalist id="l-origem"></datalist></div>
+          <div><label class="f" for="destino">Traduzir para</label>
+            <select id="destino"><option>PT-BR</option><option>PT-PT</option><option>EN-US</option><option>EN-GB</option><option>ES</option><option>FR</option><option>IT</option><option>DE</option></select></div>
+        </div>
+      </div>
+      <label class="chk" id="g-copiar"><input type="checkbox" id="copiar" checked><span>Colocar a legenda traduzida ao lado do filme<small>Copia como “Nome do filme.por.srt”, que o Plex reconhece. Nunca sobrescreve um arquivo que já existe.</small></span></label>
+      <button class="go" id="enviar">Legendar</button>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div id="v-baixar" class="hide">
+      <h2>Baixar vídeo</h2>
+      <p class="sub">Usa o yt-dlp. Funciona com YouTube, Vimeo e a maioria dos sites de vídeo.</p>
+      <label class="f" for="url">Links (um por linha)</label>
+      <textarea id="url" placeholder="https://…"></textarea>
+      <label class="f" for="pasta">Salvar em</label>
+      <div class="pick"><input type="text" id="pasta"><button id="escPasta" class="btn">Escolher…</button></div>
+      <label class="f" for="formato">Qualidade</label>
+      <select id="formato"><option value="melhor">Melhor disponível</option><option value="1080">Até 1080p</option><option value="720">Até 720p</option><option value="audio">Só o áudio (MP3)</option></select>
+      <label class="chk"><input type="checkbox" id="dlLeg"><span>Baixar legendas em português e inglês, se houver</span></label>
+      <label class="chk"><input type="checkbox" id="playlist"><span>Se o link for de uma playlist, baixar todos os vídeos</span></label>
+      <button class="go" id="baixar">Baixar</button>
+      <div class="msg" id="msgDl"></div>
+    </div>
+    <div id="v-sincronizar" class="hide">
+      <h2>Sincronizar legenda</h2>
+      <p class="sub">Acerta o tempo de uma legenda pelo áudio do filme. Cada método gera um arquivo separado ao lado do filme, como “Filme.por.sync-alass.srt”, para você comparar. A legenda original não é alterada.</p>
+      <label class="f" for="syVideo">Filme</label>
+      <div class="pick"><input type="text" id="syVideo" placeholder="Caminho do arquivo do filme"><button id="syEscVideo" class="btn">Escolher…</button></div>
+      <label class="f" for="syLegs">Legendas .srt ou .ass (uma por linha)</label>
+      <textarea id="syLegs" placeholder="Uma ou mais legendas para o mesmo filme"></textarea>
+      <div class="acts"><button id="syEscLegs" class="btn">Escolher legendas…</button><button id="syLimpar" class="btn">Limpar</button></div>
+      <label class="chk"><input type="checkbox" id="syFf" checked><span>ffsubsync<small>Rápido (cerca de 1 minuto). Compara os trechos com voz no áudio com os horários da legenda. Corrige atraso fixo e diferença de framerate (23,976 ↔ 25).</small></span></label>
+      <label class="chk"><input type="checkbox" id="syAl" checked><span>alass<small>Também rápido. Além do atraso, acha pontos onde a diferença muda no meio do filme (cena cortada, intervalo de TV, legenda de outra edição).</small></span></label>
+      <label class="chk"><input type="checkbox" id="syWh"><span>Whisper como referência<small>O Whisper transcreve o áudio com a placa de vídeo (demora, como em Transcrever) e o alass e o ffsubsync alinham sua legenda por essa transcrição. Mais preciso para casos difíceis. A transcrição fica guardada, então a próxima legenda do mesmo filme não precisa esperar de novo.</small></span></label>
+      <div id="syGId" class="hide"><label class="f" for="syIdioma">Idioma falado no filme (para o Whisper)</label>
+        <input type="text" id="syIdioma" list="l-idiomas" placeholder="Escolha o filme: o idioma é preenchido sozinho"></div>
+      <button class="go" id="sincronizar">Sincronizar</button>
+      <div class="msg" id="msgSy"></div>
+    </div>
+    <div id="v-ferramentas" class="hide">
+      <h2>Ferramentas</h2>
+      <p class="sub">Versões dos programas que o painel usa. Atualizar baixa a versão nova do site oficial de cada um.</p>
+      <div id="ferr"><div class="vazio">Conferindo versões…</div></div>
+      <div class="acts"><button class="go" id="atuTudo">Atualizar tudo</button><button class="btn" id="conferir" style="margin-top:20px">Conferir de novo</button></div>
+      <div class="msg" id="msgFerr"></div>
+      <p class="sub" style="margin-top:18px;font-size:13px">Plex, qBittorrent, Subtitle Edit e FileBot se atualizam pelo próprio programa. O PyTorch do Whisper fica como está, porque é ele que faz a placa de vídeo funcionar.</p>
+    </div>
+  </section>
+
+  <section class="largura" id="largo"></section>
+
+  <section class="fila">
+    <div class="top"><h2>Fila</h2><button class="ghost hide" id="cancelarTodos">Cancelar todos</button><button class="ghost" id="limpar">Limpar concluídos</button></div>
+    <div id="jobs"><div class="vazio">Nada na fila ainda.</div></div>
+  </section>
+</main>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IDIOMAS = ['Russian','Spanish','English','French','German','Italian','Japanese','Korean','Chinese','Polish','Swedish','Danish','Norwegian','Finnish','Dutch','Czech','Hungarian','Romanian','Greek','Turkish','Persian','Arabic','Hebrew','Hindi','Portuguese'];
+const ORIGENS = ['RU','ES','EN','FR','DE','IT','JA','KO','ZH','PL','SV','DA','NB','FI','NL','CS','HU','RO','EL','TR','AR','PT'];
+$('#l-idiomas').innerHTML = IDIOMAS.map(i => `<option value="${i}">`).join('');
+$('#l-origem').innerHTML = ORIGENS.map(i => `<option value="${i}">`).join('');
+const TEXTOS = {
+  legendar: ['Legendar filme', 'Para filmes sem legenda nenhuma: o Whisper ouve o áudio e escreve a legenda no idioma falado; depois, se você quiser, o tradutor escolhido passa para o português. As legendas ficam em D:\\Legendas.', 'Filmes (um por linha)', 'Legendar'],
+  traduzir: ['Traduzir legenda', 'Para quando você já tem a legenda em outro idioma. A tradução sai ao lado do original, como “nome.ptbr.srt”.', 'Legendas .srt (uma por linha)', 'Traduzir'],
+};
+const CAMPOS = ['origem','destino','pasta','formato','motor'];
+const SYCHK = ['syFf','syAl','syWh'];
+let vista = 'legendar', aberto = null, estado = {jobs: []}, primeira = true;
+
+function guardar(){ try{ const o={vista}; CAMPOS.forEach(c=>o[c]=$('#'+c).value); o.copiar=$('#copiar').checked; o.traduzirJunto=$('#traduzirJunto').checked; SYCHK.forEach(c=>o[c]=$('#'+c).checked); localStorage.setItem('central', JSON.stringify(o)); }catch(e){} }
+function lembrar(){ try{ const o=JSON.parse(localStorage.getItem('central')||'{}'); CAMPOS.forEach(c=>{ if(o[c]!=null && o[c]!=='') $('#'+c).value=o[c]; }); if(o.copiar!=null) $('#copiar').checked=o.copiar; if(o.traduzirJunto!=null) $('#traduzirJunto').checked=o.traduzirJunto; if(!$('#motor').value) $('#motor').value='codex_cli'; SYCHK.forEach(c=>{ if(o[c]!=null) $('#'+c).checked=o[c]; }); syWhisper(); if(o.vista) mostrar(o.vista); }catch(e){} }
+
+async function api(rota, corpo){
+  const r = await fetch(rota, corpo ? {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(corpo)} : {});
+  return r.json();
+}
+
+const LARGAS = ['biblioteca', 'entrada', 'organizar', 'config'];
+function mostrar(v){
+  if (v === 'transcrever'){ v = 'legendar'; $('#traduzirJunto').checked = false; }
+  vista = v;
+  const main = document.querySelector('main');
+  main.dataset.vista = v;
+  main.classList.toggle('largo', LARGAS.includes(v));
+  if (LARGAS.includes(v) && window.CCX) window.CCX.mostrar(v);
+  document.querySelectorAll('#nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('#v-baixar').classList.toggle('hide', v !== 'baixar');
+  $('#v-ferramentas').classList.toggle('hide', v !== 'ferramentas');
+  $('#v-sincronizar').classList.toggle('hide', v !== 'sincronizar');
+  $('#v-arquivos').classList.toggle('hide', v === 'baixar' || v === 'ferramentas' || v === 'sincronizar');
+  if (v === 'ferramentas') ferramentas(false);
+  if (TEXTOS[v]){
+    const [t, s, l, b] = TEXTOS[v];
+    $('#ttl').textContent = t; $('#sub').textContent = s; $('#lblArq').textContent = l; $('#enviar').textContent = b;
+    $('#g-whisper').classList.toggle('hide', v === 'traduzir');
+    modoLegendar();
+    $('#escolher').textContent = v === 'traduzir' ? 'Escolher legendas…' : 'Escolher filmes…';
+  }
+  $('#msg').textContent = '';
+  guardar();
+}
+
+function modoLegendar(){
+  const so = vista === 'legendar' && !$('#traduzirJunto').checked;
+  $('#g-deepl').classList.toggle('hide', so);
+  $('#g-copiar').classList.toggle('hide', vista !== 'legendar' || so);
+  if (vista === 'legendar') $('#enviar').textContent = so ? 'Transcrever' : 'Legendar';
+}
+$('#traduzirJunto').addEventListener('change', () => { modoLegendar(); guardar(); });
+// idioma falado: começa vazio e é preenchido quando o filme é escolhido
+let idiomaAuto = {idioma: true, syIdioma: true};
+['idioma', 'syIdioma'].forEach(id => $('#' + id).addEventListener('input', () => { idiomaAuto[id] = !$('#' + id).value; }));
+async function detectarIdioma(caminho, id){
+  caminho = (caminho || '').split('\n').map(s => s.trim()).filter(Boolean)[0];
+  if (!caminho || !idiomaAuto[id]) return;
+  const r = await api('/api/idioma', {arquivo: caminho}).catch(() => ({}));
+  if (!idiomaAuto[id]) return;
+  $('#' + id).value = r.idioma || '';
+  if (id === 'idioma') $('#idiomaComo').textContent = r.idioma ? '· detectado ' + r.como : '';
+}
+$('#arquivos').addEventListener('change', () => vista === 'legendar' && detectarIdioma($('#arquivos').value, 'idioma'));
+$('#syVideo').addEventListener('change', () => detectarIdioma($('#syVideo').value, 'syIdioma'));
+
+function aviso(el, txt, tipo){ el.textContent = txt; el.className = 'msg ' + (tipo || ''); }
+
+$('#nav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.v){ if (b.dataset.v !== vista) $('#arquivos').value = ''; mostrar(b.dataset.v); }
+  if (b.id === 'abrirLeg') api('/api/abrir', {caminho: 'legendas'});
+});
+
+$('#escolher').addEventListener('click', async () => {
+  aviso($('#msg'), 'A janela de escolha abriu. Se não aparecer, procure na barra de tarefas.');
+  const r = await api('/api/escolher', {tipo: vista === 'traduzir' ? 'srt' : 'video'});
+  aviso($('#msg'), '');
+  if (r.caminhos && r.caminhos.length){
+    const atuais = $('#arquivos').value.split('\n').map(s => s.trim()).filter(Boolean);
+    $('#arquivos').value = [...new Set([...atuais, ...r.caminhos])].join('\n');
+    if (vista === 'legendar') detectarIdioma($('#arquivos').value, 'idioma');
+  }
+});
+$('#limparArq').addEventListener('click', () => { $('#arquivos').value = ''; $('#idioma').value = ''; $('#idiomaComo').textContent = ''; idiomaAuto.idioma = true; });
+$('#escPasta').addEventListener('click', async () => {
+  const r = await api('/api/escolher', {tipo: 'pasta', inicial: $('#pasta').value});
+  if (r.caminhos && r.caminhos[0]){ $('#pasta').value = r.caminhos[0]; guardar(); }
+});
+document.addEventListener('change', guardar);
+
+$('#enviar').addEventListener('click', async () => {
+  const tipo = vista === 'legendar' && !$('#traduzirJunto').checked ? 'transcrever' : vista;
+  const corpo = {tipo, arquivos: $('#arquivos').value.split('\n'), idioma: $('#idioma').value,
+    origem: $('#origem').value, destino: $('#destino').value, motor: $('#motor').value, copiar_para_filme: $('#copiar').checked};
+  $('#enviar').disabled = true;
+  try{
+    const r = await api('/api/tarefa', corpo);
+    const n = (r.ids || []).length;
+    const erros = (r.erros || []).concat(r.erro ? [r.erro] : []);
+    if (n) { $('#arquivos').value = ''; $('#idioma').value = ''; $('#idiomaComo').textContent = ''; idiomaAuto.idioma = true; }
+    aviso($('#msg'), (n ? `${n} ${n > 1 ? 'itens entraram' : 'item entrou'} na fila. ` : '') + erros.join(' '), erros.length ? 'err' : 'ok');
+  } catch(e){ aviso($('#msg'), 'O painel não respondeu. Feche e abra de novo.', 'err'); }
+  $('#enviar').disabled = false; atualizar();
+});
+
+$('#baixar').addEventListener('click', async () => {
+  $('#baixar').disabled = true;
+  try{
+    const r = await api('/api/tarefa', {tipo: 'baixar', url: $('#url').value, pasta: $('#pasta').value,
+      formato: $('#formato').value, legendas: $('#dlLeg').checked, playlist: $('#playlist').checked});
+    if (r.erro) aviso($('#msgDl'), r.erro, 'err');
+    else { $('#url').value = ''; aviso($('#msgDl'), `${r.ids.length} download(s) na fila.`, 'ok'); }
+  } catch(e){ aviso($('#msgDl'), 'O painel não respondeu.', 'err'); }
+  $('#baixar').disabled = false; atualizar();
+});
+
+function syWhisper(){ $('#syGId').classList.toggle('hide', !$('#syWh').checked); }
+$('#syWh').addEventListener('change', syWhisper);
+const pastaDe = c => { const i = Math.max(c.lastIndexOf('\\'), c.lastIndexOf('/')); return i > 0 ? c.slice(0, i) : ''; };
+$('#syEscVideo').addEventListener('click', async () => {
+  aviso($('#msgSy'), 'A janela de escolha abriu. Se não aparecer, procure na barra de tarefas.');
+  const r = await api('/api/escolher', {tipo: 'video', inicial: pastaDe($('#syVideo').value.trim())});
+  aviso($('#msgSy'), '');
+  if (r.caminhos && r.caminhos[0]){ $('#syVideo').value = r.caminhos[0]; idiomaAuto.syIdioma = true; detectarIdioma(r.caminhos[0], 'syIdioma'); }
+});
+$('#syEscLegs').addEventListener('click', async () => {
+  aviso($('#msgSy'), 'A janela de escolha abriu. Se não aparecer, procure na barra de tarefas.');
+  const r = await api('/api/escolher', {tipo: 'legenda', inicial: pastaDe($('#syVideo').value.trim().replace(/^"|"$/g, ''))});
+  aviso($('#msgSy'), '');
+  if (r.caminhos && r.caminhos.length){
+    const atuais = $('#syLegs').value.split('\n').map(s => s.trim()).filter(Boolean);
+    $('#syLegs').value = [...new Set([...atuais, ...r.caminhos])].join('\n');
+  }
+});
+$('#syLimpar').addEventListener('click', () => { $('#syLegs').value = ''; });
+$('#sincronizar').addEventListener('click', async () => {
+  const metodos = [['syFf','ffsubsync'],['syAl','alass'],['syWh','whisper']].filter(([id]) => $('#'+id).checked).map(x => x[1]);
+  $('#sincronizar').disabled = true;
+  try{
+    const r = await api('/api/tarefa', {tipo: 'sincronizar', video: $('#syVideo').value, legendas: $('#syLegs').value.split('\n'),
+      metodos, idioma: $('#syIdioma').value});
+    const n = (r.ids || []).length;
+    const erros = (r.erros || []).concat(r.erro ? [r.erro] : []);
+    if (n) $('#syLegs').value = '';
+    aviso($('#msgSy'), (n ? `${n} ${n > 1 ? 'legendas entraram' : 'legenda entrou'} na fila. ` : '') + erros.join(' '), erros.length ? 'err' : 'ok');
+  } catch(e){ aviso($('#msgSy'), 'O painel não respondeu. Feche e abra de novo.', 'err'); }
+  $('#sincronizar').disabled = false; atualizar();
+});
+
+$('#cancelarTodos').addEventListener('click', async () => {
+  if (!confirm(`Tirar da fila as ${estado.na_fila} tarefas que ainda não começaram? A que está rodando continua.`)) return;
+  await api('/api/cancelar_fila', {}); atualizar();
+});
+$('#limpar').addEventListener('click', async () => { await api('/api/limpar', {}); atualizar(); });
+
+const NOMES = {sincronizar: 'Sincronizar', legendar: 'Legendar', transcrever: 'Transcrever', traduzir: 'Traduzir', baixar: 'Download', atualizar: 'Ferramentas',
+  ler_biblioteca: 'Biblioteca', verificar: 'Verificar', traduzir_filme: 'Traduzir', transcrever_filme: 'Transcrever', buscar_auto: 'OpenSubtitles'};
+const REPETIVEIS = ['legendar', 'transcrever', 'traduzir', 'baixar', 'sincronizar'];
+
+let ferrPend = null, atuVistos = new Set();
+async function ferramentas(forcar){
+  if (ferrPend) return ferrPend;
+  ferrPend = (async () => {
+    try{
+      const r = await api('/api/ferramentas' + (forcar ? '?forcar=1' : ''));
+      const lst = r.ferramentas || [];
+      const novos = lst.filter(f => f.em_dia === false).length;
+      $('#badge').textContent = novos; $('#badge').classList.toggle('hide', !novos);
+      $('#ferr').innerHTML = lst.map(f => {
+        let v, cls = '';
+        if (!f.instalada) { v = 'Não instalado'; cls = 'novo'; }
+        else if (f.em_dia === true) { v = `Versão ${f.instalada} · em dia`; cls = 'ok'; }
+        else if (f.em_dia === false) { v = `Versão ${f.instalada} · nova: ${f.nova}`; cls = 'novo'; }
+        else v = `Versão ${f.instalada}` + (f.nova ? ` · estável mais nova: ${f.nova}` : ' · não consegui ver a mais nova');
+        return `<div class="tool"><b>${esc(f.nome)}</b><span class="d">${esc(f.desc)}</span><span class="v ${cls}">${esc(v)}</span>
+          <button class="btn" data-f="${esc(f.id)}">${f.instalada ? 'Atualizar' : 'Instalar'}</button></div>`;
+      }).join('');
+    } catch(e){ $('#ferr').innerHTML = '<div class="vazio">Não consegui conferir as versões.</div>'; }
+    ferrPend = null;
+  })();
+  return ferrPend;
+}
+async function atualizarFerr(id){
+  const r = await api('/api/atualizar', {ferramenta: id});
+  const n = (r.ids || []).length;
+  aviso($('#msgFerr'), n ? `${n} atualização(ões) na fila. Acompanhe ao lado.` : 'Nada para atualizar agora.', 'ok');
+  atualizar();
+}
+$('#ferr').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (b) atualizarFerr(b.dataset.f); });
+$('#atuTudo').addEventListener('click', () => atualizarFerr('tudo'));
+$('#conferir').addEventListener('click', () => { aviso($('#msgFerr'), 'Conferindo…'); ferramentas(true).then(() => aviso($('#msgFerr'), '')); });
+const STATUS = {fila: 'Na fila', rodando: '', ok: 'Pronto', erro: 'Erro', cancelado: 'Cancelado', cancelando: 'Cancelando', interrompido: 'Interrompido'};
+
+function reel(j){
+  return '<div class="reel">' + j.etapas.map((nome, i) => {
+    let cls = '', barra = '';
+    if (j.status === 'ok' || i < j.etapa) cls = 'd';
+    else if (i === j.etapa && j.status === 'rodando'){
+      cls = 'r';
+      const ini = j.tipo === 'legendar' ? [0, 85, 99][i] : 0, fx = j.tipo === 'legendar' ? [85, 14, 1][i] : 100;
+      const p = Math.max(0, Math.min(100, (j.pct - ini) / fx * 100));
+      barra = `<b style="width:${p.toFixed(1)}%"></b>`;
+    }
+    return `<div class="${cls}">${barra}<span>${esc(nome)}</span></div>`;
+  }).join('') + '</div>';
+}
+
+function cartao(j){
+  const ativo = ['fila', 'rodando'].includes(j.status);
+  const saidas = (j.saidas || []);
+  const acts = [];
+  if (ativo) acts.push(`<button data-a="cancelar" data-id="${esc(j.id)}">Cancelar</button>`);
+  if (saidas.length) acts.push(`<button data-a="abrir" data-c="${esc(saidas[saidas.length - 1])}">Mostrar resultado</button>`);
+  if (REPETIVEIS.includes(j.tipo) && (j.status === 'erro' || j.status === 'cancelado' || j.status === 'interrompido')) acts.push(`<button data-a="repetir" data-id="${esc(j.id)}">Tentar de novo</button>`);
+  acts.push(`<button data-a="log" data-id="${esc(j.id)}">${aberto === j.id ? 'Esconder registro' : 'Ver registro'}</button>`);
+  const det = j.status === 'rodando' ? j.detalhe : (STATUS[j.status] + (j.status === 'erro' || j.status === 'interrompido' ? ': ' + j.detalhe : ''));
+  const res = j.tipo === 'sincronizar' ? resultados(j) : '';
+  const log = aberto === j.id ? `<pre class="log" id="log">${esc((j.log || []).join('\n') || 'Sem registro ainda.')}</pre>` : '';
+  return `<div class="job ${esc(j.status)}"><div class="t"><span class="nome" title="${esc(j.arquivo)}">${esc(j.titulo)}</span><span class="tipo">${NOMES[j.tipo] || ''}</span></div>
+    <div class="det">${esc(det)}</div>${reel(j)}${res}<div class="acts">${acts.join('')}</div>${log}</div>`;
+}
+
+const nomeArq = c => String(c || '').split(/[\\/]/).pop();
+function resultados(j){
+  const rs = j.resultados || [];
+  if (!rs.length) return '';
+  return '<div class="res">' + rs.map((r, i) => {
+    const t = r.segundos != null ? ` em ${r.segundos < 60 ? Math.round(r.segundos) + ' s' : Math.round(r.segundos / 60) + ' min'}` : '';
+    const st = r.status === 'ok' ? 'Pronto' + t : r.status === 'erro' ? 'Erro' + t + ': ' + r.erro : r.status === 'rodando' ? 'Rodando…' : 'Cancelado';
+    const acts = r.status === 'ok' ? `<div class="acts"><button data-a="se" data-c="${esc(r.saida)}">Abrir no Subtitle Edit</button><button data-a="abrir" data-c="${esc(r.saida)}">Abrir pasta</button><button data-a="usar" data-id="${esc(j.id)}" data-i="${i}">Usar esta</button>${r.escolhido ? `<span class="em-uso">✓ em uso como ${esc(nomeArq(r.escolhido))}</span>` : ''}</div>` : '';
+    return `<div class="r ${esc(r.status)}"><div class="l"><b>${esc(r.nome)}</b><span class="s">${esc(st)}</span>${r.ajuste ? `<span class="aj">${esc(r.ajuste)}</span>` : ''}</div>
+      ${r.saida ? `<div class="s" title="${esc(r.saida)}">${esc(nomeArq(r.saida))}</div>` : ''}${acts}</div>`;
+  }).join('') + '</div>';
+}
+
+async function atualizar(){
+  try{
+    estado = await api('/api/estado' + (aberto ? '?log=' + encodeURIComponent(aberto) : ''));
+  } catch(e){ $('#jobs').innerHTML = '<div class="vazio">O painel foi fechado. Abra de novo pelo atalho da área de trabalho.</div>'; return; }
+  const logEl = $('#log'); const fimLog = logEl ? logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 20 : true; const pos = logEl ? logEl.scrollTop : 0;
+  const extra = (estado.fila_oculta || []).length;
+  const lista = estado.jobs.map(cartao);
+  if (extra){ const k = estado.jobs.findIndex(j => !['fila', 'rodando', 'cancelando'].includes(j.status)); lista.splice(k < 0 ? lista.length : k, 0, `<div class="vazio" style="padding:10px">E mais ${extra} na fila, esperando a vez.</div>`); }
+  $('#jobs').innerHTML = lista.length ? lista.join('') : '<div class="vazio">Nada na fila ainda.</div>';
+  $('#cancelarTodos').classList.toggle('hide', !(estado.na_fila > 1));
+  $('#cancelarTodos').textContent = `Cancelar os ${estado.na_fila} da fila`;
+  const novo = $('#log'); if (novo) novo.scrollTop = fimLog ? novo.scrollHeight : pos;
+  for (const j of estado.jobs) if (j.tipo === 'atualizar' && j.status === 'ok' && !atuVistos.has(j.id)){
+    atuVistos.add(j.id); if (atuVistos.size > 0 && primeira === false) ferramentas(false);
+  }
+  primeira = false;
+  if (!$('#apps').dataset.ok){
+    $('#apps').innerHTML = estado.apps.map(a => `<button data-app="${esc(a.id)}">${esc(a.nome)}</button>`).join('');
+    $('#apps').dataset.ok = 1;
+    if (!$('#pasta').value) $('#pasta').value = estado.downloads;
+  }
+}
+
+$('#apps').addEventListener('click', e => { const b = e.target.closest('button'); if (b) api('/api/abrir', {app: b.dataset.app}); });
+
+$('#jobs').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'cancelar') await api('/api/cancelar', {id: b.dataset.id});
+  if (a === 'abrir') await api('/api/abrir', {caminho: b.dataset.c});
+  if (a === 'se'){ const r = await api('/api/abrir', {caminho: b.dataset.c, editor: true}); if (!r.ok) alert('Não consegui abrir no Subtitle Edit.'); }
+  if (a === 'usar'){
+    const j = estado.jobs.find(x => x.id === b.dataset.id);
+    const r = j && (j.resultados || [])[+b.dataset.i];
+    if (r){
+      const m = nomeArq(r.saida).match(/^(.*)\.sync-[^.]+(\.[^.]+)$/);
+      const alvo = m ? m[1] + m[2] : 'a legenda principal do filme';
+      if (confirm(`Usar “${nomeArq(r.saida)}” como “${alvo}”?\n\nSe já existir uma legenda com esse nome, ela fica guardada como “${alvo}.bak”.`)){
+        const x = await api('/api/sync_usar', {id: j.id, i: +b.dataset.i});
+        if (!x.ok) alert(x.erro || 'Não deu certo.');
+      }
+    }
+  }
+  if (a === 'log') aberto = aberto === b.dataset.id ? null : b.dataset.id;
+  if (a === 'repetir'){
+    const j = estado.jobs.find(x => x.id === b.dataset.id);
+    if (j){
+      const srt = (j.saidas || []).find(s => /\.srt$/i.test(s));
+      if (j.tipo === 'baixar'){ mostrar('baixar'); $('#url').value = j.arquivo; }
+      else if (j.tipo === 'sincronizar'){ mostrar('sincronizar'); $('#syVideo').value = j.arquivo; $('#syLegs').value = j.legenda || ''; }
+      else if (j.tipo === 'legendar' && j.etapa >= 1 && srt){ mostrar('traduzir'); $('#arquivos').value = srt; aviso($('#msg'), 'A transcrição já estava pronta. Falta só traduzir.', 'ok'); }
+      else { mostrar(j.tipo); $('#arquivos').value = j.arquivo; }
+    }
+  }
+  atualizar();
+});
+
+window.CC = {mostrar, api, aviso, atualizar, esc, get vista(){ return vista; }};
+lembrar();
+atualizar();
+if (vista !== 'ferramentas') ferramentas(false);
+setInterval(atualizar, 1500);
+}
+</script>
+<script src="/web/extra.js"></script>
+<script src="/web/tutorial.js"></script>
+</body>
+</html>
