@@ -76,6 +76,7 @@ function abrirChat(){
   c = document.createElement('div'); c.id = 'ingChat';
   c.innerHTML = `<div class="ic-top">${avatar('feliz')}<div><b>Ingrid</b><small>conversando pelo ${esc(nomeIA())}</small></div><button class="x" title="Fechar">×</button></div>
     <div class="ic-msgs"></div>
+    <div class="ic-nota">Usa o limite da sua assinatura do ${esc(nomeIA())}, sem custo extra.</div>
     <form class="ic-env"><textarea rows="2" placeholder="Escreva para a Ingrid… (Enter envia)"></textarea><button class="btn2 forte">Enviar</button></form>`;
   document.body.appendChild(c);
   c.querySelector('.x').onclick = () => { c.remove(); conversa.length = 0; };  // fechou, zerou: a próxima conversa começa do zero
@@ -135,7 +136,7 @@ function blocoConfig(){
     <p style="color:var(--mute);font-size:13px;margin:0 0 12px">A lanterninha da Central: guia a configuração, os tutoriais e avisa quando algo dá errado. Você escolhe quanto ela aparece.</p>
     <div class="ing-modos">${MODOS.map(([v, n, d]) => `<button class="ing-modo ${m === v ? 'on' : ''}" data-ingrid="${v}">
       ${v === 'classico' ? '<span class="ing-cl">Aa</span>' : avatar(v === 'completa' ? 'feliz' : 'atenta')}<b>${n}</b><small>${d}</small></button>`).join('')}</div>
-    <div class="ing-ia"><div><b>Conversa</b><small>Qual IA dá a voz da Ingrid quando você conversa com ela. Usa a sua assinatura, sem custo extra.</small></div>
+    <div class="ing-ia"><div><b>Conversa</b><small>Qual IA dá a voz da Ingrid quando você conversa com ela.</small><small class="ing-nota">Não tem custo além da sua assinatura, mas cada conversa consome parte do limite de uso do Codex ou do Claude, o mesmo que você usa no app deles e nas traduções.</small></div>
       <div class="ing-ia-op">${IAS.map(([v, n, d]) => `<button class="${ia === v ? 'on' : ''}" data-ingrid-ia="${v}" title="${d}">${n}</button>`).join('')}</div>
       <button class="btn2" data-ingrid-chat>Conversar com a Ingrid</button></div>
     <div class="ing-ia"><div><b>Assuntos</b><small>Livre: ela responde sobre qualquer tema, sem perder o jeito dela nem o que sabe da sua biblioteca.</small></div>
@@ -145,7 +146,8 @@ document.addEventListener('click', async e => {
   if (e.target.closest('[data-ingrid-chat]')) return abrirChat();
   const bi = e.target.closest('[data-ingrid-ia]');
   if (bi){ ia = bi.dataset.ingridIa; document.querySelectorAll('[data-ingrid-ia]').forEach(x => x.classList.toggle('on', x === bi));
-    await window.CC.api('/api/config', {ingrid_ia: ia}); const s = $('#ingChat small'); if (s) s.textContent = 'conversando pelo ' + nomeIA(); return; }
+    await window.CC.api('/api/config', {ingrid_ia: ia}); const s = $('#ingChat small'); if (s) s.textContent = 'conversando pelo ' + nomeIA();
+    const n = $('#ingChat .ic-nota'); if (n) n.textContent = `Usa o limite da sua assinatura do ${nomeIA()}, sem custo extra.`; return; }
   const ba = e.target.closest('[data-ingrid-assuntos]');
   if (ba){ assuntos = ba.dataset.ingridAssuntos; document.querySelectorAll('[data-ingrid-assuntos]').forEach(x => x.classList.toggle('on', x === ba));
     await window.CC.api('/api/config', {ingrid_assuntos: assuntos}); return; }
