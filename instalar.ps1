@@ -109,6 +109,8 @@ $lnk.Arguments = '"' + (Join-Path $Central 'servidor.py') + '"'
 $lnk.WorkingDirectory = $Central
 $lnk.IconLocation = (Join-Path $Central 'icone.ico')
 $lnk.Save()
+# mesma identidade da janela: dá para fixar na barra de tarefas com o ícone certo
+& $wpy (Join-Path $Central 'janela.py') --atalho $lnk.FullName
 
 Write-Host "`nPronto. Abra a Central de Cinema pelo atalho na área de trabalho." -ForegroundColor Green
 Write-Host 'Na primeira vez, vá em Configurações: escolha as pastas e cole as suas chaves do TMDB e do OpenSubtitles.'

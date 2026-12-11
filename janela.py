@@ -1,6 +1,7 @@
 """Janela própria da Central (pywebview, motor do Edge/WebView2), com a barra de título na cor do tema.
 
 Uso: pythonw janela.py URL
+     python janela.py --atalho CAMINHO.lnk   (marca o atalho com a identidade do app, para fixar na barra de tarefas)
 Se algo falhar (pywebview ou WebView2 ausentes), abre no Edge em modo app, como antes.
 """
 import ctypes
@@ -12,6 +13,7 @@ from pathlib import Path
 CENTRAL = Path(__file__).resolve().parent
 DADOS = Path(os.environ.get("CENTRAL_DADOS") or CENTRAL / "dados")
 ICONE = CENTRAL / "icone.ico"
+APP_ID = "CentralDeCinema.App"  # identidade na barra de tarefas: igual na janela e nos atalhos
 janela = None
 hwnd = 0
 
@@ -57,6 +59,49 @@ def pintar_barra(cor):
     return True
 
 
+def gravar_propriedades(loja, valores):
+    """Grava propriedades System.AppUserModel.* num IPropertyStore (janela ou atalho)."""
+    import uuid
+    class Chave(ctypes.Structure):
+        _fields_ = [("fmtid", ctypes.c_byte * 16), ("pid", ctypes.c_uint32)]
+    class Valor(ctypes.Structure):  # PROPVARIANT com texto (VT_LPWSTR = 31)
+        _fields_ = [("vt", ctypes.c_ushort), ("r", ctypes.c_ushort * 3), ("texto", ctypes.c_wchar_p), ("resto", ctypes.c_void_p)]
+    vt = ctypes.cast(ctypes.cast(loja, ctypes.POINTER(ctypes.c_void_p))[0], ctypes.POINTER(ctypes.c_void_p))
+    definir = ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p, ctypes.POINTER(Chave), ctypes.POINTER(Valor))(vt[6])
+    confirmar = ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p)(vt[7])
+    soltar = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(vt[2])
+    fmtid = (ctypes.c_byte * 16).from_buffer_copy(uuid.UUID("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3").bytes_le)
+    try:
+        for pid, texto in valores:
+            definir(loja, ctypes.byref(Chave(fmtid, pid)), ctypes.byref(Valor(31, (0, 0, 0), texto, None)))
+        confirmar(loja)
+    finally:
+        soltar(loja)
+
+
+def abrir_loja(funcao, *args):
+    import uuid
+    ctypes.windll.ole32.CoInitialize(None)
+    iid = ctypes.create_string_buffer(uuid.UUID("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99").bytes_le, 16)
+    loja = ctypes.c_void_p()
+    funcao.restype = ctypes.HRESULT
+    funcao(*args, iid, ctypes.byref(loja))
+    return loja
+
+
+def identificar_janela():
+    """Ao fixar na barra de tarefas, o Windows usa este nome, ícone e comando, e não os do Python."""
+    exe = Path(sys.executable).with_name("pythonw.exe")
+    loja = abrir_loja(ctypes.windll.shell32.SHGetPropertyStoreForWindow, ctypes.c_void_p(hwnd))
+    gravar_propriedades(loja, [(2, f'"{exe}" "{CENTRAL / "servidor.py"}"'), (4, "Central de Cinema"),
+                               (3, f"{ICONE},0"), (5, APP_ID)])
+
+
+def identificar_atalho(lnk):
+    loja = abrir_loja(ctypes.windll.shell32.SHGetPropertyStoreFromParsingName, ctypes.c_wchar_p(str(lnk)), None, 2)
+    gravar_propriedades(loja, [(5, APP_ID)])
+
+
 class Api:
     def cor_barra(self, cor):
         return pintar_barra(cor)
@@ -75,6 +120,11 @@ def ao_mostrar():
             h = u.LoadImageW(None, str(ICONE), 1, tam * 2 if tipo else tam, tam * 2 if tipo else tam, 0x10)
             if h:
                 u.SendMessageW(ctypes.c_void_p(hwnd), 0x80, tipo, ctypes.c_void_p(h))
+    if hwnd and os.name == "nt":
+        try:
+            identificar_janela()
+        except OSError:
+            pass  # só afeta o ícone ao fixar
     pintar_barra("#120a0e")
 
 
@@ -83,7 +133,7 @@ def main():
     url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8765/"
     try:
         if os.name == "nt":  # a barra de tarefas mostra o ícone da Central, não o do Python
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("CentralDeCinema.Painel")
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
         import webview
         webview.settings["ALLOW_DOWNLOADS"] = True
         janela = webview.create_window("Central de Cinema", url, js_api=Api(), width=1240, height=860,
@@ -100,4 +150,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 2 and sys.argv[1] == "--atalho":
+        identificar_atalho(sys.argv[2])
+    else:
+        main()
