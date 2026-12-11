@@ -157,5 +157,7 @@ async function abrir(){
   passo = 0; await carregarProgs(); desenhar();
 }
 window.CCAssistente = abrir;
-api('/api/config').then(c => { if (c && c.configurado === false) abrir(); }).catch(() => {});
+const pedido = new URLSearchParams(location.search).get('assistente');
+if (pedido != null) abrir().then(async () => { passo = Math.max(0, Math.min(PASSOS.length - 1, +pedido || 0)); if (PASSOS[passo].t === 'Programas') await carregarProgs(); desenhar(); });
+else api('/api/config').then(c => { if (c && c.configurado === false) abrir(); }).catch(() => {});
 })();

@@ -23,7 +23,7 @@ from pathlib import Path
 srv = None  # módulo do servidor, preenchido por init()
 
 CENTRAL = Path(__file__).resolve().parent
-DADOS = CENTRAL / "dados"
+DADOS = Path(os.environ.get("CENTRAL_DADOS") or CENTRAL / "dados")
 CONFIG = DADOS / "config.json"
 CACHE_BIB = DADOS / "biblioteca.json"
 CACHE_SONDA = DADOS / "sondagem.json"

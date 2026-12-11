@@ -27,7 +27,7 @@ import organizador
 APP_ID = "central-cinema"
 CENTRAL = Path(__file__).resolve().parent
 CINEMA = CENTRAL.parent
-DADOS = CENTRAL / "dados"
+DADOS = Path(os.environ.get("CENTRAL_DADOS") or CENTRAL / "dados")  # outra pasta só para testes
 TMP = DADOS / "tmp"
 HIST = DADOS / "historico.json"
 LOG = DADOS / "servidor.log"
@@ -84,7 +84,7 @@ APPS = [
 APPS = [a for a in APPS if (CINEMA / a[2]).exists()]  # só os programas que existem neste PC
 
 NO_WINDOW = 0 if MAC else 0x08000000  # CREATE_NO_WINDOW (no Mac tem de ser 0)
-PORTAS = range(8765, 8781)
+PORTAS = range(int(os.environ.get("CENTRAL_PORTA") or 8765), 8781)
 
 DADOS.mkdir(parents=True, exist_ok=True)
 TMP.mkdir(parents=True, exist_ok=True)
