@@ -12,7 +12,7 @@ const ORDEM_STATUS = ['sem_legenda', 'traduzir', 'verificar', 'ok', 'brasileiro'
 const TIPOS_BIB = ['ler_biblioteca', 'verificar', 'traduzir_filme', 'transcrever_filme', 'buscar_auto', 'identificar', 'organizar', 'desfazer_organizar'];
 
 let bib = null, cfg = null, filtro = {status: '', diretor: '', pais: '', decada: '', genero: '', idioma: '', qualidade: '', imagem: ''},
-  busca = '', ordem = 'titulo', visaoAtiva = '', jobsVistos = {}, rodandoPor = {}, leitura = null, fichaAberta = null;
+  busca = '', ordem = 'titulo', visaoAtiva = '', filtrosMais = false, jobsVistos = {}, rodandoPor = {}, leitura = null, fichaAberta = null;
 
 // ------------------------------------------------------------ dados
 async function carregarBib(){
@@ -94,7 +94,9 @@ function blocoPend(){
 function blocoFiltros(){
   // cada lista só mostra o que existe nos filmes que passam pelos outros filtros (País = Alemanha → diretores com filme alemão)
   const de = (k, pega) => { const v = opcoes(filtrados(k).flatMap(f => [].concat(pega(f) || []))); if (filtro[k] && !v.includes(filtro[k])) v.unshift(filtro[k]); return v; };
-  return `<div class="bloco" data-bloco="filtros"><h3 data-txt="bib.filtros">Filtros</h3><div class="filtros">
+  const extras = ['genero', 'idioma', 'qualidade', 'imagem'].filter(k => filtro[k]).length;
+  const abertos = filtrosMais || extras > 0;
+  return `<div class="bloco" data-bloco="filtros"><h3 data-txt="bib.filtros">Filtros</h3><div class="filtros ${abertos ? '' : 'recolhido'}">
     <input type="search" id="bBusca" placeholder="Título ou diretor" value="${esc(busca)}">
     ${sel('diretor', 'Diretor', de('diretor', f => f.diretores), filtro.diretor)}
     ${sel('pais', 'País', de('pais', f => f.pais_nome), filtro.pais)}
@@ -103,9 +105,10 @@ function blocoFiltros(){
     ${sel('idioma', 'Idioma original', de('idioma', f => f.idioma_original), filtro.idioma, nomeIdioma)}
     ${sel('qualidade', 'Qualidade', de('qualidade', f => f.qualidade), filtro.qualidade)}
     ${sel('imagem', 'Legenda na imagem', ['sim', 'nao'], filtro.imagem, v => v === 'sim' ? 'Com legenda na imagem' : 'Sem legenda na imagem')}
-    ${sel('status', 'Situação da legenda', (s => ORDEM_STATUS.filter(x => s.has(x) || x === filtro.status))(new Set(filtrados('status').map(f => f.status))), filtro.status, s => ROTULO[s])}
+    ${sel('status', 'Legenda', (s => ORDEM_STATUS.filter(x => s.has(x) || x === filtro.status))(new Set(filtrados('status').map(f => f.status))), filtro.status, s => ROTULO[s])}
     <select id="bOrdem">${[['titulo', 'Ordem: título'], ['ano', 'Ordem: ano'], ['recentes', 'Ordem: mais recentes'], ['pais', 'Ordem: país'], ['status', 'Ordem: pendências']].map(([v, t]) =>
       `<option value="${v}" ${v === ordem ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <button class="mini" id="bMais">${abertos && !extras ? 'Menos filtros' : 'Mais filtros'}${extras ? ` (${extras})` : ''}</button>
     <button class="mini" id="bLimpar">Limpar</button></div></div>`;
 }
 
@@ -186,6 +189,7 @@ el.addEventListener('click', async e => {
     const st = t.closest('[data-st]');
     if (st){ filtro.status = filtro.status === st.dataset.st ? '' : st.dataset.st; visaoAtiva = ''; return desenharBib(); }
     if (t.closest('#bLer')){ await api('/api/biblioteca/ler', {}); CC.atualizar(); vigiarFila(); return; }
+    if (t.closest('#bMais')){ filtrosMais = !filtrosMais; return desenharBib(); }
     if (t.closest('#bLimpar')){ for (const k in filtro) filtro[k] = ''; busca = ''; visaoAtiva = ''; return desenharBib(); }
     const lote = t.closest('[data-lote]');
     if (lote) return emLote(lote.dataset.lote);
@@ -252,7 +256,7 @@ function abrirFicha(id, manter){
     ['Duração', f.duracao ? Math.round(f.duracao / 60) + ' min' : ''], ['Tamanho', (f.tamanho / 1073741824).toFixed(1).replace('.', ',') + ' GB'],
   ].filter(x => x[1]).map(([k, v]) => `<span>${k}: <b>${esc(v)}</b></span>`).join('');
   const rod = rodandoPor[f.video];
-  fundo.innerHTML = `<div class="ficha"><button class="fechar" data-fa="fechar">×</button>
+  fundo.innerHTML = `<div class="ficha ficha2" ${f.poster_url ? `style="--pst:url('${esc(f.poster_url)}')"` : ''}><button class="fechar" data-fa="fechar" title="Fechar (Esc)">×</button>
     <div><div class="pst">${f.poster_url ? `<img src="${esc(f.poster_url)}" alt="">` : ''}</div>
       <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
         <button class="btn2" data-fa="posters" ${f.tmdb ? '' : 'disabled'}>Trocar pôster</button>
@@ -748,7 +752,8 @@ function migrarLayout(){
   }
 }
 
-const TEMAS = [['', 'Cinema (padrão)'], ['meianoite', 'Meia-noite'], ['ametista', 'Ametista'], ['grafite', 'Grafite'], ['sepia', 'Sépia'], ['papel', 'Papel (claro)']];
+const TEMAS = [['', 'Cinema (padrão)'], ['escuro', 'Escuro (neutro)'], ['noir', 'Noir'], ['meianoite', 'Meia-noite'], ['ametista', 'Ametista'], ['grafite', 'Grafite'], ['sepia', 'Sépia'],
+  ['cinemateca', 'Cinemateca (claro)'], ['papel', 'Papel (claro)']];
 function aplicarLayout(){
   const r = document.documentElement.style;
   for (const [v] of VARS) r.removeProperty(v);
@@ -990,6 +995,10 @@ function alternarEdicao(){
 }
 
 // ------------------------------------------------------------ início
+window.CCTema = {lista: TEMAS, atual: () => layout.tema || '',
+  trocar(v){ layout.tema = v; layout.cores = {}; aplicarLayout(); salvarLayout();
+    document.querySelectorAll('[data-escolher-tema]').forEach(x => x.classList.toggle('on', x.dataset.escolherTema === v));
+    document.dispatchEvent(new CustomEvent('cc-tema')); }};
 window.CCX = {mostrar(v){
   if (v === 'biblioteca'){ if (bib) desenharBib(); else carregarBib().then(desenharBib); if (!cfg) carregarCfg().then(() => CC.vista === 'biblioteca' && desenharBib()); }
   if (v === 'organizar'){ if (org) desenharOrg(); Promise.all([carregarOrg(), cfg || carregarCfg()]).then(() => CC.vista === 'organizar' && desenharOrg()); }

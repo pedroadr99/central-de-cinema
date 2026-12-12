@@ -47,6 +47,15 @@
   --log:#120c07;
 }
 
+/* Escuro: par do Papel. Cinzas neutros, sem cor no fundo, texto de alto contraste e o mesmo azul de destaque */
+:root[data-tema="escuro"]{
+  --bg:#0f1012;--side:#141517;--panel:#1a1b1e;--panel2:#242529;--line:#34363b;
+  --ink:#f4f5f7;--mute:#b6b9c1;--dim:#8f939d;--seat:#4259e6;--lamp:#9db0ff;--ok:#5fd6a0;--bad:#ff8f98;--roxo:#c3b0ff;
+  --on-seat:#fff;--on-lamp:#0d1230;
+  --grad:linear-gradient(180deg,#17181b,#0f1012 240px);
+  --log:#0a0b0c;
+}
+
 /* Papel: claro, cards brancos com bastante respiro */
 :root[data-tema="papel"]{
   --bg:#f1f2f6;--side:#ffffff;--panel:#ffffff;--panel2:#f3f4f8;--line:#e1e3ea;
