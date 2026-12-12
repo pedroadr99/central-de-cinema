@@ -401,8 +401,8 @@ def corrigir_inicio():
     if not lnk.exists():
         return
     exe = str(EXE_MOTOR if MAC else EXE_JANELA)
-    bruto = lnk.read_bytes().lower()
-    if not any(exe.lower().encode(c, "ignore") in bruto for c in ("utf-8", "utf-16-le", "mbcs" if os.name == "nt" else "latin-1")):
+    bruto = lnk.read_bytes()
+    if not any(exe.lower() in bruto.decode(c, "ignore").lower() for c in ("utf-8", "utf-16-le", "mbcs" if os.name == "nt" else "latin-1")):
         definir_inicio(True)
 
 
