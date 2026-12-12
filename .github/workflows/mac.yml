@@ -1,0 +1,131 @@
+# Gera e testa o app de Mac (Apple Silicon) num Mac do GitHub.
+# Roda sozinho quando o código chega ao GitHub. Se todos os testes essenciais passarem e a versão do arquivo VERSAO
+# ainda não tiver .dmg na página Releases, publica. Para trocar o .dmg de uma versão já publicada: aba Actions >
+# "App de Mac" > Run workflow, marcando "substituir".
+name: App de Mac
+on:
+  push:
+    branches: [main]
+    paths: ["**.py", "web/**", "interface.html", "VERSAO", "construir/*mac*", ".github/workflows/mac.yml"]
+  workflow_dispatch:
+    inputs:
+      substituir:
+        description: Substituir o .dmg já publicado desta versão
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: mac
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Bibliotecas
+        run: |
+          python -m pip install --upgrade pip
+          # mlx compilado para o macOS 14, para o app abrir também em Macs que não estão no sistema mais novo
+          pip download --no-deps --only-binary=:all: --python-version 3.11 --platform macosx_14_0_arm64 -d rodas mlx==0.32.5 mlx-metal==0.32.5
+          pip install rodas/*.whl numba numpy scipy tqdm more-itertools tiktoken huggingface_hub \
+            pyinstaller==6.22.3 ffsubsync==0.5.1 pywebview==6.2.1 anthropic openai
+          pip install --no-deps mlx-whisper==0.4.3   # o pacote pede o PyTorch, mas não usa para transcrever
+      - name: alass já compilado
+        id: alass
+        uses: actions/cache@v6
+        with:
+          path: tools/alass-build
+          key: alass-arm64-1
+      - name: Compilar o alass
+        if: steps.alass.outputs.cache-hit != 'true'
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "14.0"
+        run: cargo install alass-cli --root tools/alass-build || cargo install alass-cli --locked --root tools/alass-build
+      - name: FFmpeg, yt-dlp e Deno
+        run: |
+          set -euo pipefail
+          P=$PWD/tools/pacote; mkdir -p $P/ffmpeg/bin $P/yt-dlp $P/deno $P/alass baixados; cd baixados
+          pega(){ curl -fsSL --retry 3 -o "$2" "$1"; }
+          confere(){ [ "$(shasum -a 256 "$1" | cut -d' ' -f1)" = "$(echo "$2" | tr 'A-F' 'a-f')" ] || { echo "::error::$1 não confere com o original"; exit 1; }; }
+          for n in ffmpeg ffprobe; do
+            U=$(curl -fsS -o /dev/null -w '%{redirect_url}' https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/$n.zip)
+            pega "$U" $n.zip; confere $n.zip "$(curl -fsSL "$U.sha256" | cut -d' ' -f1)"
+            unzip -oq $n.zip $n -d $P/ffmpeg/bin
+          done
+          Y=https://github.com/yt-dlp/yt-dlp/releases/latest/download
+          pega $Y/yt-dlp_macos $P/yt-dlp/yt-dlp_macos
+          confere $P/yt-dlp/yt-dlp_macos "$(curl -fsSL $Y/SHA2-256SUMS | awk '$2=="yt-dlp_macos"{print $1}')"
+          D=https://github.com/denoland/deno/releases/latest/download/deno-aarch64-apple-darwin.zip
+          pega $D deno.zip; confere deno.zip "$(curl -fsSL $D.sha256sum | grep -oE '[0-9a-fA-F]{64}' | head -1)"
+          unzip -oq deno.zip deno -d $P/deno
+          cp ../tools/alass-build/bin/alass-cli $P/alass/
+          chmod -R u+rwX,go+rX $P; chmod +x $P/*/alass-cli $P/*/yt-dlp_macos $P/*/deno $P/ffmpeg/bin/*
+          for b in $P/ffmpeg/bin/ffmpeg $P/ffmpeg/bin/ffprobe $P/yt-dlp/yt-dlp_macos $P/deno/deno $P/alass/alass-cli; do
+            codesign -v $b || codesign -f -s - $b; lipo -archs $b
+          done
+          cd $P && rm -f ../ferramentas.zip && zip -qr ../ferramentas.zip ffmpeg yt-dlp deno alass
+      - name: Montar o app
+        run: |
+          set -euo pipefail
+          I=tools/icone.iconset; mkdir -p $I
+          for t in 16 32 128 256 512; do
+            sips -z $t $t web/icone.png --out $I/icon_${t}x${t}.png >/dev/null
+            sips -z $((t*2)) $((t*2)) web/icone.png --out $I/icon_${t}x${t}@2x.png >/dev/null
+          done
+          iconutil -c icns $I -o tools/icone.icns
+          python -m PyInstaller --noconfirm --clean --log-level WARN --distpath saida --workpath tools/construir-tmp construir/central_mac.spec 2>&1 | tee montar.txt \
+            || { echo "::error title=PyInstaller::$(tail -c 2500 montar.txt | python -c 'import sys;print(sys.stdin.read().replace("%","%25").replace("\n","%0A"))')"; exit 1; }
+          A="saida/Central de Cinema.app"; du -sh "$A"
+          # a versão do macOS que cada parte exige: a maior é a mínima de verdade
+          python - "$A" <<'PY'
+          import pathlib, re, subprocess, sys
+          pior = {}
+          for f in pathlib.Path(sys.argv[1]).rglob("*"):
+              if f.is_file() and not f.is_symlink() and (f.suffix in (".so", ".dylib") or f.parent.name == "MacOS" or f.name == "Python"):
+                  s = subprocess.run(["otool", "-l", str(f)], capture_output=True, text=True).stdout
+                  for m in re.findall(r"(?:minos|LC_VERSION_MIN_MACOSX\n.*\n\s+version) (\d+)\.", s):
+                      pior.setdefault(int(m), []).append(f.name)
+          m = max(pior)
+          print(f"::{'warning' if m > 14 else 'notice'} title=macOS mínimo::{m} (por causa de {', '.join(pior[m][:6])})")
+          PY
+      - name: Testar o app
+        run: python construir/testar_mac.py "saida/Central de Cinema.app"
+      - name: Gerar o .dmg
+        run: |
+          set -euo pipefail
+          V=$(tr -d ' \r\n' < VERSAO); mkdir -p dmg
+          ditto "saida/Central de Cinema.app" "dmg/Central de Cinema.app"
+          ln -s /Applications dmg/Applications
+          cp construir/leia_mac.txt "dmg/Como abrir pela primeira vez.txt"
+          N="saida/Central-de-Cinema-$V-Mac.dmg"
+          for i in 1 2 3; do hdiutil create -volname "Central de Cinema" -srcfolder dmg -ov -format ULFO "$N" && break; sleep 5; done
+          mkdir -p /tmp/ver && hdiutil attach -nobrowse -readonly -mountpoint /tmp/ver "$N"
+          codesign --verify --deep --strict "/tmp/ver/Central de Cinema.app"; hdiutil detach /tmp/ver
+          echo "::notice title=dmg::$(ls -lh "$N" | awk '{print $5}') sha256 $(shasum -a 256 "$N" | cut -d' ' -f1)"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mac
+          path: |
+            saida/*.dmg
+            janela-mac.png
+          if-no-files-found: ignore
+      - name: Publicar na página Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUBSTITUIR: ${{ inputs.substituir }}
+        run: |
+          set -euo pipefail
+          V=$(tr -d ' \r\n' < VERSAO); N="saida/Central-de-Cinema-$V-Mac.dmg"
+          if ! gh release view "v$V" >/dev/null 2>&1; then
+            gh release create "v$V" "$N" --target "$GITHUB_SHA" --title "Central de Cinema $V" --notes-file construir/leia_mac.txt
+          elif [ "$SUBSTITUIR" = "true" ] || ! gh release view "v$V" --json assets -q '.assets[].name' | grep -q -- '-Mac.dmg'; then
+            gh release upload "v$V" "$N" --clobber
+          else
+            echo "::notice title=Release::A versão $V já tem .dmg publicado. Mude o arquivo VERSAO para publicar outra."
+          fi

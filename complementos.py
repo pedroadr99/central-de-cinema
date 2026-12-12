@@ -13,7 +13,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from caminhos import COMPLEMENTOS
+from caminhos import COMPLEMENTOS, MAC
 
 MODELO = COMPLEMENTOS / "modelo-medium"
 CUDA = COMPLEMENTOS / "nvidia"
@@ -31,6 +31,13 @@ ARQ_CUDA = [  # nome, tamanho, sha256, endereço, bibliotecas que interessam
     ("cudnn.whl", 698319054, "69e3b98a4307d9981cdb9503e252a9c7d1d760ded838b5728db98b714ba97088",
      PY + "3e/fe/ed733d2337cdde5af83f6520778c90d5fe6bd5e5cbca16e368e8392ae5f8/nvidia_cudnn_cu12-9.29.0.40-py3-none-win_amd64.whl"),
 ]
+if MAC:  # o mesmo modelo medium, no formato do mlx-whisper (placa de vídeo do Apple Silicon)
+    MODELO = COMPLEMENTOS / "modelo-medium-mlx"
+    HF = "https://huggingface.co/mlx-community/whisper-medium-mlx/resolve/7fc08c4eac4c316526498f147dfdee6f6303f975/"
+    ARQ_MODELO = [
+        ("config.json", 268, "3ff0b3f17a5a3a614327ffd835a3c8f6c78f39cbd39e84dbff4b0ae267c4d2e4"),
+        ("weights.npz", 1524924912, "10b597c2bcb1bcc38b2d3d24cd4f0885f461a7cd70e8444d6ad5a763ece549ea"),
+    ]
 trava = threading.Lock()  # o botão "Baixar agora" e uma transcrição podem pedir ao mesmo tempo
 
 

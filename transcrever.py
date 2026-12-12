@@ -1,4 +1,6 @@
-"""Transcrição com o faster-whisper: mesmo modelo e mesmas opções do Whisper original, num motor bem menor.
+"""Transcrição: mesmo modelo e mesmas opções do Whisper original, num motor bem menor.
+
+Windows: faster-whisper. Mac com Apple Silicon: mlx-whisper, que usa a placa de vídeo do próprio chip.
 
 Uso: transcrever.py VIDEO --modelo PASTA --saida ARQUIVO.srt [--idioma Russian] [--cuda PASTA] [--ffmpeg FFMPEG]
 A saída na tela segue o formato do Whisper original ("[00:01.000 --> 00:03.000] texto"), que o servidor já lê.
@@ -18,9 +20,6 @@ def codigo_idioma(nome):
     nome = (nome or "").strip().lower()
     if not nome:
         return None
-    from faster_whisper.tokenizer import _LANGUAGE_CODES
-    if nome in _LANGUAGE_CODES:
-        return nome
     nomes = {"russian": "ru", "spanish": "es", "english": "en", "french": "fr", "german": "de", "italian": "it",
              "portuguese": "pt", "japanese": "ja", "korean": "ko", "chinese": "zh", "polish": "pl", "czech": "cs",
              "hungarian": "hu", "dutch": "nl", "swedish": "sv", "turkish": "tr", "arabic": "ar", "greek": "el",
@@ -34,6 +33,8 @@ def codigo_idioma(nome):
              "yiddish": "yi", "latin": "la", "welsh": "cy", "afrikaans": "af", "swahili": "sw"}
     if nome in nomes:
         return nomes[nome]
+    if len(nome) <= 3 and nome.isalpha():
+        return nome  # já é o código
     raise SystemExit(f"Idioma desconhecido: {nome}")
 
 
@@ -58,6 +59,8 @@ def tempo(s, sep=".", horas=False):
 
 def carregar(modelo, cuda=""):
     """Placa NVIDIA quando houver (e o pacote dela estiver baixado); senão, o processador."""
+    if sys.platform == "darwin":
+        return MotorMLX(modelo)
     if cuda and Path(cuda).is_dir() and os.name == "nt":
         os.add_dll_directory(str(cuda))
         os.environ["PATH"] = str(cuda) + os.pathsep + os.environ.get("PATH", "")
@@ -71,6 +74,31 @@ def carregar(modelo, cuda=""):
         return WhisperModel(str(modelo), device="cuda", compute_type=tipo)
     print("Usando o processador (mais lento)", flush=True)
     return WhisperModel(str(modelo), device="cpu", compute_type="int8")
+
+
+class MotorMLX:
+    """mlx-whisper com a mesma cara do faster-whisper: transcribe(som, ...) devolve (segmentos, info)."""
+
+    def __init__(self, pasta):
+        import mlx.core as mx
+        self.pasta = str(pasta)
+        if os.environ.get("CENTRAL_SEM_GPU") or not mx.metal.is_available():  # máquinas virtuais, por exemplo
+            mx.set_default_device(mx.cpu)
+            print("Usando o processador (mais lento)", flush=True)
+        else:
+            print("Usando a placa de vídeo do chip Apple", flush=True)
+
+    def transcribe(self, som, language=None, condition_on_previous_text=True, mostrar=False, **_):
+        from types import SimpleNamespace as N
+        import mlx_whisper
+        # mostrar=True: ele mesmo escreve cada fala na tela, no formato que o servidor lê
+        r = mlx_whisper.transcribe(som, path_or_hf_repo=self.pasta, language=language, task="transcribe",
+                                   word_timestamps=True, condition_on_previous_text=condition_on_previous_text,
+                                   verbose=True if mostrar else None)
+        segs = [N(start=s["start"], end=s["end"], text=s["text"],
+                  words=[N(start=float(w["start"]), end=float(w["end"])) for w in s.get("words") or []])
+                for s in r["segments"]]
+        return segs, N(language=r["language"])
 
 
 OPCOES = dict(task="transcribe", beam_size=5, best_of=5, word_timestamps=True, vad_filter=False)
@@ -145,13 +173,15 @@ def main(args=None):
     modelo = carregar(a.modelo, a.cuda)
     som = audio_16k(a.ffmpeg, a.video)
     # as mesmas opções do "whisper" de linha de comando; sem filtro de voz, que nos testes perdia falas baixas
-    segmentos, info = modelo.transcribe(som, language=idioma, condition_on_previous_text=True, **OPCOES)
-    if not idioma:
+    mac = {"mostrar": True} if isinstance(modelo, MotorMLX) else {}
+    segmentos, info = modelo.transcribe(som, language=idioma, condition_on_previous_text=True, **OPCOES, **mac)
+    if not idioma and not mac:
         print(f"Detected language: {info.language}", flush=True)
     falas = []
     for ini, fim, texto in falas_de(segmentos):
         falas.append((ini, fim, texto))
-        print(f"[{tempo(ini)} --> {tempo(fim)}]  {texto}", flush=True)
+        if not mac:
+            print(f"[{tempo(ini)} --> {tempo(fim)}]  {texto}", flush=True)
     falas = corrigir_repeticoes(modelo, som, falas, info.language)
     gravar(a.saida, falas)
     print(f"Legendas: {len(falas)}", flush=True)

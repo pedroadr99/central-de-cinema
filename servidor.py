@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 import traceback
+import urllib.error
 import urllib.request
 import uuid
 import webbrowser
@@ -24,7 +25,9 @@ from queue import Queue
 import biblioteca
 import complementos
 import organizador
-from caminhos import CENTRAL, DADOS, EXE_JANELA, EXE_MOTOR, INSTALADO, PROGRAMA, pasta_antiga, versao
+from caminhos import (CENTRAL, DADOS, EXE_JANELA, EXE_MOTOR, INSTALADO, PROGRAMA, pasta_antiga, preparar_ferramentas,
+                      versao)
+from caminhos import FERRAMENTAS as PASTA_FERRAMENTAS
 
 APP_ID = "central-cinema"
 CINEMA = CENTRAL.parent
@@ -38,7 +41,7 @@ LOG = DADOS / "servidor.log"
 # Na instalação original do Pedro ficam na pasta de cima (Cinema\whisper310, Cinema\ffmpeg...).
 # No Mac (instalar.sh) os programas vêm do Homebrew e o Whisper é o mlx-whisper, feito para o Apple Silicon.
 MAC = sys.platform == "darwin"
-TOOLS = PROGRAMA / "tools"
+TOOLS = PASTA_FERRAMENTAS if INSTALADO else CENTRAL / "tools"
 _LEGADO = not INSTALADO and (CINEMA / "whisper310" / "Scripts" / "python.exe").exists() and not (TOOLS / "whisper-venv").exists()
 BASE = CINEMA if _LEGADO else TOOLS
 VENV_BIN = "bin" if MAC else "Scripts"
@@ -51,7 +54,10 @@ def _brew(nome):
 
 PYTHON = BASE / ("whisper310" if _LEGADO else "whisper-venv") / VENV_BIN / f"python{EXE}"
 MODEL_DIR = BASE / "modelos"
-if MAC:
+if INSTALADO and MAC:
+    preparar_ferramentas()
+    FFMPEG_BIN, YTDLP, DENO = TOOLS / "ffmpeg" / "bin", TOOLS / "yt-dlp" / "yt-dlp_macos", TOOLS / "deno" / "deno"
+elif MAC:
     FFMPEG_BIN = _brew("ffmpeg").parent
     YTDLP = _brew("yt-dlp")
     DENO = _brew("deno")
@@ -83,7 +89,7 @@ APPS = [
     ("qbittorrent", "qBittorrent", "Abrir qBittorrent.lnk"),
     ("subtitleedit", "Subtitle Edit", "Abrir Subtitle Edit.lnk"),
 ]
-PADRAO_APPS = {} if MAC else {  # onde cada um se instala, para quem não tem os atalhos na pasta
+PADRAO_APPS = {"plex": "/Applications/Plex Media Server.app", "qbittorrent": "/Applications/qBittorrent.app"} if MAC else {  # onde cada um se instala, para quem não tem os atalhos na pasta
     "plex": r"%ProgramFiles%\Plex\Plex Media Server\Plex Media Server.exe",
     "qbittorrent": r"%ProgramFiles%\qBittorrent\qbittorrent.exe",
     "subtitleedit": r"%ProgramFiles%\Subtitle Edit\SubtitleEdit.exe"}
@@ -93,7 +99,7 @@ def caminho_app(aid, lnk):
     if (CINEMA / lnk).exists():
         return CINEMA / lnk
     p = Path(os.path.expandvars(PADRAO_APPS.get(aid, "")))
-    return p if p.is_file() else None
+    return p if p.is_file() or p.suffix == ".app" and p.exists() else None
 
 
 APPS = [a for a in APPS if caminho_app(a[0], a[2])]  # só os programas que existem neste PC
@@ -345,7 +351,7 @@ def etapa_whisper(j, video: Path, idioma: str, peso=(0, 100), destino: Path = No
     pasta = TMP / j["id"]
     pasta.mkdir(parents=True, exist_ok=True)
     atualiza(j, detalhe="Carregando o Whisper", inicio_etapa=time.time())
-    if MAC:  # mlx-whisper: mesma saída do Whisper original, mas usando a GPU do Apple Silicon
+    if MAC and not INSTALADO:  # mlx-whisper: mesma saída do Whisper original, mas usando a GPU do Apple Silicon
         cmd = [PYTHON.parent / "mlx_whisper", video, "--task", "transcribe", "--model", f"mlx-community/whisper-{MODELO}-mlx",
                "--output-format", "srt", "--word-timestamps", "True", "--output-dir", pasta,
                "--output-name", video.stem, "--verbose", "True"]
@@ -581,6 +587,7 @@ def versoes_mais_novas(forcar=False):
         "yt-dlp": lambda: json.loads(ler_url("https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"))["tag_name"],
         "deno": lambda: json.loads(ler_url("https://api.github.com/repos/denoland/deno/releases/latest"))["tag_name"].lstrip("v"),
         "ffmpeg": lambda: (json.loads(ler_url("https://formulae.brew.sh/api/formula/ffmpeg.json"))["versions"]["stable"] if MAC
+                           and not INSTALADO else re.search(r"_([\d.]+)/", ffmpeg_mac())[1] if MAC
                            else ler_url("https://www.gyan.dev/ffmpeg/builds/release-version").strip()),
         "whisper": lambda: json.loads(ler_url(f"https://pypi.org/pypi/{WHISPER_PKG}/json"))["info"]["version"],
     }
@@ -593,6 +600,21 @@ def versoes_mais_novas(forcar=False):
             v[fid] = ""
     cache_ultimas.update(t=time.time(), v=v)
     return v
+
+
+def ffmpeg_mac(programa="ffmpeg"):
+    """Endereço da versão mais nova do FFmpeg para Apple Silicon (ffmpeg.martin-riedl.de)."""
+    class SemSeguir(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a):
+            return None
+    req = urllib.request.Request(f"https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/{programa}.zip",
+                                 headers={"User-Agent": "central-cinema"})
+    try:
+        urllib.request.build_opener(SemSeguir).open(req, timeout=15)
+    except urllib.error.HTTPError as e:
+        if e.headers.get("Location"):
+            return e.headers["Location"]
+    raise RuntimeError("Não achei a versão nova do FFmpeg.")
 
 
 def em_dia(fid, inst, nova):
@@ -649,7 +671,7 @@ def executar_atualizacao(j):
         return atualiza(j, resumo="Modelo de transcrição pronto. Já funciona sem internet.")
     antes = versao_instalada(fid)
     anota(j, f"Versão instalada: {antes or 'nenhuma'}")
-    if MAC and fid in ("yt-dlp", "deno", "ffmpeg"):
+    if MAC and not INSTALADO and fid in ("yt-dlp", "deno", "ffmpeg"):
         while ocupado_fora(j):
             atualiza(j, detalhe="Esperando a fila terminar")
             time.sleep(3)
@@ -674,6 +696,22 @@ def executar_atualizacao(j):
             baixar_arquivo(j, DENO_ZIP, z, 0, 90)
             with zipfile.ZipFile(z) as arq:
                 arq.extract("deno.exe", DENO.parent)
+            z.unlink(missing_ok=True)
+    elif fid == "ffmpeg" and MAC:
+        import hashlib
+        while ocupado_fora(j):
+            atualiza(j, detalhe="Esperando a fila terminar (o FFmpeg está em uso)")
+            time.sleep(3)
+        for n, nome in enumerate(("ffmpeg", "ffprobe")):
+            z, url = TMP / f"{nome}.zip", ffmpeg_mac(nome)
+            baixar_arquivo(j, url, z, n * 48, 48)
+            if hashlib.sha256(z.read_bytes()).hexdigest() != ler_url(url + ".sha256").split()[0].lower():
+                raise RuntimeError("O FFmpeg baixado não confere com o original. Tente de novo.")
+            novo = FFMPEG_BIN / f"{nome}.novo"
+            with zipfile.ZipFile(z) as arq:
+                novo.write_bytes(arq.read(nome))
+            novo.chmod(0o755)
+            os.replace(novo, FFMPEG_BIN / nome)
             z.unlink(missing_ok=True)
     elif fid == "ffmpeg":
         while ocupado_fora(j):
@@ -1119,7 +1157,7 @@ def escolher_mac(tipo, inicial=""):
         tipos = '{"mkv","mp4","avi","mpg","mpeg","mov","webm","m4v","ts"}' if tipo == "video" else '{"srt","ass","ssa"}'
         s = (f'set l to choose file with prompt "Escolha os arquivos" of type {tipos} with multiple selections allowed{onde}\n'
              'set r to ""\nrepeat with f in l\nset r to r & POSIX path of f & linefeed\nend repeat\nreturn r')
-    r = subprocess.run(["osascript", "-e", 'tell application "System Events" to activate', "-e", s],
+    r = subprocess.run(["osascript", "-e", 'try\ntell application "System Events" to activate\nend try', "-e", s],
                        capture_output=True, text=True, timeout=600)
     return [x.rstrip("/") if tipo == "pasta" else x for x in r.stdout.splitlines() if x.strip()]
 
@@ -1734,8 +1772,9 @@ def main():
     retomar_fila()
     for nome in filas:
         threading.Thread(target=trabalhador, args=(nome,), daemon=True).start()
-    if not sem_janela:
+    if not sem_janela or "--fundo" in sys.argv:  # --fundo: a janela é outro processo (Mac), que já vai abrir
         threading.Thread(target=vigia, args=(servidor,), daemon=True).start()
+    if not sem_janela:
         abrir_janela(f"http://127.0.0.1:{porta}/")
     log(f"servidor iniciado na porta {porta}")
     servidor.serve_forever()

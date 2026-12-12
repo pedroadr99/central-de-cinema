@@ -22,7 +22,7 @@ from pathlib import Path
 
 srv = None  # módulo do servidor, preenchido por init()
 
-from caminhos import CENTRAL, DADOS, EXE_JANELA, INSTALADO  # noqa: E402
+from caminhos import CENTRAL, DADOS, EXE_JANELA, EXE_MOTOR, INSTALADO  # noqa: E402
 
 CONFIG = DADOS / "config.json"
 CACHE_BIB = DADOS / "biblioteca.json"
@@ -401,10 +401,13 @@ def definir_inicio(ligar):
         return
     if MAC:  # LaunchAgent: abre em segundo plano quando a pessoa entra no Mac
         import plistlib
+        if "/AppTranslocation/" in str(EXE_MOTOR) or str(EXE_MOTOR).startswith("/Volumes/"):
+            return  # aberto direto do .dmg: só vale depois de arrastar para Aplicativos
+        comando = [str(EXE_MOTOR), "--sem-janela"] if INSTALADO else [sys.executable, str(CENTRAL / "servidor.py"), "--sem-janela"]
         lnk.parent.mkdir(parents=True, exist_ok=True)
         with open(lnk, "wb") as f:
-            plistlib.dump({"Label": "com.centraldecinema", "ProgramArguments": [sys.executable, str(CENTRAL / "servidor.py"), "--sem-janela"],
-                           "WorkingDirectory": str(CENTRAL), "RunAtLoad": True}, f)
+            plistlib.dump({"Label": "com.centraldecinema", "ProgramArguments": comando,
+                           "WorkingDirectory": str(Path.home() if INSTALADO else CENTRAL), "RunAtLoad": True}, f)
         return
     pyw, args = Path(sys.executable).with_name("pythonw.exe"), f'"{CENTRAL / "servidor.py"}" --sem-janela'
     icone, pasta = str(CENTRAL / "icone.ico") + ",0", CENTRAL

@@ -1,6 +1,6 @@
 # Central de Cinema
 
-Painel local para cuidar de uma biblioteca de filmes no Windows: organiza os filmes que chegam, acha e sincroniza legendas, transcreve com o Whisper, traduz com IA e baixa vídeos. Tudo roda no seu PC, numa janela própria.
+Painel local para cuidar de uma biblioteca de filmes no Windows e no Mac: organiza os filmes que chegam, acha e sincroniza legendas, transcreve com o Whisper, traduz com IA e baixa vídeos. Tudo roda no seu PC, numa janela própria.
 
 ## O que faz
 
@@ -36,14 +36,16 @@ Baixe o instalador novo na página **Releases** e abra por cima do antigo: as co
 
 Na versão em pasta: no GitHub Desktop, *Fetch origin* e *Pull*, depois feche a janela e abra de novo.
 
-## Instalar no Mac (Apple Silicon: M1 ou mais novo)
+## Instalar no Mac (Apple Silicon: M1 ou mais novo, macOS 14 ou mais novo)
 
-1. Baixe o repositório pelo GitHub Desktop, como no Windows.
-2. Abra o **Terminal**, digite `cd ` (com espaço), arraste a pasta do repositório para a janela e tecle Enter. Depois rode:
-   `bash instalar.sh`
-3. O instalador usa o Homebrew (instala se faltar) para o Python, FFmpeg, yt-dlp e Deno; instala o **mlx-whisper**, a versão do Whisper feita para o chip da Apple; compila o alass; e cria o app **Central de Cinema** em `~/Applications`.
-4. Abra o app. Na primeira vez, o assistente de configuração guia o resto.
+1. Baixe o `Central-de-Cinema-...-Mac.dmg` mais novo na página **Releases**, abra e arraste a Central de Cinema para **Aplicativos**.
+2. Abra o app. Como ele não tem a assinatura paga da Apple, o macOS avisa que não conseguiu verificar: feche o aviso, vá em **Ajustes do Sistema > Privacidade e Segurança**, desça até Segurança e clique em **Abrir Mesmo Assim**. Só na primeira vez de cada versão.
+3. Na primeira vez, o assistente de configuração guia o resto.
 
-Diferenças no Mac: as chaves ficam no **Keychain**; a janela abre no Chrome ou Edge em modo app (sem eles, no navegador padrão); o Subtitle Edit não existe; "abrir em segundo plano" usa um item de início do macOS.
+O app já traz tudo, sem Homebrew nem Terminal. A transcrição usa o **mlx-whisper**, a versão do Whisper feita para o chip da Apple, e baixa o modelo (1,5 GB) na primeira vez.
 
-A versão para Mac ainda não foi testada num Mac de verdade. Se algo falhar, o registro de cada tarefa (na Fila) e o arquivo `dados/servidor.log` mostram o erro.
+Diferenças no Mac: as chaves ficam no **Keychain**; o Subtitle Edit não existe; "abrir em segundo plano" usa um item de início do macOS. Seus dados ficam em `~/Library/Application Support/Central de Cinema`.
+
+O `.dmg` é gerado e testado num Mac do GitHub (`.github/workflows/mac.yml`), mas ainda não foi usado num Mac de uma pessoa. Se algo falhar, o registro de cada tarefa (na Fila) e o arquivo `dados/servidor.log` mostram o erro.
+
+Pelos arquivos do repositório: no Terminal, dentro da pasta, rode `bash instalar.sh` (usa o Homebrew).

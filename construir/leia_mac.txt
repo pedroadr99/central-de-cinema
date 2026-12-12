@@ -1,0 +1,11 @@
+Central de Cinema para Mac com Apple Silicon (M1 ou mais novo)
+
+1. Abra o arquivo .dmg e arraste a Central de Cinema para a pasta Aplicativos.
+2. Abra o app em Aplicativos. O macOS vai avisar que não conseguiu verificar o app, porque ele não tem a
+   assinatura paga da Apple. Feche o aviso sem mover o app para o Lixo.
+3. Vá em Ajustes do Sistema > Privacidade e Segurança, desça até Segurança e clique em "Abrir Mesmo Assim".
+   Confirme com a senha do Mac. Isso só é preciso na primeira vez de cada versão.
+4. A primeira abertura pode demorar cerca de um minuto. Depois, o assistente de configuração guia o resto.
+
+O modelo de transcrição (1,5 GB) é baixado na primeira transcrição, ou antes em
+Configurações > Modelo de transcrição > Baixar agora.
