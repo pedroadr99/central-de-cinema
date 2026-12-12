@@ -18,7 +18,7 @@ const SYNC_CENARIOS = [
 const FLUXO = dica('O caminho de um filme novo', `<ol>
   <li>O download cai em Downloads e a <b>Entrada</b> separa sozinha.</li>
   <li>Em <b>Organizar</b>, o app identifica o filme, dá o nome certo e põe na pasta da biblioteca.</li>
-  <li>Na <b>Biblioteca</b>, o card de pendências mostra o que falta.</li>
+  <li>Na <b>Biblioteca</b>, a cena no topo mostra o que falta.</li>
   <li><b>Buscar no OpenSubtitles</b> procura pelo código do filme e pela impressão digital do arquivo, então acha mesmo com título estrangeiro.</li>
   <li><b>Verificar</b> compara com o áudio e já corrige a sincronia.</li>
   <li>Só tem legenda no idioma original? <b>Traduzir</b>. Não tem nada? <b>Legendar</b> com o Whisper.</li></ol>`);
@@ -28,11 +28,12 @@ const TRADUTORES = dica('Qual tradutor usar', `As opções <b>pela sua assinatur
 const PASSOS = {
   biblioteca: [
     {titulo: 'Biblioteca', texto: 'Todos os filmes de D:\\FILMES, com pôster, diretor e país vindos do TMDB, e a situação das legendas de cada um. Clique num pôster para abrir a ficha do filme.'},
+    {sel: '.cena', titulo: 'O próximo filme', texto: 'Uma cena do próximo filme que precisa de você. A legenda amarela diz o que falta, e os botões logo abaixo resolvem. “Próximo filme” pula para o seguinte.'},
     {sel: '#bLer', titulo: 'Ler biblioteca', texto: 'Relê as pastas. Faça depois de mexer em arquivos fora do app. A primeira leitura demora alguns minutos; as próximas são rápidas.'},
-    {sel: '[data-bloco="pendencias"]', titulo: 'Pendências', texto: 'Quantos filmes estão em cada situação. Clique num card para filtrar: aparecem botões para resolver todos de uma vez (verificar, buscar legendas, traduzir, transcrever). Filmes brasileiros ficam fora das checagens.'},
+    {sel: '[data-bloco="pendencias"]', titulo: 'Pendências', texto: 'Quantos filmes estão em cada situação. Clique numa delas para filtrar: aparecem botões para resolver todos de uma vez (verificar, buscar legendas, traduzir, transcrever). Filmes brasileiros ficam fora das checagens.'},
     {sel: '[data-bloco="visoes"]', titulo: 'Visões salvas', texto: 'Guarde uma combinação de filtros com um nome (por exemplo “Soviéticos sem legenda”) para voltar a ela com um clique.'},
-    {sel: '[data-bloco="filtros"]', titulo: 'Filtros', texto: 'Diretor, país, década, gênero, idioma original, qualidade e situação da legenda. A busca acha o filme por qualquer título (inglês, português ou original).'},
-    {sel: '[data-bloco="grade"]', titulo: 'Os filmes', texto: 'O selo no canto mostra a situação da legenda. Na ficha você busca legendas, verifica a sincronia, traduz, corrige a correspondência com o TMDB e troca o pôster.'},
+    {sel: '[data-bloco="filtros"]', titulo: 'Filtros', texto: 'Diretor, país, década, gênero, idioma original, qualidade e legenda na imagem. A busca acha o filme por qualquer título (inglês, português ou original).'},
+    {sel: '[data-bloco="grade"]', titulo: 'Os filmes', texto: 'O aviso embaixo do pôster aparece só quando falta algo. Na ficha você busca legendas, verifica a sincronia, traduz, corrige a correspondência com o TMDB e troca o pôster.'},
     FLUXO, ...SYNC_CENARIOS,
   ],
   entrada: [

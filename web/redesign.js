@@ -7,17 +7,19 @@ const ICO = {
   fila: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
 };
 
-// ---------------------------------------------------------------- marca: rolo de filme projetando luz
-// o título do h1 pode ser renomeado no modo de edição (que reescreve o texto dele), então o logo fica fora, ao lado
+// ---------------------------------------------------------------- marca e programas: no menu lateral
+// o título pode ser renomeado no modo de edição; sem mudança, quebra sempre em "Central / de Cinema"
 const h1 = header.querySelector('h1');
 h1.querySelectorAll('.logo').forEach(n => n.remove());
-h1.insertAdjacentHTML('beforebegin', `<span class="logo marca-logo" aria-hidden="true"><svg viewBox="0 0 40 40">
-  <defs><linearGradient id="ccFeixe" x1="0" x2="1"><stop offset="0" stop-color="var(--lamp)" stop-opacity=".95"/><stop offset="1" stop-color="var(--lamp)" stop-opacity="0"/></linearGradient></defs>
-  <path class="feixe" d="M20 20 L40 9 V31 Z"/>
-  <circle class="rolo" cx="14" cy="20" r="12"/>
-  <circle class="furo" cx="14" cy="13" r="3"/><circle class="furo" cx="20.6" cy="17.8" r="3"/><circle class="furo" cx="18.1" cy="25.6" r="3"/>
-  <circle class="furo" cx="9.9" cy="25.6" r="3"/><circle class="furo" cx="7.4" cy="17.8" r="3"/><circle class="eixo" cx="14" cy="20" r="1.8"/></svg></span>`);
+if (h1.textContent.trim() === 'Central de Cinema') h1.textContent = h1.dataset.orig = 'Central de\u00a0Cinema';
 h1.classList.add('marca');
+const marca = document.createElement('div');
+marca.className = 'nav-marca'; marca.appendChild(h1);
+const programas = document.createElement('div');
+programas.className = 'nav-apps'; programas.innerHTML = '<span>Abrir</span>'; programas.appendChild($('#apps'));
+nav.before(Object.assign(document.createElement('div'), {className: 'lado'}));
+const lado = $('.lado');
+lado.append(marca, nav, programas);
 
 // ---------------------------------------------------------------- botões do topo
 const bTema = document.createElement('button');
@@ -59,8 +61,16 @@ new MutationObserver(rotuloTema).observe(document.documentElement, {attributes: 
 rotuloTema();
 
 // ---------------------------------------------------------------- Fila: gaveta nas telas largas
-const medirTopo = () => document.documentElement.style.setProperty('--topo', Math.round(header.getBoundingClientRect().bottom) + 'px');
-addEventListener('resize', medirTopo); medirTopo(); setTimeout(medirTopo, 500);
+// os botões do topo saem da frente quando a pessoa desce a página e voltam quando ela sobe
+let ultimo = 0;
+main.addEventListener('scroll', e => {
+  if (e.target !== main && !e.target.matches('.largura')) return;
+  const y = e.target.scrollTop;
+  if (Math.abs(y - ultimo) < 6) return;
+  document.body.classList.toggle('topo-fora', y > 60 && (y > ultimo || window.CC.vista !== 'biblioteca')); ultimo = y;
+}, true);
+new MutationObserver(() => { if (document.body.dataset.vista === window.CC.vista) return; document.body.classList.remove('topo-fora'); document.body.dataset.vista = window.CC.vista; ultimo = 0; main.scrollTop = 0; $('#largo').scrollTop = 0; }).observe(nav, {attributes: true, subtree: true, attributeFilter: ['class']});
+document.body.dataset.vista = window.CC.vista;
 const x = document.createElement('button');
 x.className = 'ghost fila-x'; x.title = 'Fechar a fila'; x.textContent = '×';
 fila.querySelector('.top').appendChild(x);

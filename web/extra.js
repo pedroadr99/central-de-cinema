@@ -5,9 +5,10 @@ const {api, esc} = CC;
 const $ = s => document.querySelector(s);
 const el = $('#largo');
 
-const ROTULO = {ok: 'Legenda ok', verificar: 'Verificar sincronia', traduzir: 'Traduzir',
-  sem_legenda: 'Só o filme', brasileiro: 'Nacional'};
-const SELO = {ok: '✓ ok', verificar: 'verificar', traduzir: 'traduzir', sem_legenda: 'só o filme', brasileiro: 'nacional'};
+const ROTULO = {ok: 'Legendados', verificar: 'Conferir sincronia', traduzir: 'Traduzir',
+  sem_legenda: 'Sem legenda', brasileiro: 'Nacionais'};
+const SELO = {ok: 'legendado', verificar: 'conferir sincronia', traduzir: 'traduzir', sem_legenda: 'sem legenda', brasileiro: 'nacional'};
+const PENDENTE = {verificar: 'Conferir sincronia', traduzir: 'Traduzir', sem_legenda: 'Sem legenda'};  // o que o pôster avisa
 const ORDEM_STATUS = ['sem_legenda', 'traduzir', 'verificar', 'ok', 'brasileiro'];
 const TIPOS_BIB = ['ler_biblioteca', 'verificar', 'traduzir_filme', 'transcrever_filme', 'buscar_auto', 'identificar', 'organizar', 'desfazer_organizar'];
 
@@ -86,47 +87,132 @@ function blocoPend(){
   if (atual === 'sem_legenda' || atual === 'traduzir') lote.push(`<button class="btn2" data-lote="buscar_auto" ${bib.tem_os ? '' : 'disabled title="Coloque a chave do OpenSubtitles em Configurações"'}>Buscar legendas para os ${n}</button>`);
   if (atual === 'traduzir') lote.push(`<button class="btn2" data-lote="traduzir">Traduzir os ${n}</button>`);
   if (atual === 'sem_legenda') lote.push(`<button class="btn2" data-lote="transcrever">Transcrever os ${n} com o Whisper</button>`);
-  return `<div class="bloco" data-bloco="pendencias"><h3 data-txt="bib.pend">Pendências</h3><div class="pend">${ORDEM_STATUS.map(s =>
-    `<button class="s-${s} ${atual === s ? 'on' : ''}" data-st="${s}"><b>${cont[s]}</b><span data-txt="pend.${s}">${esc(ROTULO[s])}</span></button>`).join('')}</div>
-    ${atual ? `<div class="lote">${lote.length ? 'Em lote:' : ''} ${lote.join('')} <button class="mini" data-st="">Mostrar todos</button></div>` : ''}</div>`;
+  return `<div class="bloco" data-bloco="pendencias"><div class="abas"><button class="todos ${atual ? '' : 'on'}" data-st="">Todos <b>${bib.filmes.length}</b></button><div class="pend">${ORDEM_STATUS.filter(s => cont[s] || atual === s || editando()).map(s =>
+    `<button class="s-${s} ${atual === s ? 'on' : ''}" data-st="${s}"><span data-txt="aba.${s}">${esc(ROTULO[s])}</span> <b>${cont[s]}</b></button>`).join('')}</div></div>
+    ${lote.length ? `<div class="lote">${lote.join('')}</div>` : ''}</div>`;
 }
 
 function blocoFiltros(){
   // cada lista só mostra o que existe nos filmes que passam pelos outros filtros (País = Alemanha → diretores com filme alemão)
   const de = (k, pega) => { const v = opcoes(filtrados(k).flatMap(f => [].concat(pega(f) || []))); if (filtro[k] && !v.includes(filtro[k])) v.unshift(filtro[k]); return v; };
-  const extras = ['genero', 'idioma', 'qualidade', 'imagem'].filter(k => filtro[k]).length;
+  const extras = ['diretor', 'pais', 'decada', 'genero', 'idioma', 'qualidade', 'imagem'].filter(k => filtro[k]).length;
   const abertos = filtrosMais || extras > 0;
-  return `<div class="bloco" data-bloco="filtros"><h3 data-txt="bib.filtros">Filtros</h3><div class="filtros ${abertos ? '' : 'recolhido'}">
-    <input type="search" id="bBusca" placeholder="Título ou diretor" value="${esc(busca)}">
+  return `<div class="bloco ${abertos ? 'aberto' : ''}" data-bloco="filtros"><div class="filtros">
+    <input type="search" id="bBusca" aria-label="Buscar título ou diretor" placeholder="Título ou diretor" value="${esc(busca)}">
+    <select id="bOrdem" aria-label="Ordem dos filmes">${[['titulo', 'Por título'], ['ano', 'Por ano'], ['recentes', 'Mais recentes'], ['pais', 'Por país'], ['status', 'Pendências primeiro']].map(([v, t]) =>
+      `<option value="${v}" ${v === ordem ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <button class="mini" id="bMais" aria-expanded="${abertos}">Filtros${extras ? ` (${extras})` : ''}</button>
+    ${extras || busca || filtro.status ? '<button class="mini" id="bLimpar">Limpar</button>' : ''}
+    ${abertos ? `<div class="mais-filtros">
     ${sel('diretor', 'Diretor', de('diretor', f => f.diretores), filtro.diretor)}
     ${sel('pais', 'País', de('pais', f => f.pais_nome), filtro.pais)}
     ${sel('decada', 'Década', de('decada', f => decada(f.ano)), filtro.decada)}
     ${sel('genero', 'Gênero', de('genero', f => f.generos), filtro.genero)}
     ${sel('idioma', 'Idioma original', de('idioma', f => f.idioma_original), filtro.idioma, nomeIdioma)}
     ${sel('qualidade', 'Qualidade', de('qualidade', f => f.qualidade), filtro.qualidade)}
-    ${sel('imagem', 'Legenda na imagem', ['sim', 'nao'], filtro.imagem, v => v === 'sim' ? 'Com legenda na imagem' : 'Sem legenda na imagem')}
-    ${sel('status', 'Legenda', (s => ORDEM_STATUS.filter(x => s.has(x) || x === filtro.status))(new Set(filtrados('status').map(f => f.status))), filtro.status, s => ROTULO[s])}
-    <select id="bOrdem">${[['titulo', 'Ordem: título'], ['ano', 'Ordem: ano'], ['recentes', 'Ordem: mais recentes'], ['pais', 'Ordem: país'], ['status', 'Ordem: pendências']].map(([v, t]) =>
-      `<option value="${v}" ${v === ordem ? 'selected' : ''}>${t}</option>`).join('')}</select>
-    <button class="mini" id="bMais">${abertos && !extras ? 'Menos filtros' : 'Mais filtros'}${extras ? ` (${extras})` : ''}</button>
-    <button class="mini" id="bLimpar">Limpar</button></div></div>`;
+    ${sel('imagem', 'Legenda na imagem', ['sim', 'nao'], filtro.imagem, v => v === 'sim' ? 'Com legenda na imagem' : 'Sem legenda na imagem')}</div>` : ''}</div></div>`;
 }
 
 function blocoVisoes(){
   const vs = (cfg && cfg.visoes) || [];
-  return `<div class="bloco" data-bloco="visoes"><h3 data-txt="bib.visoes">Visões salvas</h3><div class="chips">
+  const filtrando = busca || Object.values(filtro).some(Boolean);
+  if (!vs.length && !filtrando && !editando()) return '';
+  return `<div class="bloco" data-bloco="visoes"><div class="chips">
     ${vs.map((v, i) => `<span class="chip ${visaoAtiva === v.nome ? 'on' : ''}" data-vi="${i}">${esc(v.nome)}<i data-del="${i}" title="Apagar">×</i></span>`).join('')}
-    <span class="chip" id="bSalvarVisao">+ Salvar filtros atuais como visão</span></div></div>`;
+    ${filtrando || !vs.length ? '<span class="chip" id="bSalvarVisao">+ Salvar filtros atuais como visão</span>' : ''}</div></div>`;
 }
 
 function cartao(f){
   const cap = f.poster_url ? `<img loading="lazy" src="${esc(f.poster_url)}" alt="">` :
     `<div class="ph">${esc(f.titulo_exibir)}<small>${esc(f.ano)}</small></div>`;
-  return `<div class="card" data-id="${esc(f.id)}" title="${esc(f.titulo_exibir)} (${esc(f.ano)})${f.titulo_original && f.titulo_original !== f.titulo_exibir ? '\n' + esc(f.titulo_original) : ''}">
-    <div class="cap">${cap}<span class="selo ${f.status}">${esc(SELO[f.status])}</span><span class="qual">${esc(f.qualidade)}</span>
-    ${rodandoPor[f.video] ? '<span class="rodando-mini"></span>' : ''}</div>
+  const orig = original(f);
+  return `<div class="card" data-id="${esc(f.id)}" tabindex="0" role="button" title="${esc([f.titulo_exibir, (f.diretores || [])[0], f.qualidade].filter(Boolean).join(', '))}">
+    <div class="cap">${cap}${rodandoPor[f.video] ? '<span class="rodando-mini"></span>' : ''}</div>
     <div class="nm">${esc(f.titulo_exibir)}</div>
-    <div class="mt">${esc(f.ano)}${f.pais_nome ? ' · ' + esc(f.pais_nome) : ''}${(f.diretores || []).length ? ' · ' + esc(f.diretores[0]) : ''}</div></div>`;
+    ${orig ? `<div class="or" dir="auto">${esc(orig)}</div>` : ''}
+    <div class="mt">${esc(anoPais(f))}</div>
+    ${PENDENTE[f.status] ? `<div class="av">${PENDENTE[f.status]}</div>` : ''}</div>`;
+}
+const original = f => f.titulo_original && f.titulo_original !== f.titulo_exibir ? f.titulo_original : '';
+const anoPais = f => [f.ano, f.pais_nome].filter(Boolean).join(', ');
+
+// ------------------------------------------------------------ cena: o próximo filme que precisa de você
+const ACEITA = () => nomeIdioma(bib.aceitos[0]).toLowerCase();
+let cenaId = null, cenaQuadro = {}, cenaAviso = null;
+try{ cenaQuadro = JSON.parse(localStorage.getItem('cena-quadro') || '{}'); }catch(_){}
+const urlCena = f => `/api/cena/${encodeURIComponent(f.id)}/${cenaQuadro[f.id] || 0}`;
+// pendentes que ainda não estão na fila de tarefas
+const pendentes = () => ['sem_legenda', 'traduzir', 'verificar'].flatMap(s => bib.filmes.filter(f => f.status === s && !rodandoPor[f.video]));
+function filmeDaCena(){
+  const ps = pendentes();
+  if (!ps.length){ const dia = Math.floor(Date.now() / 864e5); return {f: bib.filmes[dia % bib.filmes.length], ps}; }
+  let f = ps.find(x => x.id === cenaId);
+  if (!f){ f = ps[0]; cenaId = f.id; }
+  return {f, ps};
+}
+function proximaCena(){ const ps = pendentes(), i = ps.findIndex(x => x.id === cenaId); cenaId = ps.length ? ps[(i + 1) % ps.length].id : null; }
+function cenaHtml(){
+  if (!bib.filmes.length) return '';
+  const {f, ps} = filmeDaCena(), grande = f.titulo_original || f.titulo_exibir;
+  const sub = [grande !== f.titulo_exibir ? f.titulo_exibir : '', anoPais(f)].filter(Boolean).join('. ');
+  const b = (a, t, forte, dica) => `<button class="btn2 ${forte ? 'forte' : ''}" data-cena="${a}" ${dica ? `disabled title="${dica}"` : ''}>${t}</button>`;
+  const semOs = bib.tem_os ? '' : 'Coloque a chave do OpenSubtitles em Configurações';
+  let fala, bts = [];
+  if (!ps.length) fala = pendentesNaFila() ? 'Está tudo na fila.<br>Aviso quando terminar.' : 'Nenhum filme esperando por você.<br>Bom filme!';
+  else if (f.status === 'sem_legenda'){
+    fala = `Não achei legenda em ${esc(ACEITA())} para este filme.<br>O que você quer fazer?`;
+    bts = [b('buscar_auto', 'Buscar legenda', !semOs, semOs), b('transcrever', 'Transcrever o áudio', !!semOs), b('queimada', 'Já tem na imagem')];
+  } else if (f.status === 'traduzir'){
+    fala = `Este filme ainda não tem legenda em ${esc(ACEITA())}.<br>Traduzo a que ele tem?`;
+    bts = [b('traduzir', 'Traduzir', true), b('buscar_auto', 'Buscar legenda', false, semOs)];
+  } else {
+    fala = 'A legenda deste filme não foi conferida.<br>Vejo se está no tempo certo?';
+    bts = [b('verificar', 'Conferir sincronia', true)];
+  }
+  bts.push(b('ficha', 'Abrir ficha'));
+  if (ps.length > 1) bts.push(b('proximo', 'Próximo filme'));
+  return `<section class="cena" aria-label="Próximo filme a resolver"><div class="quadro" ${f.poster_url ? `style="--pst:url('${esc(f.poster_url)}')"` : ''}>
+      <img class="foto" data-src="${esc(urlCena(f))}" alt="" data-f-cena="${esc(f.id)}">
+      <div class="tit-cena ${grande.length > 34 ? 'longo' : ''}"><h2 dir="auto">${esc(grande)}</h2><p>${esc(sub)}</p></div>
+      <p class="fala">${fala}</p><button class="outra" data-cena="outra" title="Mostrar outra cena deste filme">Outra cena</button></div>
+    <div class="cena-bts">${bts.join('')}</div>
+    ${cenaAviso ? `<div class="cena-aviso" role="status"><span>${esc(cenaAviso.texto)}</span>${cenaAviso.desfazer ? '<button class="mini" data-cena="desfazer">Desfazer</button>' : ''}</div>` : ''}</section>`;
+}
+const pendentesNaFila = () => bib.filmes.some(f => PENDENTE[f.status] && rodandoPor[f.video]);
+function redesenharCena(){ const c = el.querySelector('.cena'); if (c && CC.vista === 'biblioteca'){ const i = c.querySelector('.foto:not(.ok)'); if (i){ i.onerror = null; i.src = ''; } c.outerHTML = cenaHtml(); ligarCena(); } }
+// a foto aparece quando fica pronta (na primeira vez leva alguns segundos); sem ela, fica o pôster desfocado
+// espera um instante antes de pedir: pulando filmes depressa, só o último é pedido
+let cenaHora = 0, cenaPronta = null;
+function ligarCena(){
+  clearTimeout(cenaHora); if (cenaPronta) cenaPronta.src = '';
+  const i = el.querySelector('.cena .foto'); if (!i) return;
+  i.onerror = () => i.remove();
+  i.onload = () => {
+    i.classList.add('ok');
+    const ps = pendentes(), k = ps.findIndex(x => x.id === cenaId);
+    if (ps.length > 1){ cenaPronta = new Image(); cenaPronta.src = urlCena(ps[(k + 1) % ps.length]); }  // adianta a do próximo
+  };
+  cenaHora = setTimeout(() => { i.src = i.dataset.src; }, 180);
+}
+async function acaoCena(a){
+  const {f} = filmeDaCena();
+  if (a === 'ficha') return abrirFicha(f.id);
+  if (a === 'proximo'){ cenaAviso = null; proximaCena(); return redesenharCena(); }
+  if (a === 'outra'){ cenaQuadro[f.id] = ((cenaQuadro[f.id] || 0) + 1) % 10; try{ localStorage.setItem('cena-quadro', JSON.stringify(cenaQuadro)); }catch(_){} return redesenharCena(); }
+  if (a === 'desfazer'){ const id = cenaAviso.desfazer; cenaAviso = null; await api('/api/filme/queimada', {id, idioma: ''}); await carregarBib(); cenaId = id; return desenharBib(); }
+  if (a === 'queimada'){
+    const r = await api('/api/filme/queimada', {id: f.id, idioma: bib.aceitos[0]});
+    if (r.ok === false) return alert(r.erro || 'Não deu certo.');
+    cenaAviso = {texto: `“${f.titulo_exibir}” agora conta como legendado em ${ACEITA()}.`, desfazer: f.id};
+    proximaCena(); await carregarBib(); return desenharBib();
+  }
+  if (a === 'transcrever' && !confirm(`Transcrever “${f.titulo_exibir}” com o Whisper no idioma ${f.idioma_original ? nomeIdioma(f.idioma_original) : 'detectado'}? Leva alguns minutos.`)) return;
+  const r = await api('/api/biblioteca/acao', {acao: a, ids: [f.id]});
+  const erro = r.erro || (r.erros || [])[0];
+  if (erro) return alert(erro);
+  const nome = {buscar_auto: 'Busca de legenda', transcrever: 'Transcrição', traduzir: 'Tradução', verificar: 'Conferência da sincronia'}[a];
+  cenaAviso = {texto: `${nome} de “${f.titulo_exibir}” na fila.`};
+  proximaCena(); CC.atualizar(); await vigiarFila(); redesenharCena();
 }
 
 function blocoGrade(){
@@ -146,20 +232,25 @@ function avisoChaves(){
 const BLOCOS = {pendencias: blocoPend, filtros: blocoFiltros, visoes: blocoVisoes, grade: blocoGrade};
 function desenharBib(){
   if (!bib) return;
-  const ordemBlocos = ['pendencias', 'visoes', 'filtros', 'grade'];
+  const ordemBlocos = ['pendencias', 'filtros', 'visoes', 'grade'];
   const lido = bib.lido_em ? new Date(bib.lido_em * 1000).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'}) : 'nunca';
   const n = filtrados().length;
   const foco = document.activeElement && document.activeElement.id === 'bBusca' ? document.activeElement.selectionStart : null;
-  el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="bib.titulo">Biblioteca</h2>
-      <p class="sub">${bib.filmes.length} filmes em ${esc(bib.raiz)} · ${n !== bib.filmes.length ? n + ' na tela · ' : ''}lida em ${esc(lido)} <span id="bLendo"></span></p></div>
-    <div class="acoes"><button class="btn2 forte" id="bLer">Ler biblioteca</button></div></div>
-    ${avisoChaves()}${ordemBlocos.map(b => BLOCOS[b]()).join('')}`;
+  const cenaAntes = el.querySelector('.cena .foto.ok');
+  el.innerHTML = `${cenaHtml()}<div class="corpo-bib">${avisoChaves()}${ordemBlocos.map(b => BLOCOS[b]()).join('')}
+    <div class="rodape-bib"><p class="sub">${n !== bib.filmes.length ? `${n} de ` : ''}${bib.filmes.length} filmes em ${esc(bib.raiz)}, lida em ${esc(lido)} <span id="bLendo"></span></p>
+      <button class="btn2" id="bLer">Ler biblioteca</button></div></div>`;
+  const cenaNova = el.querySelector('.cena .foto');
+  if (cenaAntes && cenaNova && cenaAntes.dataset.src === cenaNova.dataset.src) cenaNova.replaceWith(cenaAntes);  // filtrar não faz a cena piscar
+  else ligarCena();
   aplicarOrdens();
   mostrarLeitura();
   if (foco !== null){ const i = $('#bBusca'); i.focus(); i.setSelectionRange(foco, foco); }
 }
 
 function marcarRodando(){
+  const foto = el.querySelector('.cena .foto, .cena .quadro');
+  if (foto && cenaId && !pendentes().some(x => x.id === cenaId)){ proximaCena(); redesenharCena(); }
   document.querySelectorAll('.card').forEach(c => {
     const f = bib.filmes.find(x => x.id === c.dataset.id);
     const tem = f && rodandoPor[f.video];
@@ -170,7 +261,7 @@ function marcarRodando(){
 }
 function mostrarLeitura(){
   const s = $('#bLendo'); if (!s) return;
-  s.textContent = leitura ? '· ' + (leitura.status === 'fila' ? 'na fila para ler' : leitura.detalhe) : '';
+  s.textContent = leitura ? (leitura.status === 'fila' ? 'na fila para ler' : leitura.detalhe) : '';
   const b = $('#bLer'); if (b) b.disabled = !!leitura;
 }
 
@@ -188,6 +279,8 @@ el.addEventListener('click', async e => {
   if (CC.vista === 'biblioteca'){
     const st = t.closest('[data-st]');
     if (st){ filtro.status = filtro.status === st.dataset.st ? '' : st.dataset.st; visaoAtiva = ''; return desenharBib(); }
+    const ac = t.closest('[data-cena]');
+    if (ac) return acaoCena(ac.dataset.cena);
     if (t.closest('#bLer')){ await api('/api/biblioteca/ler', {}); CC.atualizar(); vigiarFila(); return; }
     if (t.closest('#bMais')){ filtrosMais = !filtrosMais; return desenharBib(); }
     if (t.closest('#bLimpar')){ for (const k in filtro) filtro[k] = ''; busca = ''; visaoAtiva = ''; return desenharBib(); }
@@ -209,6 +302,7 @@ el.addEventListener('click', async e => {
   }
   const ir = t.closest('[data-ir]'); if (ir) CC.mostrar(ir.dataset.ir);
 });
+el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('card')){ e.preventDefault(); abrirFicha(e.target.dataset.id); } });
 
 async function emLote(acao){
   const fs = filtrados();
@@ -249,7 +343,7 @@ function abrirFicha(id, manter){
     if (s.tipo === 'arquivo' && ['srt', 'ass', 'ssa'].includes(s.formato)) bts.push(`<button data-fa="editor" data-l="${esc(s.caminho)}">Abrir no Subtitle Edit</button>`);
     return `<div class="leg"><div class="n" title="${esc(s.caminho)}"><b>${esc(nomeIdioma(s.idioma))}</b> · ${esc(s.nome)}</div><div class="e ${cls}">${esc(est)}</div>
       ${bts.length ? `<div class="bts">${bts.join('')}</div>` : ''}</div>`;
-  }).join('') || '<div class="e" style="color:var(--mute);font-size:13px">Nenhuma legenda ainda.</div>';
+  }).join('') || '<div class="e" style="color:var(--mute);font-size:15px">Nenhuma legenda ainda.</div>';
   const info = [
     ['Diretor', (f.diretores || []).join(', ')], ['País', f.pais_nome], ['Idioma original', f.idioma_original ? nomeIdioma(f.idioma_original) + (f.idioma_estimado ? ' (pelo país)' : '') : ''],
     ['Gênero', (f.generos || []).join(', ')], ['Qualidade', f.qualidade + ' · ' + f.ext.toUpperCase()],
@@ -263,7 +357,7 @@ function abrirFicha(id, manter){
         <button class="btn2" data-fa="corrigir">Corrigir correspondência</button>
         <button class="btn2" data-fa="pasta">Abrir pasta do filme</button></div></div>
     <div><h2>${esc(f.titulo_exibir)} <span style="color:var(--mute);font-weight:400">(${esc(f.ano)})</span></h2>
-      <div class="orig">${esc([f.titulo_original, f.titulos && f.titulos.pt].filter((x, i, a) => x && x !== f.titulo_exibir && a.indexOf(x) === i).join(' · '))}${f.status === 'brasileiro' ? ' · filme brasileiro: sem checagens' : ''}
+      <div class="orig" dir="auto">${esc([f.titulo_original, f.titulos && f.titulos.pt].filter((x, i, a) => x && x !== f.titulo_exibir && a.indexOf(x) === i).join(' · '))}${f.status === 'brasileiro' ? ' · filme brasileiro: sem checagens' : ''}
         ${f.tmdb ? `<span style="color:var(--dim)"> · TMDB ${esc(f.tmdb)}${f.corrigido ? ' (corrigido por você)' : ''}</span>` : ''}</div>
       <div id="fPainel">${painelHtml(f)}</div>
       <div class="info">${info}</div>
@@ -318,7 +412,7 @@ function osHtml(f){
   if (osResultados.erro) return `<div class="msg err">${esc(osResultados.erro)}</div>`;
   const rs = osResultados.lista;
   if (!rs.length) return '<div class="e" style="color:var(--mute)">Nada encontrado nesses idiomas. Dá para transcrever com o Whisper.</div>';
-  return `<div style="font-size:12px;color:var(--mute);margin-bottom:4px">${rs.length} resultado(s). “Bate com o arquivo” quer dizer que foi feita para este mesmo arquivo de vídeo.</div>` +
+  return `<div style="font-size:14px;color:var(--mute);margin-bottom:4px">${rs.length} resultado(s). “Bate com o arquivo” quer dizer que foi feita para este mesmo arquivo de vídeo.</div>` +
     rs.slice(0, 40).map(r => `<div class="linha"><div><div class="n">${esc(r.release || r.nome)}</div>
       <div class="d"><span class="tag">${esc(nomeIdioma(r.idioma))}</span>${r.hash ? '<span class="tag bom">bate com o arquivo</span>' : ''}${r.ia ? '<span class="tag ruim">tradução automática</span>' : ''}${r.deficientes ? '<span class="tag">para surdos</span>' : ''}
       ${r.downloads.toLocaleString('pt-BR')} downloads${r.fps ? ' · ' + r.fps + ' fps' : ''}${r.enviado ? ' · ' + esc(r.enviado) : ''}</div></div>
@@ -410,7 +504,7 @@ function janelaAntigos(){
   const f = document.createElement('div'); f.className = 'fundo'; f.id = 'antigosFundo';
   f.innerHTML = `<div class="ficha" style="display:block;max-width:760px"><button class="fechar" data-x>×</button>
     <h2 style="margin:0 0 4px">Arquivos antigos em Downloads</h2>
-    <p style="color:var(--mute);font-size:13px;margin:0 0 12px">Chegaram antes da vigia ser ligada. Marque os que devem ir para a Entrada.</p>
+    <p style="color:var(--mute);font-size:15px;margin:0 0 12px">Chegaram antes da vigia ser ligada. Marque os que devem ir para a Entrada.</p>
     <div class="lin" style="margin-bottom:8px"><label class="chk" style="margin:0"><input type="checkbox" id="aTodos" checked><span>Marcar todos</span></label></div>
     <div class="antigos">${entAntigos.map((p, i) => `<label class="ant"><input type="checkbox" data-ai="${i}" checked>
       <span class="ic">${ic[p.destino] || '📄'}</span><span class="nm" title="${esc(p.nome)}">${esc(p.nome)}</span>
@@ -438,11 +532,11 @@ async function desenharEntrada(){
     <div class="acoes"><button class="btn2" data-ea="abrir">Abrir a pasta Entrada</button></div></div>
     <div class="bloco" data-bloco="ent-liga"><label class="liga"><input type="checkbox" id="eLiga" ${e.ativo ? 'checked' : ''}>
       <span><b>${e.ativo ? 'Ligada' : 'Desligada'}</b>. ${e.ativo ? 'Só mexe em arquivos novos, e espera o download terminar antes de mover. Com ela ligada, o painel continua rodando em segundo plano quando você fecha a janela.' : 'Ligue para os arquivos novos irem direto para a Entrada.'}</span></label>
-      <p style="color:var(--dim);font-size:12px;margin:10px 0 0">Vão: vídeos, legendas (.srt, .ass, .sub…), .torrent e .zip que só tenham legendas. O resto fica em Downloads. As configurações do qBittorrent não foram mexidas.</p></div>
+      <p style="color:var(--dim);font-size:14px;margin:10px 0 0">Vão: vídeos, legendas (.srt, .ass, .sub…), .torrent e .zip que só tenham legendas. O resto fica em Downloads. As configurações do qBittorrent não foram mexidas.</p></div>
     ${e.pendentes_antigos.length ? `<div class="bloco aviso-chave" data-bloco="ent-antigos"><b>${e.pendentes_antigos.length} arquivo(s) antigo(s)</b> em Downloads que poderiam ir para a Entrada
       <button class="mini" data-ea="lista">Ver a lista</button></div>` : ''}
     <div class="pastas3">${Object.entries(e.pastas).map(([n, l]) => `<div class="bloco"><h3>${esc(n)} (${l.length})</h3>
-      ${l.length ? `<ul>${l.slice(0, 50).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<span style="color:var(--dim);font-size:12px">vazia</span>'}</div>`).join('')}</div>
+      ${l.length ? `<ul>${l.slice(0, 50).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<span style="color:var(--dim);font-size:14px">vazia</span>'}</div>`).join('')}</div>
     <div class="bloco" data-bloco="ent-movs" style="margin-top:14px"><h3>Últimos movimentos</h3><div class="movs">${e.movimentos.map(m => `<div class="linha">
       <div><div>${esc(m.para.split(/[\\/]/).pop())}</div><div class="d">${esc(quando(m.quando))} · para ${esc(m.para.split(/[\\/]/).slice(-2, -1)[0])}</div></div>
       ${m.existe ? `<button class="mini" data-ea="desfazer" data-p="${esc(m.para)}">Devolver para Downloads</button>` : '<span class="d">já saiu da Entrada</span>'}</div>`).join('') ||
@@ -507,18 +601,18 @@ function desenharOrg(){
     <div class="bloco" data-bloco="org-novos"><h3>Filmes novos (${novos.length})</h3>
       ${novos.length ? `<div class="olista">${novos.map(itemOrg).join('')}</div>
         <div class="lin" style="margin-top:10px"><button class="btn2 forte" data-oa="organizar" ${n ? '' : 'disabled'}>Organizar os ${n} marcados</button>
-        <span style="color:var(--mute);font-size:12px">“Conferir” vem desmarcado: confira o filme (ou clique em “Não é este”) e marque.</span></div>` :
+        <span style="color:var(--mute);font-size:14px">“Conferir” vem desmarcado: confira o filme (ou clique em “Não é este”) e marque.</span></div>` :
         `<p class="vazio2">Nada novo. Clique em <b>Procurar filmes novos</b> para olhar ${org.origens.map(o => esc(o.pasta)).join(' e ')}.</p>`}</div>
     ${outros.length ? `<details class="bloco" data-bloco="org-outros"><summary><b>Ignorados (${outros.length})</b>: já estão na biblioteca, séries e cópias repetidas</summary>
       <div class="olista" style="margin-top:8px">${outros.map(itemOrg).join('')}</div></details>` : ''}
     <div class="bloco" data-bloco="org-estrutura"><h3>Estrutura de pastas</h3>
-      <p style="color:var(--mute);font-size:13px;margin:0 0 8px">Como a biblioteca é dividida em pastas. Dentro delas cada filme fica em <b>Título (Ano) {tmdb-código}</b>, o formato que o Plex reconhece. Use / para criar níveis.</p>
+      <p style="color:var(--mute);font-size:15px;margin:0 0 8px">Como a biblioteca é dividida em pastas. Dentro delas cada filme fica em <b>Título (Ano) {tmdb-código}</b>, o formato que o Plex reconhece. Use / para criar níveis.</p>
       <div class="lin"><input type="text" id="oEstr" value="${esc(org.estrutura)}"><button class="btn2" data-oa="salvarEstr">Salvar</button></div>
       <div class="chips" style="margin-top:8px">${Object.entries(org.tokens).map(([k, v]) => `<span class="chip" data-tok="${k}" title="${esc(v)}">{${k}} ${esc(v)}</span>`).join('')}
         <span class="chip" data-omod="{pais}">Modelo: por país (o atual)</span><span class="chip" data-omod="{decada}/{pais}">Modelo: década / país</span><span class="chip" data-omod="{diretor}">Modelo: por diretor</span></div>
       <div class="previa" id="oPrev">${(orgPrevia || []).map(x => `<div>${esc(x)}</div>`).join('')}</div></div>
     <div class="bloco" data-bloco="org-reorg"><h3>Reorganizar a biblioteca</h3>
-      <p style="color:var(--mute);font-size:13px;margin:0 0 8px">Move as pastas dos filmes que já estão na biblioteca para a estrutura acima. Também conserta pastas com código no lugar do país (como TR e XG) e o código do TMDB das correspondências que você corrigiu. Sincronias verificadas e correções vão junto.</p>
+      <p style="color:var(--mute);font-size:15px;margin:0 0 8px">Move as pastas dos filmes que já estão na biblioteca para a estrutura acima. Também conserta pastas com código no lugar do país (como TR e XG) e o código do TMDB das correspondências que você corrigiu. Sincronias verificadas e correções vão junto.</p>
       ${orgPlano ? (orgPlano.mudancas.length ? `<div class="lin"><b>${orgPlano.mudancas.length} pasta(s) mudariam de lugar.</b>
           <button class="btn2 forte" data-oa="aplicarReorg">Mover as ${orgPlano.mudancas.filter(m => !m.existe).length}</button><button class="mini" data-oa="fecharReorg">Fechar</button></div>
           <div class="reorg">${orgPlano.mudancas.map(m => `<div class="${m.existe ? 'conflito' : ''}"><span>${esc(curto(m.de))}</span><span>→ ${esc(curto(m.para))}${m.existe ? ' (já existe, fica de fora)' : ''}</span></div>`).join('')}</div>` :
@@ -629,7 +723,7 @@ async function desenharConfig(){
       <label class="liga" style="margin-top:6px"><input type="checkbox" id="cInicio" ${cfg.atalho_inicio ? 'checked' : ''}> Abrir em segundo plano quando o Windows ligar (para a vigia da Entrada funcionar sem você abrir o painel)</label></div>
     <div class="bloco hide" data-bloco="cfg-modelo" id="cModelo"></div>
     <div class="bloco" data-bloco="cfg-idiomas"><h3>Idiomas de legenda aceitos</h3>
-      <p style="color:var(--mute);font-size:13px;margin:0 0 6px">Um filme com legenda num destes idiomas não aparece como pendência. O primeiro é o idioma para onde as traduções vão. Filmes brasileiros nunca entram nas checagens.</p>
+      <p style="color:var(--mute);font-size:15px;margin:0 0 6px">Um filme com legenda num destes idiomas não aparece como pendência. O primeiro é o idioma para onde as traduções vão. Filmes brasileiros nunca entram nas checagens.</p>
       <div class="idiomas" id="cAceitos">${aceitos.map((c, i) => `<span class="chip on" data-tira="${c}"><b>${i + 1}</b>${esc(cfg.nomes_idiomas[c] || c)}<i>×</i></span>`).join('')}</div>
       <select id="cAdd"><option value="">+ Adicionar idioma</option>${todos.filter(([c]) => !aceitos.includes(c)).map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select></div>
     <div class="bloco" data-bloco="cfg-chaves"><h3>Chaves</h3>
@@ -734,10 +828,10 @@ let layout = {};
 const VARS = [['--bg', 'Fundo'], ['--side', 'Menu lateral'], ['--panel', 'Blocos'], ['--panel2', 'Campos e cards'], ['--line', 'Bordas'],
   ['--ink', 'Texto'], ['--mute', 'Texto secundário'], ['--dim', 'Texto apagado'], ['--seat', 'Botão principal'], ['--lamp', 'Acento'],
   ['--ok', 'Ok'], ['--bad', 'Alerta']];
-const FONTES = [['"Segoe UI",system-ui,sans-serif', 'Segoe UI'], ['Bahnschrift,"Segoe UI",sans-serif', 'Bahnschrift'], ['Georgia,serif', 'Georgia'],
+const FONTES = [['', 'Sofia Sans (padrão)'], ['"Segoe UI",system-ui,sans-serif', 'Segoe UI'], ['Bahnschrift,"Segoe UI",sans-serif', 'Bahnschrift'], ['Georgia,serif', 'Georgia'],
   ['"Cascadia Code",Consolas,monospace', 'Cascadia'], ['Verdana,sans-serif', 'Verdana'], ['"Trebuchet MS",sans-serif', 'Trebuchet'],
   ['"Segoe UI Variable Display","Segoe UI",sans-serif', 'Segoe UI Display'], ['Candara,"Segoe UI",sans-serif', 'Candara']];
-const MEDIDAS = [['tamanho', '--tam', 'Tamanho do texto', 12, 18, 1, 14, 'px'], ['poster', '--poster', 'Largura dos pôsteres', 100, 260, 10, 150, 'px']];
+const MEDIDAS = [['tamanho', '--tam', 'Tamanho do texto', 13, 20, 1, 16, 'px'], ['poster', '--poster', 'Largura dos pôsteres', 100, 260, 10, 150, 'px']];
 let salvarT = null;
 function salvarLayout(){ clearTimeout(salvarT); salvarT = setTimeout(() => api('/api/layout', layout), 400); }
 const editando = () => document.body.classList.contains('editando');
@@ -796,7 +890,8 @@ function aplicarTextos(){
 function grupos(){
   const out = [];
   const v = CC.vista;
-  if (['biblioteca', 'entrada', 'config', 'organizar'].includes(v)) out.push({id: 'vista:' + v, pai: el, itens: [...el.querySelectorAll(':scope > [data-bloco]')], chave: n => n.dataset.bloco, bloco: true});
+  if (['biblioteca', 'entrada', 'config', 'organizar'].includes(v)) { const pai = el.querySelector(':scope > .corpo-bib') || el;
+    out.push({id: 'vista:' + v, pai, itens: [...pai.querySelectorAll(':scope > [data-bloco]')], chave: n => n.dataset.bloco, bloco: true}); }
   const pend = el.querySelector('.pend');
   if (pend) out.push({id: 'pend', pai: pend, itens: [...pend.querySelectorAll(':scope > [data-st]')], chave: n => n.dataset.st});
   return out;
@@ -936,7 +1031,7 @@ function controlesAparencia(){
   return `<div class="pe-sec"><span class="pe-tit">Tema</span><select data-tema>${TEMAS.map(([v, n]) => `<option value="${v}" ${(layout.tema || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     <div class="pe-sec"><span class="pe-tit">Cores</span><div class="cores">${VARS.map(([v, n]) => `<label title="${n}"><input type="color" data-cor="${v}" value="${corAtual(v)}"><span>${n}</span></label>`).join('')}</div></div>
     <div class="pe-sec"><span class="pe-tit">Texto e tamanhos</span>
-      <label class="pe-campo"><span>Fonte</span><select data-fonte>${FONTES.map(([v, n]) => `<option value='${v}' ${layout.fonte === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="pe-campo"><span>Fonte</span><select data-fonte>${FONTES.map(([v, n]) => `<option value='${v}' ${(layout.fonte || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       ${MEDIDAS.map(([k, , n, mi, ma, pa, pd]) => `<label class="pe-campo"><span>${n}</span><input type="range" data-medida="${k}" min="${mi}" max="${ma}" step="${pa}" value="${layout[k] || pd}"></label>`).join('')}</div>
     <div class="lin pe-acoes"><button class="mini" data-lay="export">Exportar</button><button class="mini" data-lay="import">Importar</button><button class="mini" data-lay="reset">Voltar ao padrão</button></div>`;
 }

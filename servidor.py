@@ -23,6 +23,7 @@ from pathlib import Path
 from queue import Queue
 
 import biblioteca
+import cena
 import complementos
 import organizador
 from caminhos import (CENTRAL, DADOS, EXE_JANELA, EXE_MOTOR, INSTALADO, PROGRAMA, pasta_antiga, preparar_ferramentas,
@@ -1434,7 +1435,8 @@ class Handler(BaseHTTPRequestHandler):
             arq = (CENTRAL / "web" / rota[5:]).resolve()
             if arq.is_relative_to((CENTRAL / "web").resolve()) and arq.is_file():
                 tipos = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-                         ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml"}
+                         ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml",
+                         ".woff2": "font/woff2"}
                 return self.enviar(arq.read_bytes(), tipo=tipos.get(arq.suffix, "application/octet-stream"))
         if rota.startswith("/api/poster/"):
             nome = re.sub(r"[^\w-]", "", rota.rsplit("/", 1)[-1])
@@ -1444,6 +1446,22 @@ class Handler(BaseHTTPRequestHandler):
                 tipo = "image/png" if corpo[:4] == b"\x89PNG" else "image/webp" if corpo[8:12] == b"WEBP" else "image/jpeg"
                 self.send_response(200)
                 self.send_header("Content-Type", tipo)
+                self.send_header("Cache-Control", "max-age=86400")
+                self.send_header("Content-Length", str(len(corpo)))
+                self.end_headers()
+                self.wfile.write(corpo)
+                return
+        if rota.startswith("/api/cena/"):
+            m = re.fullmatch(r"([\w-]+)/(\d)", rota[10:])
+            arq = None
+            try:
+                arq = cena.cena(m[1], m[2]) if m else None
+            except (OSError, subprocess.SubprocessError, ValueError):
+                pass  # sem a cena, a tela usa o pôster
+            if arq:
+                corpo = arq.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
                 self.send_header("Cache-Control", "max-age=86400")
                 self.send_header("Content-Length", str(len(corpo)))
                 self.end_headers()

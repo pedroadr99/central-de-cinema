@@ -1,13 +1,12 @@
 /* Temas pré-definidos: cada um é só uma paleta (variáveis). O desenho fica em visual.css.
    Escolha em Configurações > Aparência e layout > Tema. Sem tema = Cinema. */
 
-/* Cinema (padrão): bordô profundo com âmbar de lanterninha */
+/* Cinema (padrão): vinho de poltrona; o amarelo é só o da legenda */
 :root{
-  --bg:#120a0e;--side:#170c12;--panel:#1f1219;--panel2:#291820;--line:#3a2630;
-  --ink:#f5ece8;--mute:#bfaeb2;--dim:#8f7c82;--seat:#9b2246;--lamp:#ffb454;--ok:#5fd39a;--bad:#ff8c9b;--roxo:#c49bff;
-  --on-seat:#fff;--on-lamp:#24100a;
-  --grad:radial-gradient(1200px 600px at 75% -10%,rgba(155,34,70,.28),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(255,180,84,.08),transparent 60%),#120a0e;
-  --head:transparent;--log:#0c0609;
+  --bg:#2b0b16;--side:#220810;--panel:#38101e;--panel2:#431424;--line:#6b2d40;
+  --ink:#fbf3f0;--mute:#d3b9bf;--dim:#bb9aa3;--seat:#b3244f;--lamp:#ffe27a;--ok:#8fe3b4;--bad:#ffa3ab;--roxo:#dcc2ff;
+  --on-seat:#fff;--on-lamp:#2b0b16;
+  --grad:#2b0b16;--head:transparent;--log:#1a060c;
 }
 
 /* Meia-noite: azul profundo em degradê, cards em vidro */
@@ -47,22 +46,21 @@
   --log:#120c07;
 }
 
-/* Escuro: par do Papel. Cinzas neutros, sem cor no fundo, texto de alto contraste e o mesmo azul de destaque */
+/* Escuro: par do Papel. Cinzas neutros, botão branco, sem cor no fundo */
 :root[data-tema="escuro"]{
-  --bg:#0f1012;--side:#141517;--panel:#1a1b1e;--panel2:#242529;--line:#34363b;
-  --ink:#f4f5f7;--mute:#b6b9c1;--dim:#8f939d;--seat:#4259e6;--lamp:#9db0ff;--ok:#5fd6a0;--bad:#ff8f98;--roxo:#c3b0ff;
-  --on-seat:#fff;--on-lamp:#0d1230;
-  --grad:linear-gradient(180deg,#17181b,#0f1012 240px);
-  --log:#0a0b0c;
+  --bg:#17181a;--side:#101113;--panel:#1f2023;--panel2:#26282b;--line:#44474d;
+  --ink:#f6f6f7;--mute:#b4b7bd;--dim:#9a9da4;--seat:#f6f6f7;--lamp:#ffe27a;--ok:#8fe3b4;--bad:#ffa3ab;--roxo:#d3c4ff;
+  --on-seat:#17181a;--on-lamp:#17181a;
+  --grad:#17181a;--log:#0b0c0d;
 }
 
-/* Papel: claro, cards brancos com bastante respiro */
+/* Papel: branco, botão preto */
 :root[data-tema="papel"]{
-  --bg:#f1f2f6;--side:#ffffff;--panel:#ffffff;--panel2:#f3f4f8;--line:#e1e3ea;
-  --ink:#1b1d26;--mute:#5d6273;--dim:#8a8fa0;--seat:#3a4cd6;--lamp:#3a4cd6;--ok:#11875d;--bad:#d23b4e;--roxo:#6e4cd6;
+  --bg:#ffffff;--side:#f3f3f4;--panel:#f3f3f4;--panel2:#e8e9eb;--line:#c9ccd1;
+  --ink:#17181a;--mute:#565a61;--dim:#646870;--seat:#17181a;--lamp:#9a2340;--ok:#0f6b48;--bad:#b3243c;--roxo:#5d3fc0;
   --on-seat:#fff;--on-lamp:#fff;
-  --grad:linear-gradient(180deg,#e9ebf3,#f4f5f8 240px);
+  --grad:#fff;
   --sombra:0 1px 2px rgba(20,24,40,.06),0 6px 20px rgba(20,24,40,.06);
-  --sombra-alta:0 2px 4px rgba(20,24,40,.08),0 14px 34px rgba(20,24,40,.12);
-  --log:#f3f4f8;--log-ink:#3b4050;
+  --sombra-alta:0 2px 4px rgba(20,24,40,.08),0 14px 34px rgba(20,24,40,.16);
+  --log:#e8e9eb;--log-ink:#33363b;
 }

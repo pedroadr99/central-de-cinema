@@ -88,7 +88,7 @@ def _():
         raise RuntimeError(f"ferramenta que não roda: {f}")
     if "modelo" not in f:
         raise RuntimeError("o Whisper não aparece em Ferramentas")
-    for r in ("/", "/web/extra.js", "/web/redesign.js", "/web/redesign.css", "/web/ingrid/corpo.webp", "/icone.ico"):
+    for r in ("/", "/web/extra.js", "/web/redesign.js", "/web/redesign.css", "/web/fontes/sofia-sans.woff2", "/web/ingrid/corpo.webp", "/icone.ico"):
         urllib.request.urlopen(f"http://127.0.0.1:8765{r}", timeout=10).read()
     return f
 
@@ -104,7 +104,7 @@ def _():
 def _():
     roda("powershell", "-NoProfile", "-Command", "Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; "
          f"$s.SetOutputToWaveFile('{T / 'fala.wav'}'); $s.Speak('{FRASE}'); $s.Dispose()")
-    roda(FFMPEG, "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=320x180:r=10", "-i", T / "fala.wav", "-shortest",
+    roda(FFMPEG, "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=10", "-i", T / "fala.wav", "-shortest",
          "-c:v", "libx264", "-c:a", "aac", VIDEO)
 
 
@@ -141,6 +141,25 @@ def _():
     if any(x[1] != "ok" for x in res):
         raise RuntimeError(f"{res}\n" + "\n".join(j["log"][-12:]))
     return res
+
+
+@teste("cena do filme no topo da Biblioteca")
+def _():
+    pasta = T / "acervo" / VIDEO.stem
+    pasta.mkdir(parents=True, exist_ok=True)
+    shutil.copy(VIDEO, pasta / VIDEO.name)
+    api("/api/config", {"biblioteca": str(T / "acervo")})
+    api("/api/biblioteca/ler", {})
+    for _ in range(60):
+        filmes = api("/api/biblioteca")["filmes"]
+        if filmes:
+            break
+        time.sleep(1)
+    with urllib.request.urlopen(f"http://127.0.0.1:8765/api/cena/{filmes[0]['id']}/0", timeout=120) as r:
+        foto = r.read()
+    if foto[:2] != b"\xff\xd8":
+        raise RuntimeError("a cena não veio como foto")
+    return f"{len(foto) // 1024} KB"
 
 
 @teste("tradutor e bibliotecas das APIs")
