@@ -18,3 +18,7 @@ __pycache__/
 *.pem
 Thumbs.db
 desktop.ini
+
+# Instalador do Windows gerado por construir\construir.ps1
+saida/
+construir/versao.txt

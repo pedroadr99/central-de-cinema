@@ -10,8 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-CENTRAL = Path(__file__).resolve().parent
-DADOS = Path(os.environ.get("CENTRAL_DADOS") or CENTRAL / "dados")
+from caminhos import CENTRAL, DADOS, EXE_JANELA, INSTALADO  # noqa: E402
+
 ICONE = CENTRAL / "icone.ico"
 APP_ID = "CentralDeCinema.App"  # identidade na barra de tarefas: igual na janela e nos atalhos
 janela = None
@@ -92,9 +92,12 @@ def abrir_loja(funcao, *args):
 def identificar_janela():
     """Ao fixar na barra de tarefas, o Windows usa este nome, ícone e comando, e não os do Python."""
     exe = Path(sys.executable).with_name("pythonw.exe")
+    comando, icone = f'"{exe}" "{CENTRAL / "servidor.py"}"', ICONE
+    if INSTALADO:
+        comando, icone = f'"{EXE_JANELA}"', EXE_JANELA
     loja = abrir_loja(ctypes.windll.shell32.SHGetPropertyStoreForWindow, ctypes.c_void_p(hwnd))
-    gravar_propriedades(loja, [(2, f'"{exe}" "{CENTRAL / "servidor.py"}"'), (4, "Central de Cinema"),
-                               (3, f"{ICONE},0"), (5, APP_ID)])
+    gravar_propriedades(loja, [(2, comando), (4, "Central de Cinema"),
+                               (3, f"{icone},0"), (5, APP_ID)])
 
 
 def identificar_atalho(lnk):

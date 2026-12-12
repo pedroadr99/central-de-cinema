@@ -231,3 +231,11 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--lamp);flex:none}
 
 /* campo + botão na mesma linha */
 .lin>input[type=text],.lin>input[type=search],.lin>input[type=password]{width:auto;flex:1 1 200px}
+
+/* Configurações > modelo de transcrição (app instalado) */
+.modelo{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.modelo b{display:block;font-weight:600}
+.modelo small{display:block;margin-top:4px;color:var(--mute);font-size:13px;line-height:1.5}
+.modelo .btn2{flex:none}
+.modelo-barra{height:8px;margin-top:16px;border-radius:99px;background:var(--panel2);overflow:hidden}
+.modelo-barra i{display:block;height:100%;border-radius:99px;background:var(--lamp);transition:width .4s}

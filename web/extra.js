@@ -623,6 +623,7 @@ async function desenharConfig(){
       ${[['biblioteca', 'Biblioteca de filmes'], ['entrada', 'Entrada (onde a vigia junta os arquivos novos)'], ['vigiar', 'Pasta vigiada (Downloads)'], ['legendas', 'Legendas feitas pelo app (Whisper e traduções)']].map(([k, r]) =>
         `<div class="campo"><label>${r}</label><div class="lin"><input type="text" data-cfg="${k}" value="${esc(cfg[k])}"><button class="mini" data-pasta="${k}">Escolher…</button></div></div>`).join('')}
       <label class="liga" style="margin-top:6px"><input type="checkbox" id="cInicio" ${cfg.atalho_inicio ? 'checked' : ''}> Abrir em segundo plano quando o Windows ligar (para a vigia da Entrada funcionar sem você abrir o painel)</label></div>
+    <div class="bloco hide" data-bloco="cfg-modelo" id="cModelo"></div>
     <div class="bloco" data-bloco="cfg-idiomas"><h3>Idiomas de legenda aceitos</h3>
       <p style="color:var(--mute);font-size:13px;margin:0 0 6px">Um filme com legenda num destes idiomas não aparece como pendência. O primeiro é o idioma para onde as traduções vão. Filmes brasileiros nunca entram nas checagens.</p>
       <div class="idiomas" id="cAceitos">${aceitos.map((c, i) => `<span class="chip on" data-tira="${c}"><b>${i + 1}</b>${esc(cfg.nomes_idiomas[c] || c)}<i>×</i></span>`).join('')}</div>
@@ -665,10 +666,33 @@ async function desenharConfig(){
       </details>
       <div class="msg" id="cTeste2"></div></div>
     <div style="display:flex;gap:8px;align-items:center"><button class="btn2 forte" id="cSalvar">Salvar</button><span class="msg" id="cMsg"></span></div>`;
+  desenharModelo();
+}
+// App instalado: o modelo de transcrição é baixado na primeira vez que for usado, ou por aqui
+let modeloT = null;
+async function desenharModelo(){
+  clearTimeout(modeloT);
+  const c = $('#cModelo');
+  if (!c || CC.vista !== 'config') return;
+  let m; try{ m = await api('/api/complementos'); } catch(_){ return; }
+  if (!m || !m.instalado) return;
+  const gb = mb => (mb / 1000).toFixed(1).replace('.', ',') + ' GB', tf = m.tarefa;
+  c.classList.remove('hide');
+  c.innerHTML = `<h3>Modelo de transcrição</h3>` + (m.pronto
+    ? `<div class="modelo"><div><b>✓ Pronto para usar</b><small>Ocupa ${gb(m.ocupado_mb)} e funciona sem internet.</small></div></div>`
+    : tf ? `<div class="modelo"><div><b>${esc(tf.detalhe)}</b><small>Pode continuar usando o app. Se fechar no meio, ele continua de onde parou.</small></div>
+        <button class="btn2" data-modelo-cancelar="${esc(tf.id)}">Cancelar</button></div>
+        <div class="modelo-barra" role="progressbar" aria-valuenow="${Math.round(tf.pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${tf.pct.toFixed(1)}%"></i></div>`
+    : `<div class="modelo"><div><b>Ainda não baixado (${gb(m.falta_mb)})</b><small>Só é preciso para transcrever filmes. O app baixa sozinho na primeira transcrição, ou você já deixa pronto agora.${m.nvidia ? ' Inclui o acelerador da sua placa NVIDIA.' : ''}</small></div>
+        <button class="btn2 forte" data-modelo-baixar>Baixar agora</button></div>`);
+  if (tf) modeloT = setTimeout(desenharModelo, 1000);
 }
 el.addEventListener('click', async e => {
   if (CC.vista !== 'config') return;
   const t = e.target;
+  if (t.closest('[data-modelo-baixar]')){ await api('/api/complementos', {}); return desenharModelo(); }
+  const mc = t.closest('[data-modelo-cancelar]');
+  if (mc){ await api('/api/cancelar', {id: mc.dataset.modeloCancelar}); modeloT = setTimeout(desenharModelo, 800); return; }
   const tira = t.closest('[data-tira]');
   if (tira){ if (cfg.idiomas_aceitos.length <= 1) return; await api('/api/config', {idiomas_aceitos: cfg.idiomas_aceitos.filter(c => c !== tira.dataset.tira)}); carregarBib(); return desenharConfig(); }
   const p = t.closest('[data-pasta]');

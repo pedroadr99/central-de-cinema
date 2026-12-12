@@ -22,12 +22,14 @@ from pathlib import Path
 from queue import Queue
 
 import biblioteca
+import complementos
 import organizador
+from caminhos import CENTRAL, DADOS, EXE_JANELA, EXE_MOTOR, INSTALADO, PROGRAMA, pasta_antiga, versao
 
 APP_ID = "central-cinema"
-CENTRAL = Path(__file__).resolve().parent
 CINEMA = CENTRAL.parent
-DADOS = Path(os.environ.get("CENTRAL_DADOS") or CENTRAL / "dados")  # outra pasta só para testes
+if INSTALADO:  # os atalhos de programas (Plex, qBittorrent...) continuam na pasta da versão antiga, se houver
+    CINEMA = pasta_antiga().parent if pasta_antiga() else PROGRAMA
 TMP = DADOS / "tmp"
 HIST = DADOS / "historico.json"
 LOG = DADOS / "servidor.log"
@@ -36,8 +38,8 @@ LOG = DADOS / "servidor.log"
 # Na instalação original do Pedro ficam na pasta de cima (Cinema\whisper310, Cinema\ffmpeg...).
 # No Mac (instalar.sh) os programas vêm do Homebrew e o Whisper é o mlx-whisper, feito para o Apple Silicon.
 MAC = sys.platform == "darwin"
-TOOLS = CENTRAL / "tools"
-_LEGADO = (CINEMA / "whisper310" / "Scripts" / "python.exe").exists() and not (TOOLS / "whisper-venv").exists()
+TOOLS = PROGRAMA / "tools"
+_LEGADO = not INSTALADO and (CINEMA / "whisper310" / "Scripts" / "python.exe").exists() and not (TOOLS / "whisper-venv").exists()
 BASE = CINEMA if _LEGADO else TOOLS
 VENV_BIN = "bin" if MAC else "Scripts"
 EXE = "" if MAC else ".exe"
@@ -69,7 +71,7 @@ def pasta_legendas() -> Path:
     except Exception:
         return LEGENDAS_PADRAO
 MODELO = "medium"
-FFSUBSYNC = TOOLS / "ffsubsync-venv" / VENV_BIN / f"ffsubsync{EXE}"
+FFSUBSYNC = EXE_MOTOR if INSTALADO else TOOLS / "ffsubsync-venv" / VENV_BIN / f"ffsubsync{EXE}"
 ALASS = TOOLS / "alass" / f"alass-cli{EXE}"
 if MAC and not ALASS.exists():
     ALASS = Path(shutil.which("alass-cli") or shutil.which("alass") or ALASS)
@@ -81,7 +83,20 @@ APPS = [
     ("qbittorrent", "qBittorrent", "Abrir qBittorrent.lnk"),
     ("subtitleedit", "Subtitle Edit", "Abrir Subtitle Edit.lnk"),
 ]
-APPS = [a for a in APPS if (CINEMA / a[2]).exists()]  # só os programas que existem neste PC
+PADRAO_APPS = {} if MAC else {  # onde cada um se instala, para quem não tem os atalhos na pasta
+    "plex": r"%ProgramFiles%\Plex\Plex Media Server\Plex Media Server.exe",
+    "qbittorrent": r"%ProgramFiles%\qBittorrent\qbittorrent.exe",
+    "subtitleedit": r"%ProgramFiles%\Subtitle Edit\SubtitleEdit.exe"}
+
+
+def caminho_app(aid, lnk):
+    if (CINEMA / lnk).exists():
+        return CINEMA / lnk
+    p = Path(os.path.expandvars(PADRAO_APPS.get(aid, "")))
+    return p if p.is_file() else None
+
+
+APPS = [a for a in APPS if caminho_app(a[0], a[2])]  # só os programas que existem neste PC
 
 NO_WINDOW = 0 if MAC else 0x08000000  # CREATE_NO_WINDOW (no Mac tem de ser 0)
 PORTAS = range(int(os.environ.get("CENTRAL_PORTA") or 8765), 8781)
@@ -270,6 +285,38 @@ def segundos(ts):
 
 
 # ------------------------------------------------------------- etapas
+def garantir_modelo(j, barra=False):
+    """App instalado: o modelo de transcrição vem da internet na primeira vez que é usado."""
+    ultimo = [0.0, 0, time.time(), 0]
+
+    def avisa(feito, total, texto):
+        agora = time.time()
+        if agora - ultimo[0] < 0.4 and feito < total:
+            return
+        if not ultimo[1]:
+            ultimo[1:] = [1, agora, feito]
+        ultimo[0] = agora
+        resta = ""
+        if total and feito - ultimo[3] > 20e6 and feito < total:
+            falta = (total - feito) * (agora - ultimo[2]) / (feito - ultimo[3])
+            resta = f" · falta menos de 1 min" if falta < 60 else f" · faltam ~{round(falta / 60)} min"
+        atualiza(j, detalhe=f"{texto}: {feito / 1e9:.2f} de {total / 1e9:.2f} GB{resta}".replace(".", ",") if total else texto,
+                 **({"pct": 100 * feito / total} if barra and total else {}))
+
+    if not complementos.faltando():
+        return
+    anota(j, "Primeira transcrição neste computador: baixando o modelo (só desta vez)")
+    try:
+        complementos.baixar(avisa, lambda: j["status"] == "cancelando")
+    except InterruptedError:
+        raise Cancelado()
+
+
+def programa_interno(nome, script, py):
+    """Comando para rodar um módulo do app num processo separado, instalado ou pelos arquivos .py."""
+    return [EXE_MOTOR, nome] if INSTALADO else [py, script]
+
+
 def etapa_whisper(j, video: Path, idioma: str, peso=(0, 100), destino: Path = None):
     total = duracao(video)
     base, faixa = peso
@@ -302,12 +349,18 @@ def etapa_whisper(j, video: Path, idioma: str, peso=(0, 100), destino: Path = No
         cmd = [PYTHON.parent / "mlx_whisper", video, "--task", "transcribe", "--model", f"mlx-community/whisper-{MODELO}-mlx",
                "--output-format", "srt", "--word-timestamps", "True", "--output-dir", pasta,
                "--output-name", video.stem, "--verbose", "True"]
+    elif INSTALADO:
+        gerado = pasta / (video.stem + ".srt")
+        cmd = [EXE_MOTOR, "--transcrever", video, "--modelo", complementos.MODELO, "--cuda", complementos.CUDA,
+               "--ffmpeg", FFMPEG, "--saida", gerado]
     else:
         cmd = [PYTHON, "-m", "whisper", video, "--task", "transcribe", "--model", MODELO,
                "--model_dir", MODEL_DIR, "--output_format", "srt", "--word_timestamps", "True",
                "--output_dir", pasta, "--verbose", "True"]
     if idioma:
-        cmd += ["--language", idioma]
+        cmd += ["--idioma" if INSTALADO else "--language", idioma]
+    if INSTALADO:
+        garantir_modelo(j)
     while not gpu_lock.acquire(timeout=2):
         if j["status"] == "cancelando":
             raise Cancelado()
@@ -374,7 +427,7 @@ def etapa_tradutor(j, srt: Path, origem: str, destino_lang: str, teste: bool, pe
 
     atualiza(j, detalhe=f"Enviando para {nome}", inicio_etapa=time.time())
     py = IA_PYTHON if IA_PYTHON.exists() else PYTHON
-    cmd = [py, TRADUTOR_PY, srt, destino_lang, saida, "--motor", motor]
+    cmd = [*programa_interno("--tradutor", TRADUTOR_PY, py), srt, destino_lang, saida, "--motor", motor]
     modelo = (biblioteca.config().get("modelos") or {}).get(motor)
     if modelo:
         cmd += ["--modelo", modelo]
@@ -482,6 +535,8 @@ FERRAMENTAS = [
     ("ffmpeg", "FFmpeg", "Áudio, vídeo e legendas (usado pelo Whisper e pelo yt-dlp)"),
     ("whisper", "Whisper", "Transcrição (só o pacote do Whisper, sem mexer na placa de vídeo)"),
 ]
+if INSTALADO:  # o motor de transcrição vem com o app e é atualizado junto com ele
+    FERRAMENTAS = [f for f in FERRAMENTAS if f[0] != "whisper"]
 cache_ultimas = {"t": 0, "v": {}}
 
 
@@ -506,7 +561,7 @@ def versao_instalada(fid):
     if fid == "ffmpeg":
         m = re.search(r"ffmpeg version (\S+)", saida_de([FFMPEG, "-version"]))
         return m.group(1) if m else ""
-    if fid == "whisper":
+    if fid == "whisper" and not INSTALADO:
         m = re.search(r"^Version: (\S+)", saida_de([PYTHON, "-m", "pip", "show", WHISPER_PKG], 60), re.M)
         return m.group(1) if m else ""
     return ""
@@ -530,6 +585,8 @@ def versoes_mais_novas(forcar=False):
         "whisper": lambda: json.loads(ler_url(f"https://pypi.org/pypi/{WHISPER_PKG}/json"))["info"]["version"],
     }
     for fid, f in fontes.items():
+        if fid not in {x[0] for x in FERRAMENTAS}:
+            continue
         try:
             v[fid] = f()
         except Exception:
@@ -587,6 +644,9 @@ def ocupado_fora(j):
 def executar_atualizacao(j):
     import zipfile
     fid = j["params"]["ferramenta"]
+    if fid == "modelo":
+        garantir_modelo(j, barra=True)
+        return atualiza(j, resumo="Modelo de transcrição pronto. Já funciona sem internet.")
     antes = versao_instalada(fid)
     anota(j, f"Versão instalada: {antes or 'nenhuma'}")
     if MAC and fid in ("yt-dlp", "deno", "ffmpeg"):
@@ -792,7 +852,7 @@ def rodar_metodo(j, res, ferramenta, ref: Path, sub: Path, saida_tmp: Path):
     if ferramenta == "ffsubsync":
         if not FFSUBSYNC.exists():
             raise RuntimeError("O ffsubsync não está instalado (tools\\ffsubsync-venv).")
-        cmd = [FFSUBSYNC, ref, "-i", sub, "-o", saida_tmp, "--ffmpeg-path", FFMPEG_BIN]
+        cmd = [FFSUBSYNC, *(["--ffsubsync"] if INSTALADO else []), ref, "-i", sub, "-o", saida_tmp, "--ffmpeg-path", FFMPEG_BIN]
         env = {"COLUMNS": "250"}  # o ffsubsync quebra linhas longas do registro
     else:
         if not ALASS.exists():
@@ -996,7 +1056,7 @@ def estado_programas():
         claude = codex = None
     mac = sys.platform == "darwin"
     return [
-        {"id": "whisper", "nome": "Whisper (transcrição)", "ok": PYTHON.exists(), "via": "instalador"},
+        {"id": "whisper", "nome": "Whisper (transcrição)", "ok": INSTALADO or PYTHON.exists(), "via": "instalador"},
         {"id": "ffmpeg", "nome": "FFmpeg", "ok": FFPROBE.exists(), "via": "instalador"},
         {"id": "ytdlp", "nome": "yt-dlp (baixar vídeos)", "ok": YTDLP.exists(), "via": "instalador"},
         {"id": "sync", "nome": "ffsubsync e alass (sincronia)", "ok": FFSUBSYNC.exists() and ALASS.exists(), "via": "instalador"},
@@ -1156,7 +1216,7 @@ def testar_motor(motor):
                    "2\n00:00:04,000 --> 00:00:06,000\n<i>I don't know, kid.</i>\n\n", encoding="utf-8")
     sai.unlink(missing_ok=True)
     py = IA_PYTHON if IA_PYTHON.exists() else PYTHON
-    cmd = [str(py), str(TRADUTOR_PY), str(ent), "PT-BR", str(sai), "--motor", motor, "--source", "EN"]
+    cmd = [*map(str, programa_interno("--tradutor", TRADUTOR_PY, py)), str(ent), "PT-BR", str(sai), "--motor", motor, "--source", "EN"]
     modelo = (biblioteca.config().get("modelos") or {}).get(motor)
     if modelo:
         cmd += ["--modelo", modelo]
@@ -1292,7 +1352,14 @@ class Handler(BaseHTTPRequestHandler):
         if rota == "/icone.ico" and (CENTRAL / "icone.ico").exists():
             return self.enviar((CENTRAL / "icone.ico").read_bytes(), tipo="image/x-icon")
         if rota == "/api/ping":
-            return self.enviar({"app": APP_ID})
+            return self.enviar({"app": APP_ID, "versao": versao(), "instalado": INSTALADO})
+        if rota == "/api/complementos":  # modelo de transcrição: só existe no app instalado
+            with lock:
+                j = next((x for x in jobs.values() if x["tipo"] == "atualizar" and x["params"].get("ferramenta") == "modelo"
+                          and x["status"] in ("fila", "rodando", "cancelando")), None)
+                tarefa = {"id": j["id"], "pct": j["pct"], "detalhe": j["detalhe"]} if j else None
+            return self.enviar({"instalado": INSTALADO, "versao": versao(), "tarefa": tarefa,
+                                **(complementos.estado() if INSTALADO else {})})
         if rota == "/api/estado":
             aberto = None
             if "log=" in self.path:
@@ -1377,6 +1444,13 @@ class Handler(BaseHTTPRequestHandler):
                 ids = [novo_job("atualizar", f"Atualizar {nomes[a]}", ["Atualizar"], {"ferramenta": a},
                                 "ferramentas")["id"] for a in alvos if a not in pendentes]
                 return self.enviar({"ids": ids})
+            if rota == "/api/complementos" and INSTALADO:
+                with lock:
+                    ja = any(x["tipo"] == "atualizar" and x["params"].get("ferramenta") == "modelo"
+                             and x["status"] in ("fila", "rodando") for x in jobs.values())
+                if not ja and complementos.faltando():
+                    novo_job("atualizar", "Baixar o modelo de transcrição", ["Baixar"], {"ferramenta": "modelo"}, "ferramentas")
+                return self.enviar({"ok": True})
             if rota == "/api/config":
                 return self.enviar(biblioteca.atualizar_config(d))
             if rota == "/api/layout":
@@ -1473,9 +1547,10 @@ class Handler(BaseHTTPRequestHandler):
                 alvo = d.get("caminho") or ""
                 if d.get("app"):
                     lnk = {a: l for a, _, l in APPS}.get(d["app"])
-                    if not lnk or not (CINEMA / lnk).exists():
+                    alvo_app = caminho_app(d["app"], lnk) if lnk else None
+                    if not alvo_app:
                         return self.enviar({"ok": False, "erro": "Atalho do aplicativo não encontrado."})
-                    (subprocess.Popen(["open", str(CINEMA / lnk)]) if MAC else os.startfile(str(CINEMA / lnk)))
+                    (subprocess.Popen(["open", str(alvo_app)]) if MAC else os.startfile(str(alvo_app)))
                     return self.enviar({"ok": True})
                 if d.get("editor"):
                     return self.enviar({"ok": abrir_subtitle_edit(alvo)})
@@ -1590,6 +1665,9 @@ def edge():
 
 def abrir_janela(url):
     # Windows: janela própria com a barra na cor do tema (janela.py, precisa do pywebview); senão, Edge em modo app
+    if INSTALADO:
+        subprocess.Popen([str(EXE_JANELA), "--janela", url], cwd=str(PROGRAMA))
+        return
     if not MAC:
         import importlib.util
         if importlib.util.find_spec("webview") and (CENTRAL / "janela.py").exists():
@@ -1648,6 +1726,11 @@ def main():
         log("nenhuma porta livre entre 8765 e 8780")
         return
     biblioteca.init(sys.modules[__name__])
+    if INSTALADO and biblioteca.config().get("iniciar_com_windows"):
+        try:  # quem veio da versão em pasta tem o início automático apontando para ela
+            biblioteca.definir_inicio(True)
+        except Exception:
+            log("início com o Windows: " + traceback.format_exc())
     retomar_fila()
     for nome in filas:
         threading.Thread(target=trabalhador, args=(nome,), daemon=True).start()

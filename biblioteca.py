@@ -22,8 +22,8 @@ from pathlib import Path
 
 srv = None  # módulo do servidor, preenchido por init()
 
-CENTRAL = Path(__file__).resolve().parent
-DADOS = Path(os.environ.get("CENTRAL_DADOS") or CENTRAL / "dados")
+from caminhos import CENTRAL, DADOS, EXE_JANELA, INSTALADO  # noqa: E402
+
 CONFIG = DADOS / "config.json"
 CACHE_BIB = DADOS / "biblioteca.json"
 CACHE_SONDA = DADOS / "sondagem.json"
@@ -406,12 +406,13 @@ def definir_inicio(ligar):
             plistlib.dump({"Label": "com.centraldecinema", "ProgramArguments": [sys.executable, str(CENTRAL / "servidor.py"), "--sem-janela"],
                            "WorkingDirectory": str(CENTRAL), "RunAtLoad": True}, f)
         return
-    pyw = Path(sys.executable).with_name("pythonw.exe")
-    script = CENTRAL / "servidor.py"
+    pyw, args = Path(sys.executable).with_name("pythonw.exe"), f'"{CENTRAL / "servidor.py"}" --sem-janela'
+    icone, pasta = str(CENTRAL / "icone.ico") + ",0", CENTRAL
+    if INSTALADO:
+        pyw, args, icone, pasta = EXE_JANELA, "--sem-janela", f"{EXE_JANELA},0", EXE_JANELA.parent
     ps = ("$s=New-Object -ComObject WScript.Shell;$l=$s.CreateShortcut($env:LNK);$l.TargetPath=$env:TGT;"
           "$l.Arguments=$env:ARGS;$l.WorkingDirectory=$env:WD;$l.IconLocation=$env:ICO;$l.Save()")
-    env = dict(os.environ, LNK=str(lnk), TGT=str(pyw), ARGS=f'"{script}" --sem-janela', WD=str(CENTRAL),
-               ICO=str(CENTRAL / "icone.ico") + ",0")
+    env = dict(os.environ, LNK=str(lnk), TGT=str(pyw), ARGS=args, WD=str(pasta), ICO=icone)
     subprocess.run(["powershell", "-NoProfile", "-Command", ps], env=env, capture_output=True,
                    creationflags=NO_WINDOW, timeout=30)
 

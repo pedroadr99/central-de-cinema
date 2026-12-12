@@ -13,25 +13,28 @@ Painel local para cuidar de uma biblioteca de filmes no Windows: organiza os fil
 
 ## Instalar (Windows 10 ou 11)
 
-1. Baixe este repositório (no GitHub Desktop: *Clone repository*) numa pasta sua, por exemplo `C:\CentralCinema`.
-2. Na pasta, clique com o botão direito em `instalar.ps1` > **Executar com o PowerShell**.
-   Se o Windows bloquear, abra o PowerShell na pasta e rode:
-   `powershell -ExecutionPolicy Bypass -File .\instalar.ps1`
-3. O instalador baixa para dentro de `tools\` o Whisper (com a placa NVIDIA, se houver), FFmpeg, yt-dlp, Deno, alass e ffsubsync, e cria o atalho **Central de Cinema** na área de trabalho. Leva alguns minutos; com placa NVIDIA o download é maior.
-4. Abra pelo atalho e vá em **Configurações**:
-   - escolha as pastas (biblioteca de filmes, Entrada, Downloads);
-   - cole a chave do **TMDB** (grátis em themoviedb.org > Configurações > API) e do **OpenSubtitles** (grátis em opensubtitles.com > API consumers);
-   - escolha o tradutor. Claude e ChatGPT usam a sua assinatura pelos apps oficiais (Claude Code e Codex); o Azure Translator tem um plano grátis.
+1. Baixe o `Instalar-Central-de-Cinema` mais novo na página **Releases** deste repositório e abra.
+   Como o instalador não tem assinatura digital, o Windows pode avisar "O Windows protegeu o computador": clique em **Mais informações** > **Executar assim mesmo**.
+2. Siga o instalador. Ele não pede senha de administrador e já traz tudo: FFmpeg, yt-dlp, Deno, alass e ffsubsync.
+3. Na primeira vez, o assistente de configuração pergunta as pastas e ensina a criar as chaves grátis do **TMDB** e do **OpenSubtitles**. Claude e ChatGPT traduzem pela sua assinatura, usando os apps oficiais; o Azure Translator tem um plano grátis.
 
-O modelo do Whisper (cerca de 1,5 GB) é baixado sozinho na primeira transcrição.
+O modelo de transcrição é baixado sozinho na primeira vez que você transcrever um filme, ou antes disso em **Configurações > Modelo de transcrição > Baixar agora**. São cerca de 1,5 GB, ou 2,7 GB com o acelerador de quem tem placa NVIDIA.
+
+Quem já usava a versão em pasta não perde nada: o instalador encontra a instalação antiga e o app copia as configurações, chaves e pôsteres na primeira abertura. A pasta antiga fica como estava.
+
+### Pelos arquivos do repositório
+
+Para mexer no código: clone o repositório, clique com o botão direito em `instalar.ps1` > **Executar com o PowerShell** (ou `powershell -ExecutionPolicy Bypass -File .\instalar.ps1`). Ele baixa tudo para `tools\` e usa o Whisper original. O `construir\construir.ps1` gera o instalador.
 
 ## Onde ficam seus dados
 
-Tudo o que é seu fica em `dados\`, que **nunca vai para o GitHub**: chaves (criptografadas pelo Windows, só valem no seu usuário), configurações, caches, pôsteres e histórico. Os programas baixados ficam em `tools\`, também fora do GitHub.
+No app instalado, tudo o que é seu fica em `%LOCALAPPDATA%\Central de Cinema`, separado do programa. Na versão em pasta, fica em `dados\`, que **nunca vai para o GitHub**: chaves (criptografadas pelo Windows, só valem no seu usuário), configurações, caches, pôsteres e histórico. Os programas baixados ficam em `tools\`, também fora do GitHub.
 
 ## Atualizar
 
-No GitHub Desktop, *Fetch origin* e *Pull*. Depois, se o painel estiver aberto, feche a janela e abra de novo. Para atualizar os programas (yt-dlp, FFmpeg, Whisper), use a aba **Ferramentas**.
+Baixe o instalador novo na página **Releases** e abra por cima do antigo: as configurações e o modelo de transcrição continuam lá. O yt-dlp, o FFmpeg e o Deno se atualizam pela aba **Ferramentas**, sem precisar de um instalador novo.
+
+Na versão em pasta: no GitHub Desktop, *Fetch origin* e *Pull*, depois feche a janela e abra de novo.
 
 ## Instalar no Mac (Apple Silicon: M1 ou mais novo)
 

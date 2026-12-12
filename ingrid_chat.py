@@ -1,9 +1,8 @@
 """Conversa com a Ingrid: usa o ChatGPT (Codex) ou o Claude (Claude Code) da assinatura da pessoa."""
-from pathlib import Path
 
 import biblioteca
 
-AQUI = Path(__file__).resolve().parent
+AQUI = biblioteca.CENTRAL
 
 SITUACAO = {"ok": "legenda ok", "verificar": "legenda a verificar", "traduzir": "precisa traduzir",
             "sem_legenda": "só o filme, sem legenda", "brasileiro": "filme brasileiro"}
