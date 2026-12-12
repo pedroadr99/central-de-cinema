@@ -6,10 +6,10 @@ const $ = s => document.querySelector(s);
 const el = $('#largo');
 
 const ROTULO = {ok: 'Legendados', verificar: 'Conferir sincronia', traduzir: 'Traduzir',
-  sem_legenda: 'Sem legenda', brasileiro: 'Nacionais'};
-const SELO = {ok: 'legendado', verificar: 'conferir sincronia', traduzir: 'traduzir', sem_legenda: 'sem legenda', brasileiro: 'nacional'};
+  sem_legenda: 'Sem legenda', brasileiro: 'Nacionais', ignorado: 'Ignorados'};
+const SELO = {ok: 'legendado', verificar: 'conferir sincronia', traduzir: 'traduzir', sem_legenda: 'sem legenda', brasileiro: 'nacional', ignorado: 'pendência ignorada'};
 const PENDENTE = {verificar: 'Conferir sincronia', traduzir: 'Traduzir', sem_legenda: 'Sem legenda'};  // o que o pôster avisa
-const ORDEM_STATUS = ['sem_legenda', 'traduzir', 'verificar', 'ok', 'brasileiro'];
+const ORDEM_STATUS = ['sem_legenda', 'traduzir', 'verificar', 'ok', 'brasileiro', 'ignorado'];
 const TIPOS_BIB = ['ler_biblioteca', 'verificar', 'traduzir_filme', 'transcrever_filme', 'buscar_auto', 'identificar', 'organizar', 'desfazer_organizar'];
 
 let bib = null, cfg = null, filtro = {status: '', diretor: '', pais: '', decada: '', genero: '', idioma: '', qualidade: '', imagem: ''},
@@ -72,9 +72,9 @@ function filtrados(ignorar){
   return ignorar ? fs : fs.sort(cmp);
 }
 
-function sel(id, rotulo, valores, atual, nome = v => v){
-  return `<select data-f="${id}"><option value="">${esc(rotulo)}</option>${valores.map(v =>
-    `<option value="${esc(v)}" ${v === atual ? 'selected' : ''}>${esc(nome(v))}</option>`).join('')}</select>`;
+function sel(id, rotulo, todos, valores, atual, nome = v => v){
+  return `<label class="campo-f"><span>${esc(rotulo)}</span><select data-f="${id}" class="${atual ? 'em-uso' : ''}"><option value="">${todos}</option>${valores.map(v =>
+    `<option value="${esc(v)}" ${v === atual ? 'selected' : ''}>${esc(nome(v))}</option>`).join('')}</select></label>`;
 }
 
 function blocoPend(){
@@ -96,30 +96,28 @@ function blocoFiltros(){
   // cada lista só mostra o que existe nos filmes que passam pelos outros filtros (País = Alemanha → diretores com filme alemão)
   const de = (k, pega) => { const v = opcoes(filtrados(k).flatMap(f => [].concat(pega(f) || []))); if (filtro[k] && !v.includes(filtro[k])) v.unshift(filtro[k]); return v; };
   const extras = ['diretor', 'pais', 'decada', 'genero', 'idioma', 'qualidade', 'imagem'].filter(k => filtro[k]).length;
-  const abertos = filtrosMais || extras > 0;
-  return `<div class="bloco ${abertos ? 'aberto' : ''}" data-bloco="filtros"><div class="filtros">
+  const algum = extras || busca || filtro.status;
+  return `<div class="bloco" data-bloco="filtros"><div class="filtros">
     <input type="search" id="bBusca" aria-label="Buscar título ou diretor" placeholder="Título ou diretor" value="${esc(busca)}">
     <select id="bOrdem" aria-label="Ordem dos filmes">${[['titulo', 'Por título'], ['ano', 'Por ano'], ['recentes', 'Mais recentes'], ['pais', 'Por país'], ['status', 'Pendências primeiro']].map(([v, t]) =>
       `<option value="${v}" ${v === ordem ? 'selected' : ''}>${t}</option>`).join('')}</select>
-    <button class="mini" id="bMais" aria-expanded="${abertos}">Filtros${extras ? ` (${extras})` : ''}</button>
-    ${extras || busca || filtro.status ? '<button class="mini" id="bLimpar">Limpar</button>' : ''}
-    ${abertos ? `<div class="mais-filtros">
-    ${sel('diretor', 'Diretor', de('diretor', f => f.diretores), filtro.diretor)}
-    ${sel('pais', 'País', de('pais', f => f.pais_nome), filtro.pais)}
-    ${sel('decada', 'Década', de('decada', f => decada(f.ano)), filtro.decada)}
-    ${sel('genero', 'Gênero', de('genero', f => f.generos), filtro.genero)}
-    ${sel('idioma', 'Idioma original', de('idioma', f => f.idioma_original), filtro.idioma, nomeIdioma)}
-    ${sel('qualidade', 'Qualidade', de('qualidade', f => f.qualidade), filtro.qualidade)}
-    ${sel('imagem', 'Legenda na imagem', ['sim', 'nao'], filtro.imagem, v => v === 'sim' ? 'Com legenda na imagem' : 'Sem legenda na imagem')}</div>` : ''}</div></div>`;
+    <button class="mini ${filtrosMais ? 'on' : ''}" id="bMais" aria-expanded="${filtrosMais}">Filtros${extras ? ` (${extras})` : ''}</button></div>
+    ${filtrosMais ? `<div class="mais-filtros">
+    ${sel('diretor', 'Diretor', 'Todos', de('diretor', f => f.diretores), filtro.diretor)}
+    ${sel('pais', 'País', 'Todos', de('pais', f => f.pais_nome), filtro.pais)}
+    ${sel('decada', 'Década', 'Todas', de('decada', f => decada(f.ano)), filtro.decada)}
+    ${sel('genero', 'Gênero', 'Todos', de('genero', f => f.generos), filtro.genero)}
+    ${sel('idioma', 'Idioma original', 'Todos', de('idioma', f => f.idioma_original), filtro.idioma, nomeIdioma)}
+    ${sel('qualidade', 'Qualidade', 'Todas', de('qualidade', f => f.qualidade), filtro.qualidade)}
+    ${sel('imagem', 'Legenda na imagem', 'Tanto faz', ['sim', 'nao'], filtro.imagem, v => v === 'sim' ? 'Com' : 'Sem')}
+    <div class="acoes-f"><button class="mini" id="bLimpar" ${algum ? '' : 'disabled'}>Limpar</button><button class="mini" id="bSalvarVisao" title="Guarda estes filtros com um nome, para voltar a eles com um clique" ${algum ? '' : 'disabled'}>Salvar visão</button></div></div>` : ''}</div>`;
 }
 
 function blocoVisoes(){
   const vs = (cfg && cfg.visoes) || [];
-  const filtrando = busca || Object.values(filtro).some(Boolean);
-  if (!vs.length && !filtrando && !editando()) return '';
+  if (!vs.length && !editando()) return '';
   return `<div class="bloco" data-bloco="visoes"><div class="chips">
-    ${vs.map((v, i) => `<span class="chip ${visaoAtiva === v.nome ? 'on' : ''}" data-vi="${i}">${esc(v.nome)}<i data-del="${i}" title="Apagar">×</i></span>`).join('')}
-    ${filtrando || !vs.length ? '<span class="chip" id="bSalvarVisao">+ Salvar filtros atuais como visão</span>' : ''}</div></div>`;
+    ${vs.map((v, i) => `<span class="chip ${visaoAtiva === v.nome ? 'on' : ''}" data-vi="${i}">${esc(v.nome)}<i data-del="${i}" title="Apagar">×</i></span>`).join('') || '<span class="sub">As visões salvas aparecem aqui.</span>'}</div></div>`;
 }
 
 function cartao(f){
@@ -131,7 +129,7 @@ function cartao(f){
     <div class="nm">${esc(f.titulo_exibir)}</div>
     ${orig ? `<div class="or" dir="auto">${esc(orig)}</div>` : ''}
     <div class="mt">${esc(anoPais(f))}</div>
-    ${PENDENTE[f.status] ? `<div class="av">${PENDENTE[f.status]}</div>` : ''}</div>`;
+    ${PENDENTE[f.status] ? `<div class="av">${PENDENTE[f.status]}</div>` : f.status === 'ignorado' ? '<div class="av ig">Pendência ignorada</div>' : ''}</div>`;
 }
 const original = f => f.titulo_original && f.titulo_original !== f.titulo_exibir ? f.titulo_original : '';
 const anoPais = f => [f.ano, f.pais_nome].filter(Boolean).join(', ');
@@ -153,8 +151,8 @@ function filmeDaCena(){
 function proximaCena(){ const ps = pendentes(), i = ps.findIndex(x => x.id === cenaId); cenaId = ps.length ? ps[(i + 1) % ps.length].id : null; }
 function cenaHtml(){
   if (!bib.filmes.length) return '';
-  const {f, ps} = filmeDaCena(), grande = f.titulo_original || f.titulo_exibir;
-  const sub = [grande !== f.titulo_exibir ? f.titulo_exibir : '', anoPais(f)].filter(Boolean).join('. ');
+  const {f, ps} = filmeDaCena(), grande = f.titulo_exibir;
+  const sub = [original(f) ? `<bdi>${esc(original(f))}</bdi>` : '', esc(anoPais(f))].filter(Boolean).join(' · ');
   const b = (a, t, forte, dica) => `<button class="btn2 ${forte ? 'forte' : ''}" data-cena="${a}" ${dica ? `disabled title="${dica}"` : ''}>${t}</button>`;
   const semOs = bib.tem_os ? '' : 'Coloque a chave do OpenSubtitles em Configurações';
   let fala, bts = [];
@@ -169,11 +167,12 @@ function cenaHtml(){
     fala = 'A legenda deste filme não foi conferida.<br>Vejo se está no tempo certo?';
     bts = [b('verificar', 'Conferir sincronia', true)];
   }
+  if (ps.length) bts.push(b('ignorar', 'Ignorar pendência'));
   bts.push(b('ficha', 'Abrir ficha'));
   if (ps.length > 1) bts.push(b('proximo', 'Próximo filme'));
   return `<section class="cena" aria-label="Próximo filme a resolver"><div class="quadro" ${f.poster_url ? `style="--pst:url('${esc(f.poster_url)}')"` : ''}>
       <img class="foto" data-src="${esc(urlCena(f))}" alt="" data-f-cena="${esc(f.id)}">
-      <div class="tit-cena ${grande.length > 34 ? 'longo' : ''}"><h2 dir="auto">${esc(grande)}</h2><p>${esc(sub)}</p></div>
+      <div class="tit-cena ${grande.length > 34 ? 'longo' : ''}"><h2 dir="auto">${esc(grande)}</h2><p>${sub}</p></div>
       <p class="fala">${fala}</p><button class="outra" data-cena="outra" title="Mostrar outra cena deste filme">Outra cena</button></div>
     <div class="cena-bts">${bts.join('')}</div>
     ${cenaAviso ? `<div class="cena-aviso" role="status"><span>${esc(cenaAviso.texto)}</span>${cenaAviso.desfazer ? '<button class="mini" data-cena="desfazer">Desfazer</button>' : ''}</div>` : ''}</section>`;
@@ -184,13 +183,15 @@ function redesenharCena(){ const c = el.querySelector('.cena'); if (c && CC.vist
 // espera um instante antes de pedir: pulando filmes depressa, só o último é pedido
 let cenaHora = 0, cenaPronta = null;
 function ligarCena(){
-  clearTimeout(cenaHora); if (cenaPronta) cenaPronta.src = '';
+  clearTimeout(cenaHora); if (cenaPronta){ cenaPronta.onload = cenaPronta.onerror = null; cenaPronta.src = ''; }
   const i = el.querySelector('.cena .foto'); if (!i) return;
   i.onerror = () => i.remove();
   i.onload = () => {
     i.classList.add('ok');
     const ps = pendentes(), k = ps.findIndex(x => x.id === cenaId);
-    if (ps.length > 1){ cenaPronta = new Image(); cenaPronta.src = urlCena(ps[(k + 1) % ps.length]); }  // adianta a do próximo
+    const adianta = n => { if (n > 3 || n >= ps.length) return; cenaPronta = new Image(); cenaPronta.onload = cenaPronta.onerror = () => adianta(n + 1);
+      cenaPronta.src = urlCena(ps[(k + n) % ps.length]); };
+    adianta(1);  // deixa prontas as três seguintes
   };
   cenaHora = setTimeout(() => { i.src = i.dataset.src; }, 180);
 }
@@ -199,7 +200,13 @@ async function acaoCena(a){
   if (a === 'ficha') return abrirFicha(f.id);
   if (a === 'proximo'){ cenaAviso = null; proximaCena(); return redesenharCena(); }
   if (a === 'outra'){ cenaQuadro[f.id] = ((cenaQuadro[f.id] || 0) + 1) % 10; try{ localStorage.setItem('cena-quadro', JSON.stringify(cenaQuadro)); }catch(_){} return redesenharCena(); }
-  if (a === 'desfazer'){ const id = cenaAviso.desfazer; cenaAviso = null; await api('/api/filme/queimada', {id, idioma: ''}); await carregarBib(); cenaId = id; return desenharBib(); }
+  if (a === 'ignorar'){
+    const r = await api('/api/filme/ignorar', {id: f.id, ignorar: true});
+    if (r.ok === false) return alert(r.erro || 'Não deu certo.');
+    cenaAviso = {texto: `“${f.titulo_exibir}” saiu das pendências. Ele fica em Ignorados.`, desfazer: f.id, rota: 'ignorar'};
+    proximaCena(); await carregarBib(); return desenharBib();
+  }
+  if (a === 'desfazer'){ const id = cenaAviso.desfazer; const rota = cenaAviso.rota; cenaAviso = null; await (rota === 'ignorar' ? api('/api/filme/ignorar', {id, ignorar: false}) : api('/api/filme/queimada', {id, idioma: ''})); await carregarBib(); cenaId = id; return desenharBib(); }
   if (a === 'queimada'){
     const r = await api('/api/filme/queimada', {id: f.id, idioma: bib.aceitos[0]});
     if (r.ok === false) return alert(r.erro || 'Não deu certo.');
@@ -365,10 +372,12 @@ function abrirFicha(id, manter){
       <h3 style="font-size:14px;margin:0">Legendas <span class="selo ${f.status}" style="position:static;margin-left:6px">${esc(SELO[f.status])}</span></h3>
       ${rod ? `<div class="msg ok">Tarefa em andamento: ${esc(rod.titulo)} (${esc(rod.status === 'fila' ? 'na fila' : rod.detalhe)})</div>` : ''}
       <div class="legs">${legs}</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <div class="leg-acoes">
         <button class="btn2 forte" data-fa="buscar" ${bib.tem_os ? '' : 'disabled title="Coloque a chave do OpenSubtitles em Configurações"'}>Buscar no OpenSubtitles</button>
-        <button class="btn2" data-fa="transcrever">Transcrever com o Whisper</button>
-        ${f.queimada ? '' : `<span class="queima"><select id="fQIdioma">${[...new Set([...aceitos, f.idioma_original].filter(Boolean))].map(c => `<option value="${esc(c)}">${esc(nomeIdioma(c))}</option>`).join('')}</select><button class="btn2" data-fa="queimada" title="Para filmes com a legenda desenhada na imagem: o filme passa a contar como legendado nesse idioma">Tem legenda na imagem</button></span>`}</div>
+        <button class="btn2" data-fa="transcrever">Transcrever com o Whisper</button></div>
+      ${f.queimada ? '' : `<div class="leg-op"><span>A legenda já vem na imagem do filme?</span><div><select id="fQIdioma" aria-label="Idioma da legenda na imagem">${[...new Set([...aceitos, f.idioma_original].filter(Boolean))].map(c => `<option value="${esc(c)}">${esc(nomeIdioma(c))}</option>`).join('')}</select><button class="btn2" data-fa="queimada" title="O filme passa a contar como legendado nesse idioma">Marcar</button></div></div>`}
+      ${PENDENTE[f.status] ? '<div class="leg-op"><span>Este filme não precisa de legenda?</span><div><button class="btn2" data-fa="ignorar" title="Sai das pendências e fica em Ignorados. Dá para desfazer.">Ignorar pendência</button></div></div>' : ''}
+      ${f.status === 'ignorado' ? `<div class="leg-op"><span>Pendência ignorada por você (${esc(SELO[f.pendencia])}).</span><div><button class="btn2" data-fa="voltar">Voltar às pendências</button></div></div>` : ''}
       <div class="msg" id="fMsg"></div>
       <div class="os" id="fOs">${osHtml(f)}</div></div></div>`;
 }
@@ -425,6 +434,7 @@ async function acaoFicha(e){
   const a = b.dataset.fa, msg = t => { const m = $('#fMsg'); if (m){ m.textContent = t; m.className = 'msg ok'; } };
   if (a === 'fechar') return fecharFicha();
   if (a === 'queimada' || a === 'qtirar'){ await api('/api/filme/queimada', {id: f.id, idioma: a === 'queimada' ? $('#fQIdioma').value : ''}); return recarregarFicha(f.id); }
+  if (a === 'ignorar' || a === 'voltar'){ cenaAviso = null; await api('/api/filme/ignorar', {id: f.id, ignorar: a === 'ignorar'}); return recarregarFicha(f.id); }
   if (a === 'pfechar'){ painel = null; return redesenharPainel(f); }
   if (a === 'corrigir' || a === 'cbuscar'){
     const texto = a === 'cbuscar' ? $('#cBusca').value : f.titulo;

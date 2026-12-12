@@ -28,7 +28,7 @@ const TRADUTORES = dica('Qual tradutor usar', `As opções <b>pela sua assinatur
 const PASSOS = {
   biblioteca: [
     {titulo: 'Biblioteca', texto: 'Todos os filmes de D:\\FILMES, com pôster, diretor e país vindos do TMDB, e a situação das legendas de cada um. Clique num pôster para abrir a ficha do filme.'},
-    {sel: '.cena', titulo: 'O próximo filme', texto: 'Uma cena do próximo filme que precisa de você. A legenda amarela diz o que falta, e os botões logo abaixo resolvem. “Próximo filme” pula para o seguinte.'},
+    {sel: '.cena', titulo: 'O próximo filme', texto: 'Uma cena do próximo filme que precisa de você. A legenda amarela diz o que falta, e os botões logo abaixo resolvem. “Ignorar pendência” é para o que não precisa de legenda: o filme sai da lista e fica em Ignorados. “Próximo filme” pula para o seguinte.'},
     {sel: '#bLer', titulo: 'Ler biblioteca', texto: 'Relê as pastas. Faça depois de mexer em arquivos fora do app. A primeira leitura demora alguns minutos; as próximas são rápidas.'},
     {sel: '[data-bloco="pendencias"]', titulo: 'Pendências', texto: 'Quantos filmes estão em cada situação. Clique numa delas para filtrar: aparecem botões para resolver todos de uma vez (verificar, buscar legendas, traduzir, transcrever). Filmes brasileiros ficam fora das checagens.'},
     {sel: '[data-bloco="visoes"]', titulo: 'Visões salvas', texto: 'Guarde uma combinação de filtros com um nome (por exemplo “Soviéticos sem legenda”) para voltar a ela com um clique.'},

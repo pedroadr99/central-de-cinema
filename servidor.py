@@ -535,7 +535,9 @@ def executar_download(j):
 
 # ------------------------------------------------------------- ferramentas
 FFMPEG_ZIP = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
-DENO_ZIP = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip"
+DENO_ZIP = ("https://github.com/denoland/deno/releases/latest/download/deno-"
+            + ("aarch64-apple-darwin" if MAC else "x86_64-pc-windows-msvc") + ".zip")
+YTDLP_SITE = "https://github.com/yt-dlp/yt-dlp/releases/latest/download"
 FERRAMENTAS = [
     ("yt-dlp", "yt-dlp", "Baixa vídeos do YouTube e de outros sites"),
     ("deno", "Deno", "Resolve os desafios do YouTube para o yt-dlp"),
@@ -566,7 +568,8 @@ def versao_instalada(fid):
         m = re.search(r"deno (\S+)", saida_de([DENO, "--version"])) if DENO.exists() else None
         return m.group(1) if m else ""
     if fid == "ffmpeg":
-        m = re.search(r"ffmpeg version (\S+)", saida_de([FFMPEG, "-version"]))
+        # sem o ffprobe, nada que lê vídeo funciona: conta como não instalado
+        m = re.search(r"ffmpeg version (\S+)", saida_de([FFMPEG, "-version"])) if FFMPEG.exists() and FFPROBE.exists() else None
         return m.group(1) if m else ""
     if fid == "whisper" and not INSTALADO:
         m = re.search(r"^Version: (\S+)", saida_de([PYTHON, "-m", "pip", "show", WHISPER_PKG], 60), re.M)
@@ -675,6 +678,33 @@ def ocupado_fora(j):
                    for x in jobs.values())
 
 
+def instalar_ytdlp(j):
+    """Baixa o executável oficial, que não depende de nada instalado, e confere com a soma publicada."""
+    import hashlib
+    nome = "yt-dlp_macos" if MAC else "yt-dlp.exe"
+    tmp = TMP / f"novo-{nome}"
+    baixar_arquivo(j, f"{YTDLP_SITE}/{nome}", tmp, 0, 90)
+    soma = re.search(rf"^([0-9a-f]{{64}}) [ *]{re.escape(nome)}$", ler_url(f"{YTDLP_SITE}/SHA2-256SUMS"), re.M)
+    if not soma or hashlib.sha256(tmp.read_bytes()).hexdigest() != soma[1]:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError("O yt-dlp baixado não confere com o original. Tente de novo.")
+    YTDLP.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(tmp, YTDLP)
+    YTDLP.chmod(0o755)
+
+
+def repor_ferramentas():
+    """App instalado: se algum programa que vem com ele sumiu (antivírus, por exemplo), baixa de novo. Uma vez por abertura."""
+    time.sleep(int(os.environ.get("CENTRAL_REPOR") or 45))
+    faltam = [(fid, nome) for fid, nome, _ in FERRAMENTAS if not versao_instalada(fid)]
+    with lock:
+        ja = {x["params"].get("ferramenta") for x in jobs.values() if x["tipo"] == "atualizar" and x["status"] in ("fila", "rodando")}
+    for fid, nome in faltam:
+        if fid not in ja:
+            log(f"{nome} não está no computador: baixando de novo")
+            novo_job("atualizar", f"Instalar {nome}", ["Instalar"], {"ferramenta": fid}, "ferramentas")
+
+
 def executar_atualizacao(j):
     import zipfile
     fid = j["params"]["ferramenta"]
@@ -695,10 +725,12 @@ def executar_atualizacao(j):
             atualiza(j, detalhe="Esperando os downloads terminarem")
             time.sleep(3)
         atualiza(j, detalhe="Atualizando o yt-dlp")
-        if rodar(j, [YTDLP, "-U"]) != 0:
+        if not antes:
+            instalar_ytdlp(j)
+        elif rodar(j, [YTDLP, "-U"]) != 0:
             raise RuntimeError("O yt-dlp não conseguiu se atualizar. Veja o registro.")
     elif fid == "deno":
-        if DENO.exists():
+        if antes:
             atualiza(j, detalhe="Atualizando o Deno")
             if rodar(j, [DENO, "upgrade"]) != 0:
                 raise RuntimeError("O Deno não conseguiu se atualizar. Veja o registro.")
@@ -707,7 +739,8 @@ def executar_atualizacao(j):
             z = TMP / "deno.zip"
             baixar_arquivo(j, DENO_ZIP, z, 0, 90)
             with zipfile.ZipFile(z) as arq:
-                arq.extract("deno.exe", DENO.parent)
+                arq.extract(DENO.name, DENO.parent)
+            DENO.chmod(0o755)
             z.unlink(missing_ok=True)
     elif fid == "ffmpeg" and MAC:
         import hashlib
@@ -719,6 +752,7 @@ def executar_atualizacao(j):
             baixar_arquivo(j, url, z, n * 48, 48)
             if hashlib.sha256(z.read_bytes()).hexdigest() != ler_url(url + ".sha256").split()[0].lower():
                 raise RuntimeError("O FFmpeg baixado não confere com o original. Tente de novo.")
+            FFMPEG_BIN.mkdir(parents=True, exist_ok=True)
             novo = FFMPEG_BIN / f"{nome}.novo"
             with zipfile.ZipFile(z) as arq:
                 novo.write_bytes(arq.read(nome))
@@ -742,13 +776,16 @@ def executar_atualizacao(j):
         if not (novo / "ffmpeg.exe").exists():
             raise RuntimeError("O pacote baixado não tem o ffmpeg.exe.")
         anterior = FFMPEG_BIN.parent / "bin-anterior"
-        shutil.rmtree(anterior, ignore_errors=True)
-        shutil.copytree(FFMPEG_BIN, anterior)
+        FFMPEG_BIN.mkdir(parents=True, exist_ok=True)
+        if antes:  # uma instalação incompleta não serve de cópia de segurança
+            shutil.rmtree(anterior, ignore_errors=True)
+            shutil.copytree(FFMPEG_BIN, anterior)
         for exe in novo.glob("*.exe"):
             shutil.copy2(exe, FFMPEG_BIN / exe.name)
         shutil.rmtree(novo, ignore_errors=True)
         z.unlink(missing_ok=True)
-        anota(j, f"Versão anterior guardada em {anterior}")
+        if antes:
+            anota(j, f"Versão anterior guardada em {anterior}")
     elif fid == "whisper":
         while ocupado_fora(j):
             atualiza(j, detalhe="Esperando a fila terminar (o Whisper está em uso)")
@@ -760,6 +797,8 @@ def executar_atualizacao(j):
     else:
         raise RuntimeError("Ferramenta desconhecida.")
     depois = versao_instalada(fid)
+    if not depois:
+        raise RuntimeError("O programa foi baixado, mas não abriu. O antivírus pode ter bloqueado: veja a quarentena dele.")
     anota(j, f"Versão agora: {depois}")
     cache_ultimas["t"] = 0
     atualiza(j, resumo=f"Atualizado: {antes or 'nenhuma'} → {depois}" if antes != depois
@@ -1583,6 +1622,8 @@ class Handler(BaseHTTPRequestHandler):
                         return self.enviar(biblioteca.enviar_poster(fid, d.get("dados", "")))
                     if rota == "/api/filme/poster_padrao":
                         return self.enviar(biblioteca.poster_padrao(fid))
+                    if rota == "/api/filme/ignorar":
+                        return self.enviar(biblioteca.ignorar_pendencia(fid, bool(d.get("ignorar"))))
                     if rota == "/api/filme/queimada":
                         return self.enviar(biblioteca.marcar_queimada(fid, d.get("idioma", "")))
                 except RuntimeError as e:
@@ -1795,12 +1836,14 @@ def main():
     biblioteca.init(sys.modules[__name__])
     if INSTALADO and biblioteca.config().get("iniciar_com_windows"):
         try:  # quem veio da versão em pasta tem o início automático apontando para ela
-            biblioteca.definir_inicio(True)
+            biblioteca.corrigir_inicio()
         except Exception:
             log("início com o Windows: " + traceback.format_exc())
     retomar_fila()
     for nome in filas:
         threading.Thread(target=trabalhador, args=(nome,), daemon=True).start()
+    if INSTALADO:
+        threading.Thread(target=repor_ferramentas, daemon=True).start()
     if not sem_janela or "--fundo" in sys.argv:  # --fundo: a janela é outro processo (Mac), que já vai abrir
         threading.Thread(target=vigia, args=(servidor,), daemon=True).start()
     if not sem_janela:

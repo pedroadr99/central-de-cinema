@@ -8,6 +8,7 @@ Painel local para cuidar de uma biblioteca de filmes no Windows e no Mac: organi
 - **Entrada**: vigia a pasta Downloads e separa vídeos, legendas e .torrent numa pasta de entrada.
 - **Organizar**: identifica os filmes novos, dá o nome no padrão `Título (Ano) {tmdb-ID}` e coloca cada um na pasta certa, numa estrutura que você escolhe (por país, década, diretor...). Torrents entram como link e continuam semeando. Tudo pode ser desfeito.
 - **Legendar filme**: o Whisper transcreve o áudio e, se você quiser, a IA traduz.
+- **Ignorar pendência** (na cena do topo da Biblioteca e na ficha do filme): para o que não precisa de legenda, como um show. O filme sai das pendências, fica marcado e aparece em **Ignorados**; a ficha tem o botão para voltar.
 - **Traduzir .srt**, **Sincronizar legenda** (ffsubsync, alass e Whisper), **Baixar vídeo** (yt-dlp) e **Ferramentas** (atualiza os programas).
 - **Tutorial** em cada aba, com dicas de uso.
 

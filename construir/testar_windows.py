@@ -162,6 +162,17 @@ def _():
     return f"{len(foto) // 1024} KB"
 
 
+@teste("reinstalar o yt-dlp quando ele some (antivírus)")
+def _():
+    arq = APP / "tools/yt-dlp/yt-dlp.exe"
+    arq.unlink()
+    r = api("/api/atualizar", {"ferramenta": "yt-dlp"})
+    j = espera_tarefa(r["ids"][0], 300)
+    if not arq.exists():
+        raise RuntimeError(str(j["log"][-6:]))
+    return j["detalhe"]
+
+
 @teste("tradutor e bibliotecas das APIs")
 def _():
     return roda(MOTOR, "--tradutor", T / "Filme.eng.srt", "PT-BR", T / "t.srt", "--motor", "claude_api", "--dry-run")[-300:]

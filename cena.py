@@ -15,7 +15,7 @@ uma_por_vez = threading.Lock()
 
 
 def _ffmpeg(antes, video, filtro, *saida):
-    cmd = [biblioteca.srv.FFMPEG, "-v", "error", "-nostdin", "-y", "-ss", f"{antes:.2f}", "-i", video,
+    cmd = [biblioteca.srv.FFMPEG, "-v", "error", "-nostdin", "-y", "-noaccurate_seek", "-ss", f"{antes:.2f}", "-i", video,
            "-map", "0:v:0", "-frames:v", "1", "-vf", filtro, *saida]
     return subprocess.run([str(x) for x in cmd], capture_output=True, stdin=subprocess.DEVNULL, timeout=40,
                           creationflags=NO_WINDOW).stdout
@@ -58,6 +58,8 @@ def cena(fid, n=0):
         video, dur = Path(f["video"]), float(f.get("duracao") or 0)
         if not video.is_file() or dur < 2:
             return None
+        if dur > 12 * 3600:  # arquivo com a duração errada no cabeçalho
+            dur = 5400
         quadros = []
         for p in PONTOS:
             t = dur * (p + n * 0.011)

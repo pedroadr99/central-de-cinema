@@ -394,6 +394,18 @@ def atalho_inicio() -> Path:
     return Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "Central de Cinema (segundo plano).lnk"
 
 
+def corrigir_inicio():
+    """Quem veio da versão em pasta tem o atalho de início apontando para ela. Só mexe nesse caso:
+    regravar o atalho a cada abertura faz antivírus confundir a instalação com um vírus."""
+    lnk = atalho_inicio()
+    if not lnk.exists():
+        return
+    exe = str(EXE_MOTOR if MAC else EXE_JANELA)
+    bruto = lnk.read_bytes().lower()
+    if not any(exe.lower().encode(c, "ignore") in bruto for c in ("utf-8", "utf-16-le", "mbcs" if os.name == "nt" else "latin-1")):
+        definir_inicio(True)
+
+
 def definir_inicio(ligar):
     lnk = atalho_inicio()
     if not ligar:
@@ -905,6 +917,9 @@ def titulo_exibir(f, idioma):
     return f["titulo"]
 
 
+PENDENTES = ("sem_legenda", "traduzir", "verificar")
+
+
 def biblioteca_publica():
     c = config()
     aceitos = c["idiomas_aceitos"]
@@ -920,6 +935,8 @@ def biblioteca_publica():
             f["legendas"].insert(0, {"tipo": "queimada", "idioma": q, "nome": "gravada na imagem", "caminho": "", "formato": ""})
             f["queimada"] = q
         f["status"] = avaliar(f, aceitos)
+        if f["status"] in PENDENTES and (corr.get(f.get("id")) or {}).get("ignorada"):
+            f["pendencia"], f["status"] = f["status"], "ignorado"  # a pendência existe, mas a pessoa decidiu deixar para lá
         f["titulo_exibir"] = titulo_exibir(f, idioma)
         f["pais_nome"] = pais_do_filme(f)
         if "poster_url" not in f:  # cache antigo
@@ -1083,6 +1100,13 @@ def marcar_queimada(fid, idioma):
     if not filme_por_id(fid):
         return {"ok": False, "erro": "Filme não encontrado."}
     salvar_correcao(fid, queimada=norm_idioma(idioma or "") or (idioma or ""))
+    return {"ok": True}
+
+
+def ignorar_pendencia(fid, ignorar):
+    if not filme_por_id(fid):
+        return {"ok": False, "erro": "Filme não encontrado."}
+    salvar_correcao(fid, ignorada=True if ignorar else None)
     return {"ok": True}
 
 
@@ -1346,7 +1370,7 @@ def tarefa_buscar_auto(j):
             continue
         srv.atualiza(j, pct=100 * (i - 1) / len(ids), detalhe=f"{i} de {len(ids)}: {f['titulo']}")
         idiomas = list(aceitos)
-        if f.get("idioma_original") and f["idioma_original"] not in idiomas and f["status"] == "sem_legenda":
+        if f.get("idioma_original") and f["idioma_original"] not in idiomas and "sem_legenda" in (f["status"], f.get("pendencia")):
             idiomas.append(f["idioma_original"])
         try:
             res = os_buscar(f, idiomas)

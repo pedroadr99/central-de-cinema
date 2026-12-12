@@ -5,7 +5,8 @@ import biblioteca
 AQUI = biblioteca.CENTRAL
 
 SITUACAO = {"ok": "legenda ok", "verificar": "legenda a verificar", "traduzir": "precisa traduzir",
-            "sem_legenda": "só o filme, sem legenda", "brasileiro": "filme brasileiro"}
+            "sem_legenda": "só o filme, sem legenda", "brasileiro": "filme brasileiro",
+            "ignorado": "pendência de legenda ignorada pela pessoa"}
 
 PERSONA = """Você é a Ingrid, a lanterninha da Central de Cinema, um app que organiza a biblioteca de filmes da pessoa no computador dela.
 Jeito: acolhedora, discreta e bem-humorada sem exagero, como uma lanterninha de cinema antigo que conhece cada poltrona. Fale português do Brasil, em frases curtas e naturais. Responda em no máximo uns 6 parágrafos curtos; quase sempre bem menos.
