@@ -164,7 +164,7 @@ def _():
         if filmes:
             break
         time.sleep(1)
-    with urllib.request.urlopen(f"http://127.0.0.1:8765/api/cena/{filmes[0]['id']}/0", timeout=120) as r:
+    with urllib.request.urlopen(f"http://127.0.0.1:{PORTA}/api/cena/{filmes[0]['id']}/0", timeout=120) as r:
         foto = r.read()
     if foto[:2] != b"\xff\xd8":
         raise RuntimeError("a cena não veio como foto")

@@ -63,9 +63,16 @@ def faltando():
     return f
 
 
+def _tamanho(arq):
+    try:  # durante o download o arquivo pode mudar de nome entre ser listado e medido
+        return arq.stat().st_size if arq.is_file() else 0
+    except OSError:
+        return 0
+
+
 def estado():
     f = faltando()
-    ocupado = sum(a.stat().st_size for a in COMPLEMENTOS.rglob("*") if a.is_file()) if COMPLEMENTOS.exists() else 0
+    ocupado = sum(_tamanho(a) for a in COMPLEMENTOS.rglob("*")) if COMPLEMENTOS.exists() else 0
     return {"pronto": not f, "falta_mb": round(sum(t for _, t in f) / 1e6), "nvidia": tem_nvidia(),
             "ocupado_mb": round(ocupado / 1e6), "pasta": str(COMPLEMENTOS)}
 
