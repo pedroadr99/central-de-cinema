@@ -6,7 +6,7 @@ name: App de Mac
 on:
   push:
     branches: [main]
-    paths: ["**.py", "web/**", "interface.html", "VERSAO", "construir/*mac*", ".github/workflows/mac.yml"]
+    paths: ["**.py", "web/**", "interface.html", "VERSAO", "construir/*mac*", "construir/teste_comum.py", "!construir/testar_windows.py", ".github/workflows/mac.yml"]
   workflow_dispatch:
     inputs:
       substituir:
@@ -122,9 +122,8 @@ jobs:
         run: |
           set -euo pipefail
           V=$(tr -d ' \r\n' < VERSAO); N="saida/Central-de-Cinema-$V-Mac.dmg"
-          if ! gh release view "v$V" >/dev/null 2>&1; then
-            gh release create "v$V" "$N" --target "$GITHUB_SHA" --title "Central de Cinema $V" --notes-file construir/leia_mac.txt
-          elif [ "$SUBSTITUIR" = "true" ] || ! gh release view "v$V" --json assets -q '.assets[].name' | grep -q -- '-Mac.dmg'; then
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --target "$GITHUB_SHA" --title "Central de Cinema $V" --notes-file construir/notas.md || true
+          if [ "$SUBSTITUIR" = "true" ] || ! gh release view "v$V" --json assets -q '.assets[].name' | grep -q -- '-Mac.dmg'; then
             gh release upload "v$V" "$N" --clobber
           else
             echo "::notice title=Release::A versão $V já tem .dmg publicado. Mude o arquivo VERSAO para publicar outra."

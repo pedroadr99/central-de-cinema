@@ -1,0 +1,81 @@
+# Gera e testa o instalador do Windows num Windows do GitHub, só com o que está neste repositório.
+# Mesmas regras do mac.yml: publica quando a versão do arquivo VERSAO ainda não tem instalador na página Releases;
+# para trocar o de uma versão já publicada, aba Actions > "Instalador do Windows" > Run workflow, marcando "substituir".
+name: Instalador do Windows
+on:
+  push:
+    branches: [main]
+    paths: ["**.py", "web/**", "interface.html", "icone.ico", "VERSAO", "construir/**", "!construir/*mac*", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+    inputs:
+      substituir:
+        description: Substituir o instalador já publicado desta versão
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: windows
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Bibliotecas e Inno Setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv tools/construir-venv
+          tools/construir-venv/Scripts/python -m pip install --quiet -r construir/requisitos_windows.txt
+          I="/c/Program Files (x86)/Inno Setup 6"; [ -f "$I/ISCC.exe" ] || choco install innosetup -y
+          cp -r "$I" tools/inno
+      - name: FFmpeg, yt-dlp, Deno e alass
+        shell: bash
+        run: |
+          set -euo pipefail
+          P=$PWD/tools/pacote; mkdir -p $P/ffmpeg/bin $P/yt-dlp $P/deno $P/alass baixados; cd baixados
+          pega(){ curl -fsSL --retry 3 -o "$2" "$1"; }
+          confere(){ [ "$(sha256sum "$1" | cut -d' ' -f1)" = "$(echo "$2" | tr 'A-F' 'a-f')" ] || { echo "::error::$1 não confere com o original"; exit 1; }; }
+          G=https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+          pega $G ffmpeg.zip; confere ffmpeg.zip "$(curl -fsSL $G.sha256 | grep -oE '[0-9a-fA-F]{64}' | head -1)"
+          unzip -oq ffmpeg.zip -d ff; cp ff/*/bin/ffmpeg.exe ff/*/bin/ffprobe.exe $P/ffmpeg/bin/; cp ff/*/LICENSE* $P/ffmpeg/LICENSE.txt
+          Y=https://github.com/yt-dlp/yt-dlp/releases/latest/download
+          pega $Y/yt-dlp.exe $P/yt-dlp/yt-dlp.exe
+          confere $P/yt-dlp/yt-dlp.exe "$(curl -fsSL $Y/SHA2-256SUMS | awk '$2=="yt-dlp.exe"{print $1}')"
+          D=https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip
+          pega $D deno.zip; confere deno.zip "$(curl -fsSL $D.sha256sum | grep -oE '[0-9a-fA-F]{64}' | head -1)"
+          unzip -oq deno.zip deno.exe -d $P/deno
+          pega https://github.com/kaegi/alass/releases/download/v2.0.0/alass-windows64.zip alass.zip; unzip -oq alass.zip -d al
+          cp "$(find al -name alass-cli.exe | head -1)" $P/alass/; confere $P/alass/alass-cli.exe 9bc1f13a923590047603858149414d49d718a0629738cccf1bb35a2a6cee3f60
+          pega https://raw.githubusercontent.com/kaegi/alass/v2.0.0/LICENSE $P/alass/LICENSE.txt
+      - name: Montar o instalador
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File construir\construir.ps1
+      - name: Testar o instalador
+        shell: bash
+        run: |
+          V=$(tr -d ' \r\n' < VERSAO); N="saida/Instalar-Central-de-Cinema-$V.exe"
+          echo "::notice title=exe::$(du -m "$N" | cut -f1)M sha256 $(sha256sum "$N" | cut -d' ' -f1)"
+          python construir/testar_windows.py "$N"
+      - name: Publicar na página Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUBSTITUIR: ${{ inputs.substituir }}
+        run: |
+          set -euo pipefail
+          V=$(tr -d ' \r\n' < VERSAO); N="saida/Instalar-Central-de-Cinema-$V.exe"
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --target "$GITHUB_SHA" --title "Central de Cinema $V" --notes-file construir/notas.md || true
+          if [ "$SUBSTITUIR" = "true" ] || ! gh release view "v$V" --json assets -q '.assets[].name' | grep -q '\.exe$'; then
+            gh release upload "v$V" "$N" --clobber
+            gh release edit "v$V" --notes-file construir/notas.md
+          else
+            echo "::notice title=Release::A versão $V já tem instalador publicado. Mude o arquivo VERSAO para publicar outra."
+          fi
