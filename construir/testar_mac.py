@@ -49,6 +49,12 @@ def _():
     return p
 
 
+@teste("computador novo: o assistente da Ingrid vai abrir")
+def _():
+    if api("/api/config")["configurado"] is not False:  # é isso que web/assistente.js olha para abrir sozinho
+        raise RuntimeError("o app achou que este computador já estava configurado")
+
+
 @teste("janela visível na tela", essencial=False)
 def _():
     import Quartz

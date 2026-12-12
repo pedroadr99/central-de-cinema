@@ -509,7 +509,7 @@ function desenharOrg(){
       <div class="olista" style="margin-top:8px">${outros.map(itemOrg).join('')}</div></details>` : ''}
     <div class="bloco" data-bloco="org-estrutura"><h3>Estrutura de pastas</h3>
       <p style="color:var(--mute);font-size:13px;margin:0 0 8px">Como a biblioteca é dividida em pastas. Dentro delas cada filme fica em <b>Título (Ano) {tmdb-código}</b>, o formato que o Plex reconhece. Use / para criar níveis.</p>
-      <div class="lin"><input type="text" id="oEstr" value="${esc(org.estrutura)}" style="flex:1"><button class="btn2" data-oa="salvarEstr">Salvar</button></div>
+      <div class="lin"><input type="text" id="oEstr" value="${esc(org.estrutura)}"><button class="btn2" data-oa="salvarEstr">Salvar</button></div>
       <div class="chips" style="margin-top:8px">${Object.entries(org.tokens).map(([k, v]) => `<span class="chip" data-tok="${k}" title="${esc(v)}">{${k}} ${esc(v)}</span>`).join('')}
         <span class="chip" data-omod="{pais}">Modelo: por país (o atual)</span><span class="chip" data-omod="{decada}/{pais}">Modelo: década / país</span><span class="chip" data-omod="{diretor}">Modelo: por diretor</span></div>
       <div class="previa" id="oPrev">${(orgPrevia || []).map(x => `<div>${esc(x)}</div>`).join('')}</div></div>
@@ -521,10 +521,10 @@ function desenharOrg(){
           '<p class="vazio2">A biblioteca já está nessa estrutura. Nada para mover.</p>') :
         '<button class="btn2" data-oa="verReorg">Ver o que mudaria</button>'}</div>
     <div class="bloco" data-bloco="org-origens"><h3>De onde vêm os filmes</h3>
-      ${org.origens.map((o, i) => `<div class="lin" style="margin-bottom:6px"><input type="text" data-oorig="${i}" value="${esc(o.pasta)}" style="flex:1">
+      ${org.origens.map((o, i) => `<div class="lin" style="margin-bottom:8px"><input type="text" data-oorig="${i}" value="${esc(o.pasta)}">
         <select data-omodo="${i}"><option value="mover" ${o.modo === 'mover' ? 'selected' : ''}>Mover</option><option value="link" ${o.modo === 'link' ? 'selected' : ''}>Criar link (para torrents que ainda semeiam)</option></select>
         <button class="mini" data-oa="tirarOrig" data-i="${i}">Tirar</button></div>`).join('')}
-      <div class="lin"><button class="mini" data-oa="addOrig">+ Adicionar pasta</button><button class="mini" data-oa="salvarOrig">Salvar</button></div>
+      <div class="lin" style="margin:12px 0"><button class="btn2" data-oa="addOrig">+ Adicionar pasta</button><button class="btn2 forte" data-oa="salvarOrig">Salvar</button></div>
       <small style="color:var(--dim)">Legendas soltas em Entrada\\Legendas também entram: vão para junto do filme certo, novo ou da biblioteca.</small></div>
     ${org.historico.length ? `<div class="bloco" data-bloco="org-hist"><h3>Histórico</h3><div class="movs">${org.historico.map(h => `<div class="linha">
       <div><div>${esc(h.titulo)}</div><div class="d">${esc(quando(h.quando))} · ${h.n} operações</div></div>

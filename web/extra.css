@@ -230,6 +230,13 @@ input[data-seg].tem::placeholder{color:var(--ink);opacity:.8;letter-spacing:2px}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--lamp);flex:none}
 
 /* campo + botão na mesma linha */
+.lin{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.campo .lin{flex-wrap:nowrap}
+.lin>button{flex:none}
+.bloco>.lin>input[type=text],.bloco>.lin>select{min-height:38px;padding:0 11px;font-size:14px}
+.bloco>.lin>input[type=text]{flex:4 1 240px;min-width:0}
+.bloco>.lin>select{width:auto;flex:1 1 180px;min-width:0;max-width:330px}
+.bloco>.lin>button{min-height:38px;padding:0 14px;font-size:13px;border-radius:9px}
 .lin>input[type=text],.lin>input[type=search],.lin>input[type=password]{width:auto;flex:1 1 200px}
 
 /* Configurações > modelo de transcrição (app instalado) */
