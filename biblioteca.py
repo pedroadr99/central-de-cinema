@@ -322,7 +322,7 @@ def config_publica():
     pub["tem"] = {s: bool(c["segredos"].get(s)) for s in SEGREDOS}
     pub["tem"]["deepl_env"] = bool(os.environ.get("DEEPL_AUTH_KEY"))
     pub["nomes_idiomas"] = {k: v for k, v in NOMES.items() if k != "und"}
-    pub["atalho_inicio"] = atalho_inicio().exists()
+    pub["atalho_inicio"] = atalho_inicio().exists() or bool(c.get("inicio_pendente"))
     pub["modelos_disponiveis"] = modelos_disponiveis()
     try:
         import organizador
@@ -383,9 +383,17 @@ def atualizar_config(d):
     salvar_config(c)
     if "iniciar_com_windows" in d:
         c["iniciar_com_windows"] = bool(d["iniciar_com_windows"])
-        definir_inicio(c["iniciar_com_windows"])
+        # Na sessão aberta pelo instalador, gravar na pasta Inicializar parece coisa de vírus para alguns
+        # antivírus, que apagam até arquivos do Windows. Fica anotado e é feito na próxima abertura.
+        c["inicio_pendente"] = c["iniciar_com_windows"] and pelo_instalador()
+        if not c["inicio_pendente"]:
+            definir_inicio(c["iniciar_com_windows"])
         salvar_config(c)
     return config_publica()
+
+
+def pelo_instalador():
+    return "--instalador" in sys.argv
 
 
 def atalho_inicio() -> Path:
@@ -397,6 +405,14 @@ def atalho_inicio() -> Path:
 def corrigir_inicio():
     """Quem veio da versão em pasta tem o atalho de início apontando para ela. Só mexe nesse caso:
     regravar o atalho a cada abertura faz antivírus confundir a instalação com um vírus."""
+    if pelo_instalador():
+        return
+    c = config()
+    if c.get("inicio_pendente"):
+        definir_inicio(True)
+        c["inicio_pendente"] = False
+        salvar_config(c)
+        return
     lnk = atalho_inicio()
     if not lnk.exists():
         return

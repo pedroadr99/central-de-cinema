@@ -8,6 +8,7 @@ import ctypes
 import os
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 from caminhos import CENTRAL, DADOS, EXE_JANELA, INSTALADO  # noqa: E402
@@ -16,6 +17,7 @@ ICONE = CENTRAL / "icone.ico"
 APP_ID = "CentralDeCinema.App"  # identidade na barra de tarefas: igual na janela e nos atalhos
 janela = None
 hwnd = 0
+estado = {"carregou": False, "falha": ""}
 
 
 def edge_reserva(url):
@@ -27,6 +29,57 @@ def edge_reserva(url):
             return
     import webbrowser
     webbrowser.open(url)
+
+
+def anotar(texto):
+    try:
+        (DADOS / "janela.log").write_text(texto, encoding="utf-8")
+    except OSError:
+        pass
+
+
+def motor_da_janela():
+    """Pasta do WebView2 a usar: "" = a normal do Windows; None = não há nenhuma que funcione.
+    Um antivírus pode apagar o msedgewebview2.exe e deixar o resto, e aí a janela fica em branco.
+    O Edge guarda uma cópia igual, também assinada pela Microsoft, em EdgeCore."""
+    def versoes(pasta):
+        achadas = [p.parent for p in pasta.glob("*/msedgewebview2.exe") if p.parent.name[:1].isdigit()]
+        return sorted(achadas, key=lambda p: [int(n) if n.isdigit() else 0 for n in p.name.split(".")])
+    bases = [Path(os.environ[v]) / "Microsoft" for v in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA") if os.environ.get(v)]
+    if any(versoes(b / "EdgeWebView" / "Application") for b in bases):
+        return ""
+    for b in bases:
+        if achadas := versoes(b / "EdgeCore"):
+            return str(achadas[-1])
+    return None
+
+
+def vigiar_motor(motor, espera=30):
+    """Se o WebView2 falhar ou não carregar a tela, fecha a janela vazia; main() abre a Central no Edge."""
+    from webview.platforms import edgechromium
+    original = edgechromium.EdgeChrome.on_webview_ready
+
+    def desistir(motivo):
+        if estado["carregou"] or estado["falha"]:
+            return
+        estado["falha"] = motivo
+        janela.destroy()
+
+    def pronto(self, sender, args):
+        if args.IsSuccess:
+            return original(self, sender, args)
+        threading.Thread(target=desistir, args=(str(args.InitializationException),), daemon=True).start()
+
+    def carregou():
+        estado["carregou"] = True
+        anotar(f"ok, motor: {motor or 'do Windows'}")
+
+    edgechromium.EdgeChrome.on_webview_ready = pronto
+    janela.events.loaded += carregou
+    relogio = threading.Timer(espera, desistir, args=(f"a tela não carregou em {espera} s",))
+    relogio.daemon = True
+    janela.events.shown += relogio.start
+    janela.events.closed += relogio.cancel
 
 
 def cor_hex(h):
@@ -137,19 +190,27 @@ def main():
     try:
         if os.name == "nt":  # a barra de tarefas mostra o ícone da Central, não o do Python
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+            motor = motor_da_janela()
+            if motor is None:
+                raise RuntimeError("o WebView2 não está neste computador")
         import webview
         webview.settings["ALLOW_DOWNLOADS"] = True
         janela = webview.create_window("Central de Cinema", url, js_api=Api(), width=1240, height=860,
                                        min_size=(900, 600), background_color="#120a0e", text_select=True)
         janela.events.shown += ao_mostrar
+        if os.name == "nt":
+            if motor:
+                webview.settings["WEBVIEW2_RUNTIME_PATH"] = motor
+            vigiar_motor(motor)
         webview.start(private_mode=False, storage_path=str(DADOS / "janela-webview"))
     except Exception as e:
-        try:
-            (DADOS / "janela.log").write_text(f"{type(e).__name__}: {e}", encoding="utf-8")
-        except OSError:
-            pass
+        anotar(f"{type(e).__name__}: {e}")
         if not hwnd:  # a janela não chegou a abrir: usa o Edge
             edge_reserva(url)
+            return
+    if estado["falha"]:
+        anotar("aberta pelo Edge: " + estado["falha"])
+        edge_reserva(url)
 
 
 if __name__ == "__main__":

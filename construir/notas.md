@@ -1,3 +1,8 @@
+## Correção da 1.2.2
+
+- **Janela em branco ao abrir.** Acontecia quando um antivírus apagava um arquivo do próprio Windows (o WebView2). A Central agora usa a cópia que vem com o Edge e, se nem essa existir, abre pelo Edge.
+- A opção de abrir junto com o Windows, quando ligada logo depois de instalar, passa a valer na abertura seguinte. Isso evita o alarme falso do antivírus.
+
 ## Novidades da 1.2.1
 
 - **Programas que somem voltam sozinhos.** Se um antivírus apagar o yt-dlp, o Deno ou o FFmpeg, a Central baixa de novo do site oficial e confere o arquivo.

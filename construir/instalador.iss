@@ -52,7 +52,7 @@ Name: "{group}\{#Nome}"; Filename: "{app}\CentralDeCinema.exe"; AppUserModelID: 
 Name: "{autodesktop}\{#Nome}"; Filename: "{app}\CentralDeCinema.exe"; AppUserModelID: "CentralDeCinema.App"; Tasks: area; Check: ParaValer
 
 [Run]
-Filename: "{app}\CentralDeCinema.exe"; Description: "Abrir a {#Nome}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\CentralDeCinema.exe"; Parameters: "--instalador"; Description: "Abrir a {#Nome}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "{cmd}"; Parameters: "/C taskkill /F /T /IM CentralDeCinema.exe & taskkill /F /T /IM CentralMotor.exe"; Flags: runhidden; RunOnceId: "fechar"

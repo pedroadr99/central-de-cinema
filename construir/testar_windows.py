@@ -28,8 +28,8 @@ VIDEO = T / "Filme ção (1999).mp4"
 SILENCIO = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]
 
 
-def abre():
-    subprocess.Popen([str(JANELA)], cwd=str(APP))
+def abre(*args):
+    subprocess.Popen([str(JANELA), *args], cwd=str(APP))
     for _ in range(120):
         try:
             return api("/api/ping", timeout=2)
@@ -65,7 +65,7 @@ def _():
 
 @teste("abrir o app")
 def _():
-    return abre()
+    return abre("--instalador")  # como o instalador abre
 
 
 @teste("computador novo: o assistente da Ingrid vai abrir")
@@ -74,11 +74,67 @@ def _():
         raise RuntimeError("o app achou que este computador já estava configurado")
 
 
-@teste("janela na tela", essencial=False)
+def janela_log(espera=60):
+    """O app anota aqui se a tela carregou mesmo: uma janela em branco também tem título."""
+    log = PESSOAL / "dados/janela.log"
+    for _ in range(espera * 2):
+        if log.exists() and (t := log.read_text("utf-8", "replace")):
+            return t
+        time.sleep(0.5)
+    return "nada anotado"
+
+
+def fechar_janelas():
+    subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "
+                    "'*--janela http*' -or $_.CommandLine -like '*janela-webview*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force "
+                    "-ErrorAction SilentlyContinue }"], timeout=60)
+    time.sleep(2)
+    (PESSOAL / "dados/janela.log").unlink(missing_ok=True)
+
+
+@teste("janela na tela, com o conteúdo carregado")
 def _():
-    if not janela_aberta():
-        log = PESSOAL / "dados/janela.log"
-        raise RuntimeError("nenhuma janela. " + (log.read_text("utf-8", "replace") if log.exists() else ""))
+    if not janela_aberta() or not (t := janela_log()).startswith("ok"):
+        raise RuntimeError("a janela não carregou: " + janela_log(1))
+    return t
+
+
+@teste("janela sem o WebView2 do Windows (apagado por antivírus)")
+def _():
+    url, saidas = "http://127.0.0.1:8765/", []
+    base = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft"
+    fechar_janelas()
+    movidos = []
+    try:
+        for pasta in ("EdgeWebView/Application", "EdgeCore"):  # 1º só o normal; 2º também a cópia do Edge
+            for f in list((base / pasta).glob("*/msedgewebview2.exe")):
+                f.rename(f.with_suffix(".fora"))
+                movidos.append(f)
+            subprocess.Popen([str(JANELA), "--janela", url], cwd=str(APP))
+            saidas.append(janela_log())
+            fechar_janelas()
+    finally:
+        for f in movidos:
+            f.with_suffix(".fora").rename(f)
+    if not movidos or "nada anotado" in saidas or saidas[1].startswith("ok"):
+        raise RuntimeError(f"{len(movidos)} arquivos, {saidas}")
+    return saidas
+
+
+@teste("início com o Windows: só grava fora da sessão do instalador")
+def _():
+    lnk = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup/Central de Cinema (segundo plano).lnk"
+    c = api("/api/config", {"iniciar_com_windows": True})
+    if lnk.exists() or not c["atalho_inicio"]:
+        raise RuntimeError("gravou o atalho na sessão do instalador" if lnk.exists() else "a escolha não ficou marcada")
+    subprocess.run(["taskkill", "/F", "/T", "/IM", "CentralDeCinema.exe"], capture_output=True)
+    time.sleep(2)
+    abre()
+    if not lnk.exists():
+        raise RuntimeError("o atalho não foi criado na abertura seguinte")
+    api("/api/config", {"iniciar_com_windows": False})
+    if lnk.exists():
+        raise RuntimeError("o atalho não saiu ao desligar")
 
 
 @teste("ferramentas e telas")
