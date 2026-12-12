@@ -41,18 +41,20 @@ jobs:
         run: |
           set -euo pipefail
           P=$PWD/tools/pacote; mkdir -p $P/ffmpeg/bin $P/yt-dlp $P/deno $P/alass baixados; cd baixados
+          trap 'echo "::error title=Pacote::linha $LINENO: $BASH_COMMAND"' ERR
+          abre(){ python -m zipfile -e "$1" "$2"; }
           pega(){ curl -fsSL --retry 3 -o "$2" "$1"; }
           confere(){ [ "$(sha256sum "$1" | cut -d' ' -f1)" = "$(echo "$2" | tr 'A-F' 'a-f')" ] || { echo "::error::$1 não confere com o original"; exit 1; }; }
           G=https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
           pega $G ffmpeg.zip; confere ffmpeg.zip "$(curl -fsSL $G.sha256 | grep -oE '[0-9a-fA-F]{64}' | head -1)"
-          unzip -oq ffmpeg.zip -d ff; cp ff/*/bin/ffmpeg.exe ff/*/bin/ffprobe.exe $P/ffmpeg/bin/; cp ff/*/LICENSE* $P/ffmpeg/LICENSE.txt
+          abre ffmpeg.zip ff; cp ff/*/bin/ffmpeg.exe ff/*/bin/ffprobe.exe $P/ffmpeg/bin/; cp ff/*/LICENSE* $P/ffmpeg/LICENSE.txt
           Y=https://github.com/yt-dlp/yt-dlp/releases/latest/download
           pega $Y/yt-dlp.exe $P/yt-dlp/yt-dlp.exe
           confere $P/yt-dlp/yt-dlp.exe "$(curl -fsSL $Y/SHA2-256SUMS | awk '$2=="yt-dlp.exe"{print $1}')"
           D=https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip
           pega $D deno.zip; confere deno.zip "$(curl -fsSL $D.sha256sum | grep -oE '[0-9a-fA-F]{64}' | head -1)"
-          unzip -oq deno.zip deno.exe -d $P/deno
-          pega https://github.com/kaegi/alass/releases/download/v2.0.0/alass-windows64.zip alass.zip; unzip -oq alass.zip -d al
+          abre deno.zip $P/deno
+          pega https://github.com/kaegi/alass/releases/download/v2.0.0/alass-windows64.zip alass.zip; abre alass.zip al
           cp "$(find al -name alass-cli.exe | head -1)" $P/alass/; confere $P/alass/alass-cli.exe 9bc1f13a923590047603858149414d49d718a0629738cccf1bb35a2a6cee3f60
           pega https://raw.githubusercontent.com/kaegi/alass/v2.0.0/LICENSE $P/alass/LICENSE.txt
       - name: Montar o instalador
