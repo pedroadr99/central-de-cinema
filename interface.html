@@ -368,8 +368,10 @@ async function ferramentas(forcar){
         else if (f.em_dia === true) { v = `Versão ${f.instalada} · em dia`; cls = 'ok'; }
         else if (f.em_dia === false) { v = `Versão ${f.instalada} · nova: ${f.nova}`; cls = 'novo'; }
         else v = `Versão ${f.instalada}` + (f.nova ? ` · estável mais nova: ${f.nova}` : ' · não consegui ver a mais nova');
+        if (f.texto) { v = f.texto; cls = f.em_dia ? 'ok' : 'novo'; }
+        const bt = f.botao ?? (f.instalada ? 'Atualizar' : 'Instalar');
         return `<div class="tool"><b>${esc(f.nome)}</b><span class="d">${esc(f.desc)}</span><span class="v ${cls}">${esc(v)}</span>
-          <button class="btn" data-f="${esc(f.id)}">${f.instalada ? 'Atualizar' : 'Instalar'}</button></div>`;
+          ${bt ? `<button class="btn" data-f="${esc(f.id)}">${bt}</button>` : ''}</div>`;
       }).join('');
     } catch(e){ $('#ferr').innerHTML = '<div class="vazio">Não consegui conferir as versões.</div>'; }
     ferrPend = null;
@@ -377,6 +379,10 @@ async function ferramentas(forcar){
   return ferrPend;
 }
 async function atualizarFerr(id){
+  if (id === 'modelo'){
+    await api('/api/complementos', {}); aviso($('#msgFerr'), 'Baixando o modelo do Whisper. Acompanhe ao lado.', 'ok');
+    atualizar(); return ferramentas(false);
+  }
   const r = await api('/api/atualizar', {ferramenta: id});
   const n = (r.ids || []).length;
   aviso($('#msgFerr'), n ? `${n} atualização(ões) na fila. Acompanhe ao lado.` : 'Nada para atualizar agora.', 'ok');
@@ -441,7 +447,7 @@ async function atualizar(){
   $('#cancelarTodos').classList.toggle('hide', !(estado.na_fila > 1));
   $('#cancelarTodos').textContent = `Cancelar os ${estado.na_fila} da fila`;
   const novo = $('#log'); if (novo) novo.scrollTop = fimLog ? novo.scrollHeight : pos;
-  for (const j of estado.jobs) if (j.tipo === 'atualizar' && j.status === 'ok' && !atuVistos.has(j.id)){
+  for (const j of estado.jobs) if (j.tipo === 'atualizar' && ['ok', 'erro', 'cancelado'].includes(j.status) && !atuVistos.has(j.id)){
     atuVistos.add(j.id); if (atuVistos.size > 0 && primeira === false) ferramentas(false);
   }
   primeira = false;

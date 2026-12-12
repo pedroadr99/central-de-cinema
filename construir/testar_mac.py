@@ -71,6 +71,8 @@ def _():
     f = {x["id"]: (x["instalada"], x["nova"]) for x in api("/api/ferramentas", timeout=180)["ferramentas"]}
     if not all(v[0] for v in f.values()):
         raise RuntimeError(f"ferramenta que não roda: {f}")
+    if "modelo" not in f:
+        raise RuntimeError("o Whisper não aparece em Ferramentas")
     for r in ("/", "/web/extra.js", "/web/ingrid/corpo.webp", "/icone.ico"):
         urllib.request.urlopen(f"http://127.0.0.1:{PORTA}{r}", timeout=10).read()
     return f, [(p["id"], p["ok"]) for p in api("/api/programas")["programas"]]

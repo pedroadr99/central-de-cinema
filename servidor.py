@@ -633,6 +633,17 @@ def estado_ferramentas(forcar=False):
         inst = versao_instalada(fid)
         lista.append({"id": fid, "nome": nome, "desc": desc, "instalada": inst,
                       "nova": novas.get(fid, ""), "em_dia": em_dia(fid, inst, novas.get(fid, ""))})
+    if INSTALADO:  # o motor do Whisper vem com o app e muda junto com ele; aqui aparece o modelo, que é baixado à parte
+        m = complementos.estado()
+        with lock:
+            baixando = any(x["tipo"] == "atualizar" and x["params"].get("ferramenta") == "modelo"
+                           and x["status"] in ("fila", "rodando", "cancelando") for x in jobs.values())
+        gb = f"{(m['ocupado_mb'] if m['pronto'] else m['falta_mb']) / 1000:.1f} GB".replace(".", ",")
+        lista.append({"id": "modelo", "nome": "Whisper", "instalada": versao(), "nova": "", "em_dia": True if m["pronto"] else None,
+                      "desc": "Transcreve a fala dos filmes. O motor vem com a Central e é atualizado junto com ela",
+                      "texto": f"Modelo medium pronto · {gb}" if m["pronto"] else "Baixando o modelo. Acompanhe na Fila" if baixando
+                      else f"Falta baixar o modelo medium ({gb})",
+                      "botao": "" if m["pronto"] or baixando else "Baixar"})
     return lista
 
 
@@ -1474,7 +1485,7 @@ class Handler(BaseHTTPRequestHandler):
                 alvos = ids_validos if pedido == "tudo" else [pedido] if pedido in ids_validos else []
                 if pedido == "tudo":
                     lst = estado_ferramentas()
-                    alvos = [f["id"] for f in lst if f["em_dia"] is not True]
+                    alvos = [f["id"] for f in lst if f["em_dia"] is not True and f["id"] in ids_validos]
                 with lock:
                     pendentes = {x["params"].get("ferramenta") for x in jobs.values()
                                  if x["tipo"] == "atualizar" and x["status"] in ("fila", "rodando")}
