@@ -78,6 +78,14 @@ def _():
     return f, [(p["id"], p["ok"]) for p in api("/api/programas")["programas"]]
 
 
+@teste("botão do Letterboxd")
+def _():
+    if "letterboxd" not in [a["id"] for a in api("/api/estado")["apps"]]:
+        raise RuntimeError("o botão não aparece")
+    if not api("/api/abrir", {"app": "letterboxd"}).get("ok"):
+        raise RuntimeError("não abriu o navegador")
+
+
 @teste("guardar chave no Keychain", essencial=False)
 def _():
     api("/api/config", {"segredos": {"openai": "valor-de-teste"}})

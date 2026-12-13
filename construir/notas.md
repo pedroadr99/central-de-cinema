@@ -1,3 +1,7 @@
+## Novidades da 1.2.5
+
+- Botão **Letterboxd** no menu, junto de Plex, qBittorrent e Subtitle Edit. Abre o site no seu navegador.
+
 ## Novidades da 1.2.4
 
 - **Copiar erro**, na Fila: copia o registro da tarefa, com a versão do app e o arquivo, para você colar onde quiser.

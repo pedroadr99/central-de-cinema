@@ -89,6 +89,7 @@ APPS = [
     ("plex", "Plex", "Abrir Plex Media Server.lnk"),
     ("qbittorrent", "qBittorrent", "Abrir qBittorrent.lnk"),
     ("subtitleedit", "Subtitle Edit", "Abrir Subtitle Edit.lnk"),
+    ("letterboxd", "Letterboxd", "https://letterboxd.com/"),  # é um site: abre no navegador
 ]
 PADRAO_APPS = {"plex": "/Applications/Plex Media Server.app", "qbittorrent": "/Applications/qBittorrent.app"} if MAC else {  # onde cada um se instala, para quem não tem os atalhos na pasta
     "plex": r"%ProgramFiles%\Plex\Plex Media Server\Plex Media Server.exe",
@@ -103,7 +104,7 @@ def caminho_app(aid, lnk):
     return p if p.is_file() or p.suffix == ".app" and p.exists() else None
 
 
-APPS = [a for a in APPS if caminho_app(a[0], a[2])]  # só os programas que existem neste PC
+APPS = [a for a in APPS if a[2].startswith("https://") or caminho_app(a[0], a[2])]  # só os programas que existem neste PC
 
 NO_WINDOW = 0 if MAC else 0x08000000  # CREATE_NO_WINDOW (no Mac tem de ser 0)
 PORTAS = range(int(os.environ.get("CENTRAL_PORTA") or 8765), 8781)
@@ -1697,6 +1698,8 @@ class Handler(BaseHTTPRequestHandler):
                 alvo = d.get("caminho") or ""
                 if d.get("app"):
                     lnk = {a: l for a, _, l in APPS}.get(d["app"])
+                    if lnk and lnk.startswith("https://"):
+                        return self.enviar({"ok": webbrowser.open(lnk)})
                     alvo_app = caminho_app(d["app"], lnk) if lnk else None
                     if not alvo_app:
                         return self.enviar({"ok": False, "erro": "Atalho do aplicativo não encontrado."})
