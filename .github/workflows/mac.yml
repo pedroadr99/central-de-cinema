@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   mac:
-    runs-on: macos-15
+    runs-on: macos-26  # o app continua valendo do macOS 14 em diante (conferido em "Montar o app")
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -92,7 +92,8 @@ jobs:
                   for m in re.findall(r"(?:minos|LC_VERSION_MIN_MACOSX\n.*\n\s+version) (\d+)\.", s):
                       pior.setdefault(int(m), []).append(f.name)
           m = max(pior)
-          print(f"::{'warning' if m > 14 else 'notice'} title=macOS mínimo::{m} (por causa de {', '.join(pior[m][:6])})")
+          print(f"::{'error' if m > 14 else 'notice'} title=macOS mínimo::{m} (por causa de {', '.join(pior[m][:6])})")
+          sys.exit(m > 14)
           PY
       - name: Testar o app
         run: python construir/testar_mac.py "saida/Central de Cinema.app"
