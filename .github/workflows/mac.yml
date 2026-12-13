@@ -103,9 +103,9 @@ jobs:
           ln -s /Applications dmg/Applications
           cp construir/leia_mac.txt "dmg/Como abrir pela primeira vez.txt"
           N="saida/Central-de-Cinema-$V-Mac.dmg"
-          for i in 1 2 3; do hdiutil create -volname "Central de Cinema" -srcfolder dmg -ov -format ULFO "$N" && break; sleep 5; done
+          for i in 1 2 3 4 5 6 7 8; do hdiutil create -volname "Central de Cinema" -srcfolder dmg -ov -format ULFO "$N" && break; echo "::warning title=dmg::hdiutil falhou (tentativa $i)"; sleep 15; done
           mkdir -p /tmp/ver && hdiutil attach -nobrowse -readonly -mountpoint /tmp/ver "$N"
-          codesign --verify --deep --strict "/tmp/ver/Central de Cinema.app"; hdiutil detach /tmp/ver
+          codesign --verify --deep --strict "/tmp/ver/Central de Cinema.app"; for i in 1 2 3 4; do hdiutil detach /tmp/ver && break; sleep 5; hdiutil detach -force /tmp/ver && break; done
           echo "::notice title=dmg::$(ls -lh "$N" | awk '{print $5}') sha256 $(shasum -a 256 "$N" | cut -d' ' -f1)"
       - uses: actions/upload-artifact@v7
         if: always()
