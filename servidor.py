@@ -1699,6 +1699,8 @@ class Handler(BaseHTTPRequestHandler):
                 if d.get("app"):
                     lnk = {a: l for a, _, l in APPS}.get(d["app"])
                     if lnk and lnk.startswith("https://"):
+                        if str(d.get("tmdb") or "").isdigit():
+                            lnk += f"tmdb/{d['tmdb']}"  # o Letterboxd leva à página do filme
                         return self.enviar({"ok": webbrowser.open(lnk)})
                     alvo_app = caminho_app(d["app"], lnk) if lnk else None
                     if not alvo_app:

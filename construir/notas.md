@@ -1,6 +1,7 @@
 ## Novidades da 1.2.5
 
 - Botão **Letterboxd** no menu, junto de Plex, qBittorrent e Subtitle Edit. Abre o site no seu navegador.
+- **Ver no Letterboxd**, na ficha de cada filme: vai direto para a página dele.
 
 ## Novidades da 1.2.4
 

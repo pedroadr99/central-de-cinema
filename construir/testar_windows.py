@@ -153,7 +153,7 @@ def _():
 def _():
     if "letterboxd" not in [a["id"] for a in api("/api/estado")["apps"]]:
         raise RuntimeError("o botão não aparece")
-    if not api("/api/abrir", {"app": "letterboxd"}).get("ok"):
+    if not all(api("/api/abrir", d).get("ok") for d in ({"app": "letterboxd"}, {"app": "letterboxd", "tmdb": "54384"})):
         raise RuntimeError("não abriu o navegador")
 
 

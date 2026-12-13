@@ -362,6 +362,7 @@ function abrirFicha(id, manter){
       <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
         <button class="btn2" data-fa="posters" ${f.tmdb ? '' : 'disabled'}>Trocar pôster</button>
         <button class="btn2" data-fa="corrigir">Corrigir correspondência</button>
+        <button class="btn2" data-fa="letterboxd" ${f.tmdb ? '' : 'disabled'} title="Abre a página deste filme no navegador">Ver no Letterboxd</button>
         <button class="btn2" data-fa="pasta">Abrir pasta do filme</button></div></div>
     <div><h2>${esc(f.titulo_exibir)} <span style="color:var(--mute);font-weight:400">(${esc(f.ano)})</span></h2>
       <div class="orig" dir="auto">${esc([f.titulo_original, f.titulos && f.titulos.pt].filter((x, i, a) => x && x !== f.titulo_exibir && a.indexOf(x) === i).join(' · '))}${f.status === 'brasileiro' ? ' · filme brasileiro: sem checagens' : ''}
@@ -472,6 +473,7 @@ async function acaoFicha(e){
     };
     i.click(); return;
   }
+  if (a === 'letterboxd'){ await api('/api/abrir', {app: 'letterboxd', tmdb: f.tmdb}); return; }
   if (a === 'pasta') return api('/api/abrir', {caminho: f.video});
   if (a === 'editor'){ const r = await api('/api/abrir', {caminho: b.dataset.l, editor: true}); if (!r.ok) alert('Não consegui abrir no Subtitle Edit.'); return; }
   if (a === 'verificar'){ await api('/api/biblioteca/acao', {acao: 'verificar', id: f.id, legenda: b.dataset.l}); msg('Verificação na fila. Leva alguns segundos.'); }
