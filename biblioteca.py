@@ -588,7 +588,7 @@ OS_API = "https://api.opensubtitles.com/api/v1"
 _os_token = {"t": "", "base": "", "quando": 0}
 
 
-def os_req(metodo, caminho, params=None, corpo=None, auth=False, base=None):
+def os_req(metodo, caminho, params=None, corpo=None, auth=False, base=None, repetir=True):
     chave = segredo("os_chave")
     if not chave:
         raise RuntimeError("Falta a chave de API do OpenSubtitles (Configurações).")
@@ -608,6 +608,11 @@ def os_req(metodo, caminho, params=None, corpo=None, auth=False, base=None):
             msg = json.loads(e.read().decode("utf-8")).get("message", "")
         except Exception:
             msg = ""
+        # o site pode invalidar o login guardado antes da hora ("invalid token"): entra de novo e repete uma vez
+        if auth and repetir and _os_token["t"] and (e.code == 401 or "token" in str(msg).lower()):
+            _os_token.update(t="", base="", quando=0)
+            if os_login():
+                return os_req(metodo, caminho, params, corpo, auth, base, repetir=False)
         if e.code in (401, 403) and not msg:
             msg = "chave ou login recusados"
         if e.code == 406 and not msg:
@@ -621,7 +626,14 @@ def os_login():
         return False
     if _os_token["t"] and time.time() - _os_token["quando"] < 12 * 3600:
         return True
-    d = os_req("POST", "/login", corpo={"username": usuario, "password": senha})
+    corpo = {"username": usuario, "password": senha}
+    try:
+        d = os_req("POST", "/login", corpo=corpo)
+    except RuntimeError as e:
+        if "rate limit" not in str(e).lower():
+            raise
+        time.sleep(1.5)  # o site aceita um login por segundo
+        d = os_req("POST", "/login", corpo=corpo)
     _os_token.update(t=d.get("token", ""), base=d.get("base_url", ""), quando=time.time())
     return bool(_os_token["t"])
 

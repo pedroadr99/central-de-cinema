@@ -1,3 +1,7 @@
+## Correção da 1.2.3
+
+- **"OpenSubtitles: invalid token" ao baixar legenda.** Quando o login guardado perde a validade, a Central entra de novo sozinha e repete o download.
+
 ## Correção da 1.2.2
 
 - **Janela em branco ao abrir.** Acontecia quando um antivírus apagava um arquivo do próprio Windows (o WebView2). A Central agora usa a cópia que vem com o Edge e, se nem essa existir, abre pelo Edge.
