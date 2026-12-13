@@ -1271,6 +1271,7 @@ def tarefa_verificar(j):
     ext = sub.suffix.lower()
     if ext not in (".srt", ".ass", ".ssa"):
         raise RuntimeError("Só dá para verificar legendas .srt ou .ass.")
+    srv.exigir_audio(j, video)
     pasta = srv.TMP / (j["id"] + "-verif")
     pasta.mkdir(parents=True, exist_ok=True)
     entrada = pasta / f"entrada{ext}"

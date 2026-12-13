@@ -1,3 +1,8 @@
+## Novidades da 1.2.4
+
+- **Copiar erro**, na Fila: copia o registro da tarefa, com a versão do app e o arquivo, para você colar onde quiser.
+- Quando o arquivo do filme vem sem som, a Central avisa isso com clareza, em vez de mostrar um erro técnico.
+
 ## Correção da 1.2.3
 
 - **"OpenSubtitles: invalid token" ao baixar legenda.** Quando o login guardado perde a validade, a Central entra de novo sozinha e repete o download.

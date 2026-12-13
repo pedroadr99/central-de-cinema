@@ -283,6 +283,40 @@ def duracao(video):
         return 0.0
 
 
+def exigir_audio(j, video):
+    """Para cedo, com o motivo claro, quando o arquivo do filme veio sem som (os programas só dão erros técnicos)."""
+    try:
+        out = subprocess.run([str(FFPROBE), "-v", "error", "-show_entries", "stream=codec_type,codec_name", "-of", "json", str(video)],
+                             capture_output=True, timeout=60, creationflags=NO_WINDOW).stdout
+        faixas = json.loads(out.decode("utf-8", "replace")).get("streams") or []
+    except Exception:
+        return  # na dúvida, deixa o programa tentar
+    tipos = [f.get("codec_type") for f in faixas]
+    if "video" in tipos and "audio" not in tipos:
+        anota(j, f"Faixas em {video}: " + ", ".join(f"{f.get('codec_type')} ({f.get('codec_name')})" for f in faixas))
+        raise RuntimeError("O arquivo deste filme não tem som, só imagem. Sem áudio não dá para transcrever nem conferir a "
+                           "sincronia. O problema é do arquivo: troque por outra cópia do filme.")
+
+
+def texto_do_erro(j):
+    """O que o botão Copiar erro leva: o suficiente para alguém entender o problema sem ver a tela."""
+    import platform
+    quando = time.strftime("%d/%m/%Y %H:%M", time.localtime(j.get("fim") or j.get("criado") or time.time()))
+    partes = [f"Central de Cinema {versao()} · {platform.system()} {platform.release()} · {quando}",
+              f"Tarefa: {j['titulo']} ({j['tipo']})", f"Situação: {j['status']} · {j.get('detalhe') or ''}"]
+    if j["params"].get("arquivo") or j["params"].get("video"):
+        partes.append(f"Arquivo: {j['params'].get('arquivo') or j['params'].get('video')}")
+    partes += [f"{r['nome']}: {r['erro']}" for r in j.get("resultados") or [] if r.get("erro")]
+    return "\n".join(partes + ["", "Registro:"] + (j.get("log") or ["(vazio)"]))
+
+
+def copiar_texto(texto):
+    if MAC:
+        subprocess.run(["pbcopy"], input=texto.encode("utf-8"), env=dict(os.environ, LC_CTYPE="UTF-8"), check=True, timeout=10)
+    else:  # o clip.exe só acerta os acentos em UTF-16
+        subprocess.run(["clip"], input=texto.replace("\n", "\r\n").encode("utf-16"), creationflags=NO_WINDOW, check=True, timeout=10)
+
+
 def segundos(ts):
     partes = [float(x) for x in ts.split(":")]
     s = 0.0
@@ -349,6 +383,7 @@ def etapa_whisper(j, video: Path, idioma: str, peso=(0, 100), destino: Path = No
             return False
         return None
 
+    exigir_audio(j, video)
     pasta = TMP / j["id"]
     pasta.mkdir(parents=True, exist_ok=True)
     atualiza(j, detalhe="Carregando o Whisper", inicio_etapa=time.time())
@@ -914,7 +949,7 @@ def nome_resultado(video: Path, lang: str, metodo: str, ext: str) -> Path:
 
 def ultima_linha_util(j):
     for linha in reversed(j["log"]):
-        if linha.startswith(">") or "%|" in linha:
+        if linha.startswith((">", "[PYI-", "note:")) or "%|" in linha:
             continue
         if re.search(r"error|erro|failed|exception|invalid|could not|no such|unable", linha, re.I):
             return linha[-300:]
@@ -983,6 +1018,7 @@ def executar_sincronia(j):
         raise RuntimeError(f"Não encontrei o filme: {video}")
     if not sub.is_file():
         raise RuntimeError(f"Não encontrei a legenda: {sub}")
+    exigir_audio(j, video)
     lang = idioma_legenda(sub)
     ext = sub.suffix.lower()
     pasta_tmp = TMP / (j["id"] + "-sync")  # TMP/<id> é do Whisper, que apaga a pasta ao terminar
@@ -1643,6 +1679,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.enviar(usar_resultado(d.get("id"), d.get("i")))
             if rota == "/api/cancelar":
                 return self.enviar({"ok": cancelar(d.get("id"))})
+            if rota == "/api/copiar_erro":
+                j = jobs.get(d.get("id"))
+                if not j:
+                    return self.enviar({"ok": False, "erro": "Esta tarefa não está mais na Fila."})
+                copiar_texto(texto_do_erro(j))
+                return self.enviar({"ok": True})
             if rota == "/api/limpar":
                 with lock:
                     for i in list(ordem):

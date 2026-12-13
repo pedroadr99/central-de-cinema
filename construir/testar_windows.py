@@ -199,6 +199,25 @@ def _():
     return res
 
 
+@teste("filme sem som: erro claro e botão Copiar erro")
+def _():
+    mudo = T / "Mudo ção (2000).mp4"
+    roda(FFMPEG, "-y", "-v", "error", "-i", VIDEO, "-an", "-c:v", "copy", mudo)
+    r = api("/api/tarefa", {"tipo": "sincronizar", "video": str(mudo), "legendas": [str(T / "Filme.eng.srt")], "metodos": ["alass"], "idioma": "English"})
+    try:
+        espera_tarefa(r["ids"][0], 60)
+    except RuntimeError as e:
+        if "não tem som" not in str(e):
+            raise
+    else:
+        raise RuntimeError("o arquivo sem som passou")
+    if not api("/api/copiar_erro", {"id": r["ids"][0]}).get("ok"):
+        raise RuntimeError("não copiou")
+    texto = roda("powershell", "-NoProfile", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Clipboard -Raw")
+    if "Mudo ção" not in texto or "não tem som" not in texto or "Registro:" not in texto:
+        raise RuntimeError("texto copiado errado: " + texto[:400])
+
+
 @teste("cena do filme no topo da Biblioteca")
 def _():
     pasta = T / "acervo" / VIDEO.stem

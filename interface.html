@@ -204,7 +204,7 @@ const TEXTOS = {
 };
 const CAMPOS = ['origem','destino','pasta','formato','motor'];
 const SYCHK = ['syFf','syAl','syWh'];
-let vista = 'legendar', aberto = null, estado = {jobs: []}, primeira = true;
+let vista = 'legendar', aberto = null, copiado = null, estado = {jobs: []}, primeira = true;
 
 function guardar(){ try{ const o={vista}; CAMPOS.forEach(c=>o[c]=$('#'+c).value); o.copiar=$('#copiar').checked; o.traduzirJunto=$('#traduzirJunto').checked; SYCHK.forEach(c=>o[c]=$('#'+c).checked); localStorage.setItem('central', JSON.stringify(o)); }catch(e){} }
 function lembrar(){ try{ const o=JSON.parse(localStorage.getItem('central')||'{}'); CAMPOS.forEach(c=>{ if(o[c]!=null && o[c]!=='') $('#'+c).value=o[c]; }); if(o.copiar!=null) $('#copiar').checked=o.copiar; if(o.traduzirJunto!=null) $('#traduzirJunto').checked=o.traduzirJunto; if(!$('#motor').value) $('#motor').value='codex_cli'; SYCHK.forEach(c=>{ if(o[c]!=null) $('#'+c).checked=o[c]; }); syWhisper(); if(o.vista) mostrar(o.vista); }catch(e){} }
@@ -416,6 +416,7 @@ function cartao(j){
   if (saidas.length) acts.push(`<button data-a="abrir" data-c="${esc(saidas[saidas.length - 1])}">Mostrar resultado</button>`);
   if (REPETIVEIS.includes(j.tipo) && (j.status === 'erro' || j.status === 'cancelado' || j.status === 'interrompido')) acts.push(`<button data-a="repetir" data-id="${esc(j.id)}">Tentar de novo</button>`);
   acts.push(`<button data-a="log" data-id="${esc(j.id)}">${aberto === j.id ? 'Esconder registro' : 'Ver registro'}</button>`);
+  if (j.status === 'erro' || aberto === j.id) acts.push(`<button data-a="copiar" data-id="${esc(j.id)}">${copiado === j.id ? 'Copiado ✓' : j.status === 'erro' ? 'Copiar erro' : 'Copiar registro'}</button>`);
   const det = j.status === 'rodando' ? j.detalhe : (STATUS[j.status] + (j.status === 'erro' || j.status === 'interrompido' ? ': ' + j.detalhe : ''));
   const res = j.tipo === 'sincronizar' ? resultados(j) : '';
   const log = aberto === j.id ? `<pre class="log" id="log">${esc((j.log || []).join('\n') || 'Sem registro ainda.')}</pre>` : '';
@@ -478,6 +479,11 @@ $('#jobs').addEventListener('click', async e => {
         if (!x.ok) alert(x.erro || 'Não deu certo.');
       }
     }
+  }
+  if (a === 'copiar'){
+    const r = await api('/api/copiar_erro', {id: b.dataset.id});
+    if (r.ok){ copiado = b.dataset.id; setTimeout(() => { copiado = null; }, 3000); }
+    else alert('Não consegui copiar. ' + (r.erro || ''));
   }
   if (a === 'log') aberto = aberto === b.dataset.id ? null : b.dataset.id;
   if (a === 'repetir'){
