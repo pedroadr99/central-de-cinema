@@ -61,7 +61,7 @@
   --bg:#b8140e;--side:#160404;--panel:#9c100b;--panel2:#850d09;--line:#d6493e;
   --ink:#fff3e0;--mute:#f6cfc2;--dim:#dca196;--seat:#f2c230;--lamp:#f2c230;--ok:#b9f5c0;--bad:#ffe36e;--roxo:#ffd9f0;
   --on-seat:#1a0505;--on-lamp:#1a0505;
-  --grad:linear-gradient(115deg,#b8140e 0,#b8140e 70%,#160404 70%,#160404 71.6%,#c8170f 71.6%);
+  --grad:#b8140e;
   --log:#5e0805;
   --fonte-marca:"Sofia Sans Condensada","Arial Narrow",sans-serif;--marca-caixa:uppercase;--marca-esp:.02em;--marca-peso:800;
   --fonte-titulo:"Sofia Sans Condensada","Arial Narrow",sans-serif;--titulo-caixa:uppercase;--titulo-esp:.01em;--titulo-peso:800;
@@ -79,20 +79,21 @@
   --fonte-titulo:"Cascadia Mono",Consolas,"SF Mono",monospace;--titulo-caixa:uppercase;--titulo-esp:.04em;--titulo-peso:600;
 }
 :root[data-tema="swan"] :is(.form h2,.cab h2,.fila h2){text-shadow:0 0 8px rgba(59,255,110,.55)}
-:root[data-tema="swan"] .card img{filter:grayscale(.6) sepia(.3) hue-rotate(70deg) saturate(1.4) contrast(1.05);transition:filter .35s,transform .35s cubic-bezier(.2,.7,.3,1)}
-:root[data-tema="swan"] .card:hover img{filter:none}
 
-/* Technicolor: musicais e melodramas dos anos 40 e 50. Verde-esmeralda, rubi e dourado */
+/* Technicolor: as três cores puras do processo (vermelho, amarelo, azul) sobre um índigo profundo */
 :root[data-tema="technicolor"]{
-  --bg:#0f2a22;--side:#0b211a;--panel:#143429;--panel2:#1b4134;--line:#2c5a49;
-  --ink:#fbf1df;--mute:#c9d5c3;--dim:#93a796;--seat:#c0142f;--lamp:#e7b443;--ok:#9be3a0;--bad:#ff8a8a;--roxo:#d9b8ff;
-  --on-seat:#fff;--on-lamp:#0f2a22;
-  --grad:radial-gradient(1000px 560px at 85% -10%,rgba(46,120,92,.55),transparent 60%),#0f2a22;
-  --log:#081a14;
+  --bg:#13082f;--side:#0e0624;--panel:#1d0f46;--panel2:#271657;--line:#45308f;
+  --ink:#fff6e8;--mute:#dcccf3;--dim:#a998cc;--seat:#ec1030;--lamp:#ffd21a;--ok:#22d68c;--bad:#ff6b7d;--roxo:#ffb3f0;
+  --on-seat:#fff;--on-lamp:#13082f;
+  --grad:radial-gradient(760px 480px at 100% -8%,rgba(236,16,48,.42),transparent 62%),radial-gradient(700px 520px at -6% 105%,rgba(30,110,255,.42),transparent 62%),radial-gradient(520px 380px at 55% 115%,rgba(255,210,26,.20),transparent 62%),#13082f;
+  --log:#0a0420;
   --fonte-marca:"Sitka Display",Didot,"Bodoni 72",Georgia,serif;--marca-caixa:none;--marca-esp:0;--marca-peso:700;
   --fonte-titulo:"Sitka Display",Didot,"Bodoni 72",Georgia,serif;--titulo-caixa:none;--titulo-esp:-.01em;--titulo-peso:700;
 }
-:root[data-tema="technicolor"] .card img{filter:saturate(1.35) contrast(1.06)}
+:root[data-tema="technicolor"] .card img{filter:saturate(1.6) contrast(1.1)}
+:root[data-tema="technicolor"] :is(.form h2,.cab h2,.fila h2){background:linear-gradient(90deg,#ff3b55,#ffd21a 50%,#4d8dff);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-tema="technicolor"] .lado{border-top:6px solid;border-image:linear-gradient(90deg,#ec1030 0 33.3%,#ffd21a 33.3% 66.6%,#1e6eff 66.6%) 1}
+:root[data-tema="technicolor"] .card:hover .cap{box-shadow:0 0 0 2px #ffd21a,0 10px 30px rgba(236,16,48,.45)}
 
 /* Neon: neo-noir dos anos 80. Azul-noite, magenta e ciano; títulos com brilho de letreiro */
 :root[data-tema="neon"]{
@@ -107,6 +108,7 @@
 :root[data-tema="neon"] .form h2,:root[data-tema="neon"] .cab h2{text-shadow:0 0 6px rgba(255,46,136,.7),0 0 20px rgba(255,46,136,.35)}
 :root[data-tema="neon"] .card img{filter:hue-rotate(-15deg) saturate(1.3) contrast(1.1);transition:filter .35s,transform .35s cubic-bezier(.2,.7,.3,1)}
 :root[data-tema="neon"] .card:hover img{filter:none}
+:root[data-tema="neon"] .card:hover .cap{box-shadow:0 0 0 2px #ff2e88,0 0 12px 2px rgba(255,46,136,.85),0 0 34px 6px rgba(45,226,230,.35)}
 
 /* ---------------- temas de filmes e séries */
 /* O Grande Hotel Budapeste (Wes Anderson). Rosa da caixa da Mendl's, roxo do uniforme do mensageiro, vermelho do elevador (claro) */
@@ -126,12 +128,12 @@
 :root[data-tema="twinpeaks"] .card img{filter:contrast(1.1) saturate(.9)}
 
 /* amostras dos temas novos (Configurações e seletor do topo) */
-.amostra[data-amostra="escuro"] i:nth-child(1){background:#17181a}.amostra[data-amostra="escuro"] i:nth-child(2){background:#3a3d42}.amostra[data-amostra="escuro"] i:nth-child(3){background:#f6f6f7}
+.amostra[data-amostra="escuro"] i:nth-child(1){background:#0a1120}.amostra[data-amostra="escuro"] i:nth-child(2){background:#263a5c}.amostra[data-amostra="escuro"] i:nth-child(3){background:#cfe0ff}
 .amostra[data-amostra="noir"] i:nth-child(1){background:#0a0a0a}.amostra[data-amostra="noir"] i:nth-child(2){background:#f3f0e9}.amostra[data-amostra="noir"] i:nth-child(3){background:#d32f2b}
 .amostra[data-amostra="giallo"] i:nth-child(1){background:#0c0a07}.amostra[data-amostra="giallo"] i:nth-child(2){background:#f5c518}.amostra[data-amostra="giallo"] i:nth-child(3){background:#c8102e}
 .amostra[data-amostra="mosfilm"] i:nth-child(1){background:#b8140e}.amostra[data-amostra="mosfilm"] i:nth-child(2){background:#160404}.amostra[data-amostra="mosfilm"] i:nth-child(3){background:#f2c230}
 .amostra[data-amostra="swan"] i:nth-child(1){background:#000}.amostra[data-amostra="swan"] i:nth-child(2){background:#2fd35a}.amostra[data-amostra="swan"] i:nth-child(3){background:#ff3b2f}
-.amostra[data-amostra="technicolor"] i:nth-child(1){background:#0f2a22}.amostra[data-amostra="technicolor"] i:nth-child(2){background:#c0142f}.amostra[data-amostra="technicolor"] i:nth-child(3){background:#e7b443}
+.amostra[data-amostra="technicolor"] i:nth-child(1){background:#ec1030}.amostra[data-amostra="technicolor"] i:nth-child(2){background:#ffd21a}.amostra[data-amostra="technicolor"] i:nth-child(3){background:#1e6eff}
 .amostra[data-amostra="neon"] i:nth-child(1){background:#0b0d1a}.amostra[data-amostra="neon"] i:nth-child(2){background:#ff2e88}.amostra[data-amostra="neon"] i:nth-child(3){background:#2de2e6}
 .amostra[data-amostra="budapeste"] i:nth-child(1){background:#f3c6cc}.amostra[data-amostra="budapeste"] i:nth-child(2){background:#5b2a6e}.amostra[data-amostra="budapeste"] i:nth-child(3){background:#b8312f}
 .amostra[data-amostra="twinpeaks"] i:nth-child(1){background:#3d0508}.amostra[data-amostra="twinpeaks"] i:nth-child(2){background:#f4ece2}.amostra[data-amostra="twinpeaks"] i:nth-child(3){background:#d3202a}

@@ -1,7 +1,7 @@
 /* Temas com imagens (Twin Peaks, The Swan, Mosfilm). As paletas ficam em redesign.css; aqui só as camadas de imagem.
    Imagens em web/temas/<tema>/. Carregado depois de redesign.css. */
 
-/* ---------------------------------------------------------------- Twin Peaks */
+/* ---------------------------------------------------------------- The Black Lodge (Twin Peaks; id twinpeaks) */
 :root[data-tema="twinpeaks"]{--panel:rgba(18,3,5,.72);--panel2:rgba(30,5,8,.78);--line:rgba(255,220,210,.16);--side:#140304}
 :root[data-tema="twinpeaks"] .lado{background:linear-gradient(90deg,rgba(10,1,2,.62),rgba(10,1,2,.45));border-right:1px solid rgba(255,220,210,.08)}
 :root[data-tema="twinpeaks"] body{background:linear-gradient(180deg,rgba(18,1,3,.8),rgba(18,1,3,.62) 50%,rgba(8,0,1,.45)),url(/web/temas/twinpeaks/sala.webp) center bottom/cover fixed}
@@ -13,9 +13,7 @@
 
 /* ---------------------------------------------------------------- The Swan (Lost): terminal de fósforo verde */
 :root[data-tema="swan"] body{background:repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px),#000;background-attachment:fixed}
-:root[data-tema="swan"] .lado{position:relative}
-:root[data-tema="swan"] .lado::after{content:"";position:absolute;left:50%;bottom:140px;width:130px;height:130px;transform:translateX(-50%);background:url(/web/temas/swan/dharma.webp) center/contain no-repeat;opacity:.18;pointer-events:none;z-index:0}
-:root[data-tema="swan"] .lado>*{position:relative;z-index:1}
+:root[data-tema="swan"] nav .sep{min-height:0;margin:10px 0;background:url(/web/temas/swan/dharma.webp) center/auto min(120px,100%) no-repeat;opacity:.22}
 /* todo campo de digitar vira linha de comando: >: na frente, letra mono e cursor verde */
 :root[data-tema="swan"] :is(input[type=text],input:not([type]),input[type=search],input[type=number],textarea){font-family:"Cascadia Mono",Consolas,"SF Mono",monospace;color:#7dff9e;caret-color:#3bff6e;padding-left:2.6em;background:#000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Ctext x='0' y='15' font-family='Consolas,monospace' font-size='15' fill='%233bff6e'%3E%3E:%3C/text%3E%3C/svg%3E") 12px 50%/40px 20px no-repeat;text-shadow:0 0 6px rgba(59,255,110,.45)}
 :root[data-tema="swan"] textarea{background-position:12px 12px}
@@ -42,5 +40,24 @@
 #swanPorta .sp-msg{margin-top:18px;font-size:13px;color:#3f8a55;text-shadow:none}
 #swanPorta.erro .sp-caixa{border-color:#ff3b2f;color:#ff3b2f;box-shadow:0 0 40px rgba(255,59,47,.25);background:linear-gradient(90deg,#000 50%,rgba(0,0,0,.55)),url(/web/temas/swan/hieroglifos.webp) right center/auto 100% no-repeat #000}
 #swanPorta.erro input,#swanPorta.erro .sp-msg{color:#ff3b2f}
+#swanPorta.erro .sp-msg{font-size:26px;font-weight:700;letter-spacing:.18em;text-shadow:0 0 10px rgba(255,59,47,.7);animation:spPisca .35s steps(1) 4}
+@keyframes spPisca{50%{opacity:.15}}
 #swanPorta.ok .sp-msg{color:#7dff9e}
 @keyframes spEntra{from{opacity:0}}
+
+/* ---------------------------------------------------------------- Giallo: sangue escorrendo e respingo nos pôsteres */
+:root[data-tema="giallo"] body::before{content:"";position:fixed;top:0;left:236px;right:0;height:90px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='90' viewBox='0 0 240 90'%3E%3Cpath fill='%23a8001a' d='M0 0h240v14c-6 0-8 4-9 10-1 7-3 11-7 11s-6-5-6-12c0-5-3-8-8-8s-7 4-8 13c-1 16-3 40-9 40s-7-22-8-38c-1-9-4-13-10-13s-8 5-9 11c-1 5-3 8-6 8s-5-3-6-8c-1-5-4-8-9-8s-8 5-9 14c-1 12-3 24-8 24s-6-11-7-22c-1-9-4-13-9-13s-8 3-9 9c-1 4-3 6-5 6s-4-3-5-7c-1-5-4-8-9-8s-8 5-9 13c-1 10-3 19-7 19s-6-9-7-17c-1-8-4-12-9-12H0z'/%3E%3Cpath fill='%23d4122e' opacity='.55' d='M0 0h240v6c-10 0-14 3-16 6-3-4-9-6-16-6s-12 2-15 6c-4-4-10-6-18-6s-14 3-17 6c-4-4-10-6-17-6s-13 3-16 6c-3-4-9-6-16-6s-13 3-16 6c-3-4-9-6-16-6s-14 3-16 6C10 9 6 6 0 6z'/%3E%3C/svg%3E") 0 0/240px 90px repeat-x;pointer-events:none;z-index:30;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+:root[data-tema="giallo"] .card:hover .cap{box-shadow:0 0 0 2px #c8102e,0 12px 30px rgba(200,16,46,.55)}
+:root[data-tema="giallo"] .vazio{border-left:4px solid #c8102e}
+@media (max-width:1000px){:root[data-tema="giallo"] body::before{left:0}}
+
+/* ---------------------------------------------------------------- caixas de confirmação e aviso (todas os temas) */
+.dlg-fundo{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.62);display:grid;place-items:center;padding:20px;animation:spEntra .15s}
+.dlg{width:min(480px,100%);background:var(--side);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:22px 22px 18px;box-shadow:var(--sombra-alta,0 20px 50px rgba(0,0,0,.5))}
+.dlg-tx{margin:0 0 18px;font-size:16px;line-height:1.5;white-space:pre-line}
+.dlg-campo{width:100%;margin:-6px 0 18px}
+.dlg-bts{display:flex;justify-content:flex-end;gap:10px}
+.dlg-sim{min-height:40px;padding:0 20px;border:0;border-radius:6px;background:var(--seat);color:var(--on-seat);font-weight:700;font-size:15px;cursor:pointer}
+.dlg-bts .btn2{min-height:40px}
+:root[data-tema="swan"] .dlg{background:#000;border-color:#3bff6e;box-shadow:0 0 30px rgba(59,255,110,.25);font-family:"Cascadia Mono",Consolas,monospace;color:#7dff9e}
+:root[data-tema="swan"] .dlg-tx::before{content:">: "}

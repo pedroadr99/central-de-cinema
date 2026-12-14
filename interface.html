@@ -210,6 +210,32 @@ let vista = 'legendar', aberto = null, copiado = null, estado = {jobs: []}, prim
 function guardar(){ try{ const o={vista}; CAMPOS.forEach(c=>o[c]=$('#'+c).value); o.copiar=$('#copiar').checked; o.traduzirJunto=$('#traduzirJunto').checked; SYCHK.forEach(c=>o[c]=$('#'+c).checked); localStorage.setItem('central', JSON.stringify(o)); }catch(e){} }
 function lembrar(){ try{ const o=JSON.parse(localStorage.getItem('central')||'{}'); CAMPOS.forEach(c=>{ if(o[c]!=null && o[c]!=='') $('#'+c).value=o[c]; }); if(o.copiar!=null) $('#copiar').checked=o.copiar; if(o.traduzirJunto!=null) $('#traduzirJunto').checked=o.traduzirJunto; if(!$('#motor').value) $('#motor').value='codex_cli'; SYCHK.forEach(c=>{ if(o[c]!=null) $('#'+c).checked=o[c]; }); syWhisper(); if(o.vista) mostrar(o.vista); }catch(e){} }
 
+// caixas de confirmação e aviso no visual do app (no lugar das janelas do navegador)
+function caixaDialogo(msg, {ok = 'OK', cancelar = null, campo = false} = {}){
+  return new Promise(resolve => {
+    const ant = document.activeElement;
+    const f = document.createElement('div'); f.className = 'dlg-fundo';
+    f.innerHTML = `<div class="dlg" role="dialog" aria-modal="true"><p class="dlg-tx"></p>${campo ? '<input class="dlg-campo" type="text">' : ''}
+      <div class="dlg-bts">${cancelar ? '<button class="btn2 dlg-nao"></button>' : ''}<button class="dlg-sim"></button></div></div>`;
+    f.querySelector('.dlg-tx').textContent = msg;
+    f.querySelector('.dlg-sim').textContent = ok;
+    if (cancelar) f.querySelector('.dlg-nao').textContent = cancelar;
+    document.body.appendChild(f);
+    const inp = f.querySelector('.dlg-campo');
+    const fim = v => { f.remove(); document.removeEventListener('keydown', tecla, true); if (ant && ant.focus) ant.focus(); resolve(v); };
+    const sim = () => fim(campo ? inp.value.trim() : true), nao = () => fim(campo ? null : false);
+    const tecla = e => { if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); cancelar ? nao() : sim(); } else if (e.key === 'Enter' && (campo || e.target === document.body || e.target.closest('.dlg'))){ e.preventDefault(); sim(); } };
+    document.addEventListener('keydown', tecla, true);
+    f.querySelector('.dlg-sim').onclick = sim;
+    if (cancelar) f.querySelector('.dlg-nao').onclick = nao;
+    f.addEventListener('mousedown', e => { if (e.target === f && cancelar) nao(); });
+    (inp || f.querySelector('.dlg-sim')).focus();
+  });
+}
+const perguntar = msg => caixaDialogo(msg, {ok: 'OK', cancelar: 'Cancelar'});
+const avisar = msg => caixaDialogo(String(msg ?? ''), {ok: 'OK'});
+const perguntarTexto = msg => caixaDialogo(msg, {ok: 'Salvar', cancelar: 'Cancelar', campo: true});
+Object.assign(window, {perguntar, avisar, perguntarTexto});  // extra.js usa as mesmas caixas
 async function api(rota, corpo){
   const r = await fetch(rota, corpo ? {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(corpo)} : {});
   return r.json();
@@ -346,7 +372,7 @@ $('#sincronizar').addEventListener('click', async () => {
 });
 
 $('#cancelarTodos').addEventListener('click', async () => {
-  if (!confirm(`Tirar da fila as ${estado.na_fila} tarefas que ainda não começaram? A que está rodando continua.`)) return;
+  if (!await perguntar(`Tirar da fila as ${estado.na_fila} tarefas que ainda não começaram? A que está rodando continua.`)) return;
   await api('/api/cancelar_fila', {}); atualizar();
 });
 $('#limpar').addEventListener('click', async () => { await api('/api/limpar', {}); atualizar(); });
@@ -468,23 +494,23 @@ $('#jobs').addEventListener('click', async e => {
   const a = b.dataset.a;
   if (a === 'cancelar') await api('/api/cancelar', {id: b.dataset.id});
   if (a === 'abrir') await api('/api/abrir', {caminho: b.dataset.c});
-  if (a === 'se'){ const r = await api('/api/abrir', {caminho: b.dataset.c, editor: true}); if (!r.ok) alert('Não consegui abrir no Subtitle Edit.'); }
+  if (a === 'se'){ const r = await api('/api/abrir', {caminho: b.dataset.c, editor: true}); if (!r.ok) avisar('Não consegui abrir no Subtitle Edit.'); }
   if (a === 'usar'){
     const j = estado.jobs.find(x => x.id === b.dataset.id);
     const r = j && (j.resultados || [])[+b.dataset.i];
     if (r){
       const m = nomeArq(r.saida).match(/^(.*)\.sync-[^.]+(\.[^.]+)$/);
       const alvo = m ? m[1] + m[2] : 'a legenda principal do filme';
-      if (confirm(`Usar “${nomeArq(r.saida)}” como “${alvo}”?\n\nSe já existir uma legenda com esse nome, ela fica guardada como “${alvo}.bak”.`)){
+      if (await perguntar(`Usar “${nomeArq(r.saida)}” como “${alvo}”?\n\nSe já existir uma legenda com esse nome, ela fica guardada como “${alvo}.bak”.`)){
         const x = await api('/api/sync_usar', {id: j.id, i: +b.dataset.i});
-        if (!x.ok) alert(x.erro || 'Não deu certo.');
+        if (!x.ok) avisar(x.erro || 'Não deu certo.');
       }
     }
   }
   if (a === 'copiar'){
     const r = await api('/api/copiar_erro', {id: b.dataset.id});
     if (r.ok){ copiado = b.dataset.id; setTimeout(() => { copiado = null; }, 3000); }
-    else alert('Não consegui copiar. ' + (r.erro || ''));
+    else avisar('Não consegui copiar. ' + (r.erro || ''));
   }
   if (a === 'log') aberto = aberto === b.dataset.id ? null : b.dataset.id;
   if (a === 'repetir'){

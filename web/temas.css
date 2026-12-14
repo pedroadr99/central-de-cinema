@@ -9,21 +9,21 @@
   --grad:#2b0b16;--head:transparent;--log:#1a060c;
 }
 
-/* Escuro: par do Claro. Cinzas neutros, botão branco, sem cor no fundo */
+/* Escuro: par do Claro. azuis bem escuros, quase pretos */
 :root[data-tema="escuro"]{
-  --bg:#17181a;--side:#101113;--panel:#1f2023;--panel2:#26282b;--line:#44474d;
-  --ink:#f6f6f7;--mute:#b4b7bd;--dim:#9a9da4;--seat:#f6f6f7;--lamp:#ffe27a;--ok:#8fe3b4;--bad:#ffa3ab;--roxo:#d3c4ff;
-  --on-seat:#17181a;--on-lamp:#17181a;
-  --grad:#17181a;--log:#0b0c0d;
+  --bg:#0a1120;--side:#070d19;--panel:#0f1a2e;--panel2:#152339;--line:#263a5c;
+  --ink:#eef3fb;--mute:#a9b8d2;--dim:#8494b2;--seat:#cfe0ff;--lamp:#8fb4ff;--ok:#8fe3b4;--bad:#ffa3ab;--roxo:#c9c4ff;
+  --on-seat:#0a1120;--on-lamp:#0a1120;
+  --grad:#0a1120;--log:#060b15;
 }
 
-/* Claro (id papel): branco, botão preto */
+/* Claro (id papel): branco com azuis claros, botão azul-marinho */
 :root[data-tema="papel"]{
-  --bg:#ffffff;--side:#f3f3f4;--panel:#f3f3f4;--panel2:#e8e9eb;--line:#c9ccd1;
-  --ink:#17181a;--mute:#565a61;--dim:#646870;--seat:#17181a;--lamp:#9a2340;--ok:#0f6b48;--bad:#b3243c;--roxo:#5d3fc0;
+  --bg:#ffffff;--side:#eef3fb;--panel:#eef3fb;--panel2:#e0e9f7;--line:#c2d0e8;
+  --ink:#0d1a33;--mute:#3f4f6e;--dim:#5a6a88;--seat:#163a80;--lamp:#2456c8;--ok:#0f6b48;--bad:#b3243c;--roxo:#5d3fc0;
   --on-seat:#fff;--on-lamp:#fff;
   --grad:#fff;
-  --sombra:0 1px 2px rgba(20,24,40,.06),0 6px 20px rgba(20,24,40,.06);
-  --sombra-alta:0 2px 4px rgba(20,24,40,.08),0 14px 34px rgba(20,24,40,.16);
-  --log:#e8e9eb;--log-ink:#33363b;
+  --sombra:0 1px 2px rgba(13,26,51,.06),0 6px 20px rgba(13,26,51,.06);
+  --sombra-alta:0 2px 4px rgba(13,26,51,.08),0 14px 34px rgba(13,26,51,.16);
+  --log:#e0e9f7;--log-ink:#1d2a44;
 }

@@ -1,3 +1,12 @@
+## Novidades da 1.3.3
+
+- **Escuro e Claro em azuis**: o Escuro usa azuis quase pretos e o Claro, azuis claros, no lugar do preto e do cinza.
+- **Technicolor** refeito com as três cores puras do processo: vermelho, amarelo e azul, bem saturadas.
+- **Giallo** com sangue escorrendo no alto da tela e borda vermelha nos pôsteres. **Neon** com borda neon ao passar o mouse nos pôsteres.
+- O tema Twin Peaks agora se chama **The Black Lodge**. No **The Swan**, errar os números mostra SYSTEM FAILURE, o logo da Dharma não fica mais atrás do texto e os pôsteres voltam às cores originais.
+- **Mosfilm** sem a faixa diagonal no fundo.
+- As perguntas e avisos do app (como "Transcrever este filme?") agora aparecem numa caixa com as cores do tema, no lugar da janela do Windows.
+
 ## Novidades da 1.3.2
 
 - **Temas novos de correntes do cinema**: Mosfilm (vermelho soviético), Technicolor, Giallo e Neon, ao lado do Noir.

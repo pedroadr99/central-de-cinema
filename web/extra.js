@@ -202,21 +202,21 @@ async function acaoCena(a){
   if (a === 'outra'){ cenaQuadro[f.id] = ((cenaQuadro[f.id] || 0) + 1) % 10; try{ localStorage.setItem('cena-quadro', JSON.stringify(cenaQuadro)); }catch(_){} return redesenharCena(); }
   if (a === 'ignorar'){
     const r = await api('/api/filme/ignorar', {id: f.id, ignorar: true});
-    if (r.ok === false) return alert(r.erro || 'Não deu certo.');
+    if (r.ok === false) return avisar(r.erro || 'Não deu certo.');
     cenaAviso = {texto: `“${f.titulo_exibir}” saiu das pendências. Ele fica em Ignorados.`, desfazer: f.id, rota: 'ignorar'};
     proximaCena(); await carregarBib(); return desenharBib();
   }
   if (a === 'desfazer'){ const id = cenaAviso.desfazer; const rota = cenaAviso.rota; cenaAviso = null; await (rota === 'ignorar' ? api('/api/filme/ignorar', {id, ignorar: false}) : api('/api/filme/queimada', {id, idioma: ''})); await carregarBib(); cenaId = id; return desenharBib(); }
   if (a === 'queimada'){
     const r = await api('/api/filme/queimada', {id: f.id, idioma: bib.aceitos[0]});
-    if (r.ok === false) return alert(r.erro || 'Não deu certo.');
+    if (r.ok === false) return avisar(r.erro || 'Não deu certo.');
     cenaAviso = {texto: `“${f.titulo_exibir}” agora conta como legendado em ${ACEITA()}.`, desfazer: f.id};
     proximaCena(); await carregarBib(); return desenharBib();
   }
-  if (a === 'transcrever' && !confirm(`Transcrever “${f.titulo_exibir}” com o Whisper no idioma ${f.idioma_original ? nomeIdioma(f.idioma_original) : 'detectado'}? Leva alguns minutos.`)) return;
+  if (a === 'transcrever' && !await perguntar(`Transcrever “${f.titulo_exibir}” com o Whisper no idioma ${f.idioma_original ? nomeIdioma(f.idioma_original) : 'detectado'}? Leva alguns minutos.`)) return;
   const r = await api('/api/biblioteca/acao', {acao: a, ids: [f.id]});
   const erro = r.erro || (r.erros || [])[0];
-  if (erro) return alert(erro);
+  if (erro) return avisar(erro);
   const nome = {buscar_auto: 'Busca de legenda', transcrever: 'Transcrição', traduzir: 'Tradução', verificar: 'Conferência da sincronia'}[a];
   cenaAviso = {texto: `${nome} de “${f.titulo_exibir}” na fila.`};
   proximaCena(); CC.atualizar(); await vigiarFila(); redesenharCena();
@@ -295,12 +295,12 @@ el.addEventListener('click', async e => {
     if (lote) return emLote(lote.dataset.lote);
     const del = t.closest('[data-del]');
     if (del){ e.stopPropagation(); const v = cfg.visoes[+del.dataset.del];
-      if (confirm(`Apagar a visão “${v.nome}”?`)){ cfg.visoes.splice(+del.dataset.del, 1); await api('/api/config', {visoes: cfg.visoes}); desenharBib(); } return; }
+      if (await perguntar(`Apagar a visão “${v.nome}”?`)){ cfg.visoes.splice(+del.dataset.del, 1); await api('/api/config', {visoes: cfg.visoes}); desenharBib(); } return; }
     const vi = t.closest('[data-vi]');
     if (vi){ const v = cfg.visoes[+vi.dataset.vi]; filtro = Object.assign({status: '', diretor: '', pais: '', decada: '', genero: '', idioma: '', qualidade: '', imagem: ''}, v.filtro);
       busca = v.busca || ''; ordem = v.ordem || 'titulo'; visaoAtiva = v.nome; return desenharBib(); }
     if (t.closest('#bSalvarVisao')){
-      const nome = prompt('Nome da visão (ex.: Soviéticos sem legenda):'); if (!nome) return;
+      const nome = await perguntarTexto('Nome da visão (ex.: Soviéticos sem legenda):'); if (!nome) return;
       cfg.visoes = (cfg.visoes || []).filter(v => v.nome !== nome).concat([{nome, filtro: {...filtro}, busca, ordem}]);
       await api('/api/config', {visoes: cfg.visoes}); visaoAtiva = nome; return desenharBib();
     }
@@ -318,10 +318,10 @@ async function emLote(acao){
   let extra = '';
   if (acao === 'transcrever') extra = `\n\nO Whisper leva uns minutos por filme, um de cada vez.`;
   if (acao === 'buscar_auto') extra = `\n\nBaixa a melhor legenda de cada um (a que bate com o arquivo vem primeiro) e já verifica a sincronia. Conta no seu limite diário do OpenSubtitles.`;
-  if (!confirm(`Vou ${nomes[acao]} ${ids.length} filme(s).${extra}\n\nContinuar?`)) return;
+  if (!await perguntar(`Vou ${nomes[acao]} ${ids.length} filme(s).${extra}\n\nContinuar?`)) return;
   const r = await api('/api/biblioteca/acao', {acao, ids});
-  if (r.erro) alert(r.erro);
-  else if ((r.erros || []).length) alert(`${(r.ids || []).length} tarefa(s) na fila.\n\nNão deu para:\n` + r.erros.slice(0, 12).join('\n'));
+  if (r.erro) avisar(r.erro);
+  else if ((r.erros || []).length) avisar(`${(r.ids || []).length} tarefa(s) na fila.\n\nNão deu para:\n` + r.erros.slice(0, 12).join('\n'));
   CC.atualizar(); vigiarFila();
 }
 
@@ -447,7 +447,7 @@ async function acaoFicha(e){
   if (a === 'cescolher'){
     b.disabled = true; b.textContent = 'Aplicando…';
     const r = await api('/api/filme/corrigir', {id: f.id, tmdb: b.dataset.t});
-    if (!r.ok) return alert(r.erro || 'Não deu certo.');
+    if (!r.ok) return avisar(r.erro || 'Não deu certo.');
     painel = null; return recarregarFicha(f.id);
   }
   if (a === 'cdesfazer'){ await api('/api/filme/desfazer', {id: f.id}); painel = null; return recarregarFicha(f.id); }
@@ -459,7 +459,7 @@ async function acaoFicha(e){
   if (a === 'pescolher'){
     b.classList.add('on');
     const r = await api('/api/filme/poster', {id: f.id, caminho: b.dataset.c});
-    if (!r.ok) return alert(r.erro || 'Não deu certo.');
+    if (!r.ok) return avisar(r.erro || 'Não deu certo.');
     return recarregarFicha(f.id);
   }
   if (a === 'ppadrao'){ await api('/api/filme/poster_padrao', {id: f.id}); return recarregarFicha(f.id); }
@@ -468,24 +468,24 @@ async function acaoFicha(e){
     i.onchange = () => {
       const fr = new FileReader();
       fr.onload = async () => { const r = await api('/api/filme/enviar_poster', {id: f.id, dados: fr.result});
-        if (!r.ok) return alert(r.erro || 'Não deu certo.'); recarregarFicha(f.id); };
+        if (!r.ok) return avisar(r.erro || 'Não deu certo.'); recarregarFicha(f.id); };
       fr.readAsDataURL(i.files[0]);
     };
     i.click(); return;
   }
   if (a === 'letterboxd'){ await api('/api/abrir', {app: 'letterboxd', tmdb: f.tmdb}); return; }
   if (a === 'pasta') return api('/api/abrir', {caminho: f.video});
-  if (a === 'editor'){ const r = await api('/api/abrir', {caminho: b.dataset.l, editor: true}); if (!r.ok) alert('Não consegui abrir no Subtitle Edit.'); return; }
+  if (a === 'editor'){ const r = await api('/api/abrir', {caminho: b.dataset.l, editor: true}); if (!r.ok) avisar('Não consegui abrir no Subtitle Edit.'); return; }
   if (a === 'verificar'){ await api('/api/biblioteca/acao', {acao: 'verificar', id: f.id, legenda: b.dataset.l}); msg('Verificação na fila. Leva alguns segundos.'); }
   if (a === 'traduzir'){ const r = await api('/api/biblioteca/acao', {acao: 'traduzir', id: f.id, legenda: b.dataset.l}); msg((r.erros || [])[0] || 'Tradução na fila.'); }
   if (a === 'transcrever'){
-    if (!confirm(`Transcrever “${f.titulo_exibir}” com o Whisper no idioma ${nomeIdioma(f.idioma_original) || 'detectado'}? Leva alguns minutos.`)) return;
+    if (!await perguntar(`Transcrever “${f.titulo_exibir}” com o Whisper no idioma ${nomeIdioma(f.idioma_original) || 'detectado'}? Leva alguns minutos.`)) return;
     await api('/api/biblioteca/acao', {acao: 'transcrever', id: f.id}); msg('Transcrição na fila.');
   }
   if (a === 'corrigida'){
-    if (!confirm('Trocar a legenda pela versão corrigida? A atual fica guardada como .bak.')) return;
+    if (!await perguntar('Trocar a legenda pela versão corrigida? A atual fica guardada como .bak.')) return;
     const r = await api('/api/sync_corrigida', {legenda: b.dataset.l, video: f.video});
-    if (!r.ok) return alert(r.erro || 'Não deu certo.');
+    if (!r.ok) return avisar(r.erro || 'Não deu certo.');
     await carregarBib(); desenharBib(); return abrirFicha(f.id, true);
   }
   if (a === 'buscar'){
@@ -499,7 +499,7 @@ async function acaoFicha(e){
   if (a === 'baixar'){
     b.disabled = true; b.textContent = 'Baixando…';
     const r = await api('/api/legendas/baixar', {id: f.id, file_id: b.dataset.file, idioma: b.dataset.lang});
-    if (r.erro){ b.textContent = 'Erro'; return alert(r.erro); }
+    if (r.erro){ b.textContent = 'Erro'; return avisar(r.erro); }
     b.textContent = '✓ Baixada';
     msg(`Salva como ${r.alvo.split(/[\\/]/).pop()}${r.bak ? ' (a anterior virou .bak)' : ''}. A sincronia já está sendo verificada.` +
       (r.restantes != null ? ` Restam ${r.restantes} downloads hoje.` : ''));
@@ -531,7 +531,7 @@ function janelaAntigos(){
       const nomes = [...f.querySelectorAll('[data-ai]:checked')].map(c => entAntigos[+c.dataset.ai].nome);
       if (!nomes.length) return;
       const r = await api('/api/entrada/arrumar', {nomes});
-      f.remove(); alert(`${r.movidos} arquivo(s) movido(s)` + (r.falhas ? `, ${r.falhas} em uso (tente de novo depois)` : '') + '.'); desenharEntrada();
+      f.remove(); avisar(`${r.movidos} arquivo(s) movido(s)` + (r.falhas ? `, ${r.falhas} em uso (tente de novo depois)` : '') + '.'); desenharEntrada();
     }
   });
 }
@@ -562,8 +562,8 @@ el.addEventListener('click', async e => {
   const b = e.target.closest('[data-ea]'); if (!b) return;
   if (b.dataset.ea === 'abrir'){ const c = cfg || await carregarCfg(); api('/api/abrir', {caminho: c.entrada}); }
   if (b.dataset.ea === 'lista') return janelaAntigos();
-  if (b.dataset.ea === 'arrumar'){ const r = await api('/api/entrada/arrumar', {}); alert(`${r.movidos} arquivo(s) movido(s)` + (r.falhas ? `, ${r.falhas} em uso (tento depois)` : '') + '.'); desenharEntrada(); }
-  if (b.dataset.ea === 'desfazer'){ const r = await api('/api/entrada/desfazer', {para: b.dataset.p}); if (!r.ok) alert(r.erro); desenharEntrada(); }
+  if (b.dataset.ea === 'arrumar'){ const r = await api('/api/entrada/arrumar', {}); avisar(`${r.movidos} arquivo(s) movido(s)` + (r.falhas ? `, ${r.falhas} em uso (tento depois)` : '') + '.'); desenharEntrada(); }
+  if (b.dataset.ea === 'desfazer'){ const r = await api('/api/entrada/desfazer', {para: b.dataset.p}); if (!r.ok) avisar(r.erro); desenharEntrada(); }
 });
 
 // ------------------------------------------------------------ Organizar (o substituto do FileBot)
@@ -677,15 +677,15 @@ el.addEventListener('click', async e => {
   if (a === 'cescolher'){
     b.disabled = true; b.textContent = 'Aplicando…';
     const r = await api('/api/organizar/corrigir', {video, tmdb: b.dataset.t});
-    if (!r.ok) return alert(r.erro || 'Não deu certo.');
+    if (!r.ok) return avisar(r.erro || 'Não deu certo.');
     orgCorrigir = null; await carregarOrg(); orgMarcados.add(video); return desenharOrg();
   }
   if (a === 'organizar'){
     const its = org.itens.filter(x => orgMarcados.has(x.video));
     const links = its.filter(x => x.modo === 'link').length;
-    if (!confirm(`Organizar ${its.length} item(ns) na biblioteca?` + (links ? `\n${links} vêm de torrents: ganham um link na biblioteca e continuam semeando.` : '') + '\nDá para desfazer no Histórico.')) return;
+    if (!await perguntar(`Organizar ${its.length} item(ns) na biblioteca?` + (links ? `\n${links} vêm de torrents: ganham um link na biblioteca e continuam semeando.` : '') + '\nDá para desfazer no Histórico.')) return;
     const r = await api('/api/organizar', {acao: 'organizar', videos: its.map(x => x.video)});
-    if (r.erro) return alert(r.erro);
+    if (r.erro) return avisar(r.erro);
     orgMarcados = null; vigiarFila(); return;
   }
   if (a === 'salvarEstr'){ await api('/api/organizar', {acao: 'estrutura', estrutura: $('#oEstr').value}); await carregarOrg(); orgPlano = null; orgPrevia = null; return desenharOrg(); }
@@ -693,11 +693,11 @@ el.addEventListener('click', async e => {
   if (a === 'fecharReorg'){ orgPlano = null; return desenharOrg(); }
   if (a === 'aplicarReorg'){
     const n = orgPlano.mudancas.filter(m => !m.existe).length;
-    if (!confirm(`Mover ${n} pasta(s) de filmes para a nova estrutura?\nO Plex encontra os filmes no lugar novo na próxima varredura. Dá para desfazer no Histórico.`)) return;
-    const r = await api('/api/organizar', {acao: 'reorganizar'}); if (r.erro) return alert(r.erro);
+    if (!await perguntar(`Mover ${n} pasta(s) de filmes para a nova estrutura?\nO Plex encontra os filmes no lugar novo na próxima varredura. Dá para desfazer no Histórico.`)) return;
+    const r = await api('/api/organizar', {acao: 'reorganizar'}); if (r.erro) return avisar(r.erro);
     orgPlano = null; vigiarFila(); return;
   }
-  if (a === 'desfazer'){ if (!confirm('Desfazer esse lote? Os arquivos voltam para onde estavam.')) return; await api('/api/organizar', {acao: 'desfazer', lote: b.dataset.l}); vigiarFila(); return; }
+  if (a === 'desfazer'){ if (!await perguntar('Desfazer esse lote? Os arquivos voltam para onde estavam.')) return; await api('/api/organizar', {acao: 'desfazer', lote: b.dataset.l}); vigiarFila(); return; }
   if (a === 'addOrig'){ org.origens.push({pasta: '', modo: 'mover'}); return desenharOrg(); }
   if (a === 'tirarOrig'){ guardarOrigensTela(); org.origens.splice(+b.dataset.i, 1); return desenharOrg(); }
   if (a === 'salvarOrig'){ guardarOrigensTela(); await api('/api/organizar', {acao: 'origens', origens: org.origens}); await carregarOrg(); return desenharOrg(); }
@@ -808,7 +808,7 @@ el.addEventListener('click', async e => {
   const p = t.closest('[data-pasta]');
   if (p){ const r = await api('/api/escolher', {tipo: 'pasta', inicial: cfg[p.dataset.pasta]}); if ((r.arquivos || r.caminhos || [])[0]) el.querySelector(`[data-cfg="${p.dataset.pasta}"]`).value = (r.arquivos || r.caminhos)[0]; return; }
   const ap = t.closest('[data-apagar]');
-  if (ap){ if (!confirm('Apagar esta chave guardada?')) return; await api('/api/config', {segredos: {[ap.dataset.apagar]: ''}}); carregarBib(); return desenharConfig(); }
+  if (ap){ if (!await perguntar('Apagar esta chave guardada?')) return; await api('/api/config', {segredos: {[ap.dataset.apagar]: ''}}); carregarBib(); return desenharConfig(); }
   const ts = t.closest('[data-testar]');
   if (ts){ await salvarConfig(true); const m = ts.closest('[data-bloco]').querySelector('.msg'); m.textContent = 'Testando…'; m.className = 'msg';
     const r = await api('/api/testar', {servico: ts.dataset.testar}); m.textContent = r.msg; m.className = 'msg ' + (r.ok ? 'ok' : 'err'); return; }
@@ -860,7 +860,7 @@ function migrarLayout(){
 
 const TEMAS = [['', 'Cinema (Escuro)'], ['cinemateca', 'Cinema (Claro)'], ['escuro', 'Escuro'], ['papel', 'Claro'],
   ['mosfilm', 'Mosfilm'], ['technicolor', 'Technicolor'], ['noir', 'Noir'], ['giallo', 'Giallo'], ['neon', 'Neon'],
-  ['budapeste', 'O Grande Hotel Budapeste'], ['twinpeaks', 'Twin Peaks'], ['swan', 'The Swan']];
+  ['budapeste', 'O Grande Hotel Budapeste'], ['twinpeaks', 'The Black Lodge'], ['swan', 'The Swan']];
 function aplicarLayout(){
   const r = document.documentElement.style;
   for (const [v] of VARS) r.removeProperty(v);
@@ -1079,7 +1079,7 @@ document.addEventListener('click', async e => {
   const a = t.id === 'editarLayout' ? 'editar' : t.dataset.lay;
   if (a === 'editar') return alternarEdicao();
   if (a === 'reset'){
-    if (!confirm('Voltar cores, fonte, textos e a ordem dos blocos ao padrão?')) return;
+    if (!await perguntar('Voltar cores, fonte, textos e a ordem dos blocos ao padrão?')) return;
     layout = {}; await api('/api/layout', {}); location.reload();
   }
   if (a === 'export'){
@@ -1089,7 +1089,7 @@ document.addEventListener('click', async e => {
   }
   if (a === 'import'){
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-    i.onchange = async () => { try{ layout = JSON.parse(await i.files[0].text()); await api('/api/layout', layout); location.reload(); } catch(_){ alert('Esse arquivo não é um layout válido.'); } };
+    i.onchange = async () => { try{ layout = JSON.parse(await i.files[0].text()); await api('/api/layout', layout); location.reload(); } catch(_){ avisar('Esse arquivo não é um layout válido.'); } };
     i.click();
   }
 }, true);
@@ -1119,7 +1119,7 @@ function portaSwan(fim){
     if (e.key !== 'Enter') return;
     const certo = i.value.replace(/[^0-9]+/g, ' ').trim() === NUM;
     if (certo){ f.classList.add('ok'); $('#spMsg').textContent = 'Executado.'; setTimeout(() => sair(true), 700); }
-    else { f.classList.add('erro'); $('#spMsg').textContent = 'Errado.'; i.disabled = true; setTimeout(() => sair(false), 1400); }
+    else { f.classList.add('erro'); $('#spMsg').textContent = 'SYSTEM FAILURE'; i.disabled = true; setTimeout(() => sair(false), 1400); }
   });
   f.addEventListener('mousedown', e => { if (e.target === f) sair(false); });
 }
