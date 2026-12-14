@@ -133,7 +133,7 @@ function blocoConfig(){
   if (!tem) return '';
   const m = modo();
   return `<div class="bloco" data-bloco="cfg-ingrid"><h3>Ingrid</h3>
-    <p style="color:var(--mute);font-size:13px;margin:0 0 12px">A lanterninha da Central: guia a configuração, os tutoriais e avisa quando algo dá errado. Você escolhe quanto ela aparece.</p>
+    <p style="color:var(--mute);font-size:13px;margin:0 0 12px">A lanterninha do Kinoglaz: guia a configuração, os tutoriais e avisa quando algo dá errado. Você escolhe quanto ela aparece.</p>
     <div class="ing-modos">${MODOS.map(([v, n, d]) => `<button class="ing-modo ${m === v ? 'on' : ''}" data-ingrid="${v}">
       ${v === 'classico' ? '<span class="ing-cl">Aa</span>' : avatar(v === 'completa' ? 'feliz' : 'atenta')}<b>${n}</b><small>${d}</small></button>`).join('')}</div>
     <div class="ing-ia">

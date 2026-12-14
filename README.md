@@ -1,4 +1,6 @@
-# Central de Cinema
+# Kinoglaz
+
+Antes chamado Central de Cinema; o instalador e as pastas ainda usam o nome antigo.
 
 Painel local para cuidar de uma biblioteca de filmes no Windows e no Mac: organiza os filmes que chegam, acha e sincroniza legendas, transcreve com o Whisper, traduz com IA e baixa vídeos. Tudo roda no seu PC, numa janela própria.
 

@@ -149,7 +149,7 @@ def identificar_janela():
     if INSTALADO:
         comando, icone = f'"{EXE_JANELA}"', EXE_JANELA
     loja = abrir_loja(ctypes.windll.shell32.SHGetPropertyStoreForWindow, ctypes.c_void_p(hwnd))
-    gravar_propriedades(loja, [(2, comando), (4, "Central de Cinema"),
+    gravar_propriedades(loja, [(2, comando), (4, "Kinoglaz"),
                                (3, f"{icone},0"), (5, APP_ID)])
 
 
@@ -168,7 +168,7 @@ def ao_mostrar():
     try:
         hwnd = int(janela.native.Handle.ToInt64())
     except Exception:
-        hwnd = ctypes.windll.user32.FindWindowW(None, "Central de Cinema") if os.name == "nt" else 0
+        hwnd = ctypes.windll.user32.FindWindowW(None, "Kinoglaz") if os.name == "nt" else 0
     if hwnd and os.name == "nt" and ICONE.exists():
         u = ctypes.windll.user32
         u.LoadImageW.restype = ctypes.c_void_p
@@ -195,7 +195,7 @@ def main():
                 raise RuntimeError("o WebView2 não está neste computador")
         import webview
         webview.settings["ALLOW_DOWNLOADS"] = True
-        janela = webview.create_window("Central de Cinema", url, js_api=Api(), width=1240, height=860,
+        janela = webview.create_window("Kinoglaz", url, js_api=Api(), width=1240, height=860,
                                        min_size=(900, 600), background_color="#120a0e", text_select=True)
         janela.events.shown += ao_mostrar
         if os.name == "nt":

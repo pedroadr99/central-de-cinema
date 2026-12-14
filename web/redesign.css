@@ -6,7 +6,7 @@
 @font-face{font-family:"Sofia Sans Condensada";src:url(/web/fontes/sofia-sans-condensada.woff2) format("woff2");font-weight:500 800;font-display:block}
 
 /* ================================================================ identidade por tema
-   --fonte-marca/--marca-*: o nome no menu · --fonte-titulo: títulos das telas · --filete: a linha decorativa sob o nome */
+   --fonte-marca/--marca-*: o nome no menu · --fonte-titulo: títulos das telas */
 :root{
   --fonte:"Sofia Sans","Segoe UI",-apple-system,system-ui,sans-serif;--tam:16px;
   --legenda:#ffe27a;
@@ -15,32 +15,23 @@
   --marca-caixa:none;--marca-esp:0;--marca-peso:800;--marca-tam:34px;
   --fonte-titulo:"Sofia Sans Condensada","Arial Narrow","Avenir Next Condensed",sans-serif;
   --titulo-caixa:none;--titulo-esp:0;--titulo-peso:800;--titulo-escala:1;
-  --filete:none;--filete-alt:0px;--filete-brilho:none;
 }
 :root[data-tema]:not([data-tema="escuro"],[data-tema="papel"]){--marca-tam:24px;--titulo-escala:.8}
 :root[data-tema="meianoite"]{
   --fonte-marca:"Segoe UI Variable Display","Segoe UI",-apple-system,"SF Pro Display",sans-serif;--marca-caixa:none;--marca-esp:-.01em;--marca-peso:300;
   --fonte-titulo:"Segoe UI Variable Display","Segoe UI",-apple-system,"SF Pro Display",sans-serif;--titulo-caixa:none;--titulo-esp:-.015em;--titulo-peso:300;
-  --filete:linear-gradient(90deg,transparent,var(--seat) 20%,var(--lamp) 50%,var(--seat) 80%,transparent);--filete-alt:1px;--filete-brilho:none;
 }
 :root[data-tema="ametista"]{
   --fonte-marca:"Segoe UI Variable Display","Segoe UI",-apple-system,"SF Pro Rounded","SF Pro Display",sans-serif;--marca-caixa:none;--marca-esp:-.01em;--marca-peso:800;
   --fonte-titulo:"Segoe UI Variable Display","Segoe UI",-apple-system,"SF Pro Rounded",sans-serif;--titulo-caixa:none;--titulo-esp:-.02em;--titulo-peso:800;
-  --filete:linear-gradient(90deg,var(--seat),var(--lamp),var(--roxo));--filete-alt:2px;--filete-brilho:none;
 }
 :root[data-tema="grafite"]{
   --fonte-marca:"Cascadia Code","Cascadia Mono",Consolas,"SF Mono",monospace;--marca-caixa:uppercase;--marca-esp:.14em;--marca-peso:600;
   --fonte-titulo:"Bahnschrift","Segoe UI Variable Display",-apple-system,sans-serif;--titulo-caixa:none;--titulo-esp:0;--titulo-peso:600;
-  /* marcas de régua de timecode */
-  --filete:repeating-linear-gradient(90deg,var(--lamp) 0 1px,transparent 1px 12px),repeating-linear-gradient(90deg,var(--lamp) 0 1px,transparent 1px 60px);
-  --filete-alt:5px;--filete-brilho:none;
 }
 :root[data-tema="sepia"]{
   --fonte-marca:Georgia,"Palatino Linotype","Book Antiqua",Cambria,serif;--marca-caixa:none;--marca-esp:.01em;--marca-peso:400;
   --fonte-titulo:Georgia,"Palatino Linotype",Cambria,serif;--titulo-caixa:none;--titulo-esp:0;--titulo-peso:400;
-  /* filete duplo de cartela de filme mudo */
-  --filete:linear-gradient(var(--lamp),var(--lamp)) 0 0/100% 1px no-repeat,linear-gradient(var(--lamp),var(--lamp)) 0 100%/100% 1px no-repeat;
-  --filete-alt:5px;--filete-brilho:none;
 }
 /* Noir: preto e branco, vermelho de claquete; pôsteres em preto e branco até passar o mouse */
 :root[data-tema="noir"]{
@@ -51,8 +42,6 @@
   --log:#050505;
   --fonte-marca:Georgia,"Times New Roman",serif;--marca-caixa:uppercase;--marca-esp:.18em;--marca-peso:700;
   --fonte-titulo:Georgia,"Times New Roman",serif;--titulo-caixa:none;--titulo-esp:-.01em;--titulo-peso:700;
-  /* perfuração de película */
-  --filete:repeating-linear-gradient(90deg,rgba(243,240,233,.55) 0 9px,transparent 9px 18px);--filete-alt:4px;--filete-brilho:none;
 }
 :root[data-tema="noir"] .card img{filter:grayscale(1) contrast(1.08);transition:filter .35s,transform .35s cubic-bezier(.2,.7,.3,1)}
 :root[data-tema="noir"] .card:hover img{filter:none}
@@ -68,9 +57,6 @@
   --log:#f1ebdf;--log-ink:#3d372e;
   --fonte-marca:"Sitka Display",Didot,"Bodoni 72",Georgia,serif;--marca-caixa:uppercase;--marca-esp:.16em;--marca-peso:600;
   --fonte-titulo:"Sitka Display",Didot,"Bodoni 72",Georgia,serif;--titulo-caixa:none;--titulo-esp:-.01em;--titulo-peso:600;
-  /* fio grosso preto + fio fino vermelho, como capa de catálogo */
-  --filete:linear-gradient(var(--ink),var(--ink)) 0 0/100% 3px no-repeat,linear-gradient(var(--seat),var(--seat)) 0 100%/100% 1px no-repeat;
-  --filete-alt:6px;--filete-brilho:none;
 }
 
 /* amostras dos temas novos (Configurações e seletor do topo) */
@@ -92,7 +78,11 @@ main{grid-template-columns:236px minmax(0,1fr) minmax(0,1.05fr)}
 main.largo{grid-template-columns:236px minmax(0,1fr)}
 .lado{background:var(--side);display:flex;flex-direction:column;overflow:auto;padding:20px 12px 14px;min-height:0}
 .nav-marca{padding:0 14px 10px;flex:none}
-.nav-marca::after{content:"";display:block;height:var(--filete-alt);margin-top:12px;background:var(--filete);filter:var(--filete-brilho)}
+/* sem filete sob o nome: o logotipo já identifica o app (pedido do Pedro, dez/2026) */
+/* logotipo Kinoglaz: some quando a pessoa dá outro nome ao app no modo de edição */
+.nav-marca .logo-k{display:none;height:44px;width:auto;max-width:100%;overflow:visible}
+body:not(.editando) .nav-marca.padrao .logo-k{display:block}
+body:not(.editando) .nav-marca.padrao h1.marca{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 h1.marca{font-family:var(--fonte-marca);font-size:var(--marca-tam);line-height:.92;font-weight:var(--marca-peso);letter-spacing:var(--marca-esp);text-transform:var(--marca-caixa);color:var(--ink);margin:0}
 .lado nav{background:none;border:0;padding:0;gap:2px;flex:1 0 auto}
 .lado nav button{gap:12px;min-height:42px;padding:0 14px;border-radius:6px;font-size:16px;font-weight:500;color:var(--mute)}
@@ -305,7 +295,7 @@ body.editando .corpo-bib>.bloco[data-bloco]{display:block;flex:1 0 100%}
 @media (max-width:1000px){
   main,main.largo{grid-template-columns:1fr}
   .lado{padding:14px 16px;overflow:visible}
-  .nav-marca{padding:2px 8px 18px}.nav-marca::after{display:none}
+  .nav-marca{padding:2px 8px 18px}
   h1.marca{font-size:26px}
   .lado nav{flex-direction:row;flex-wrap:wrap;gap:2px 4px;flex:none}
   .lado nav button{padding:0 10px}

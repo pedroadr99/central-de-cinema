@@ -20,12 +20,12 @@ const GUIAS = {
     'Crie uma conta em <b>themoviedb.org</b> (Entrar → Cadastre-se) e confirme o e-mail.',
     'Clique na sua foto no canto de cima → <b>Configurações</b> → <b>API</b> no menu da esquerda.',
     'Em “Pedir uma chave de API”, escolha <b>Developer</b> e aceite os termos.',
-    'No formulário, marque uso <b>Pessoal</b>. Nome do aplicativo: “Central de Cinema”. No campo URL pode pôr qualquer endereço (o do seu Letterboxd, por exemplo). Preencha o resumo com uma frase e envie.',
+    'No formulário, marque uso <b>Pessoal</b>. Nome do aplicativo: “Kinoglaz”. No campo URL pode pôr qualquer endereço (o do seu Letterboxd, por exemplo). Preencha o resumo com uma frase e envie.',
     'Na mesma página aparece a <b>Chave da API</b> (uma sequência curta de letras e números). Copie e cole aqui.']],
   os: ['Como criar a chave do OpenSubtitles (grátis, uns 2 minutos)', [
     'Use o <b>opensubtitles.com</b> (o .com, não o .org). Crie a conta e confirme o e-mail.',
     'Entre e abra <b>opensubtitles.com/consumers</b> (ou: sua foto → API consumers).',
-    'Clique em <b>New consumer</b>, dê um nome (“Central de Cinema”) e salve.',
+    'Clique em <b>New consumer</b>, dê um nome (“Kinoglaz”) e salve.',
     'Copie a <b>API Key</b> que aparece no consumer criado e cole aqui. Não é o token, é a API Key.',
     'Usuário e senha logo abaixo são os mesmos da conta: com eles a cota diária de downloads aumenta.']],
   azure: ['Como criar a chave do Azure Translator (grátis até 2 milhões de caracteres por mês)', [
@@ -52,7 +52,7 @@ function chave(id, rotulo, ajuda, teste){
 }
 
 const PASSOS = [
-  {t: 'Bem-vindo à Central de Cinema', h: () => `<p>Em alguns minutos vamos deixar tudo pronto: onde ficam seus filmes, como os downloads chegam, as chaves dos serviços e o tradutor de legendas.</p>
+  {t: 'Bem-vindo ao Kinoglaz', h: () => `<p>Em alguns minutos vamos deixar tudo pronto: onde ficam seus filmes, como os downloads chegam, as chaves dos serviços e o tradutor de legendas.</p>
     <p>O caminho de um filme novo fica assim:</p>
     <ol><li>O download cai em Downloads e a <b>Entrada</b> separa vídeos, legendas e torrents.</li>
       <li>O <b>Organizar</b> identifica o filme, dá o nome certo e coloca na pasta da biblioteca.</li>
@@ -110,7 +110,7 @@ const PASSOS = [
 
 // falas da Ingrid em cada passo (expressão, texto)
 const FALAS = [
-  ['feliz', 'Oi! Eu sou a Ingrid, a lanterninha da Central. Em uns cinco minutos eu deixo a sua biblioteca pronta.'],
+  ['feliz', 'Oi! Eu sou a Ingrid, a lanterninha do Kinoglaz. Em uns cinco minutos eu deixo a sua biblioteca pronta.'],
   ['explicando', 'Primeiro, os bastidores. O que tem ✓ já está no lugar. Se aparecer Baixar, é só clicar que eu espero aqui. Dos tradutores, basta um.'],
   ['explicando', 'Agora, onde mora cada coisa. Já deixei sugestões. A Entrada é a sala de espera: os arquivos passam por ela e seguem para a biblioteca.'],
   ['pensando', 'Você baixa por torrent? Se sim, me diz onde o qBittorrent salva os filmes. Eu mostro o que ajustar lá, e o torrent continua semeando.'],

@@ -1,3 +1,9 @@
+## Novidades da 1.3.0
+
+- **O app agora se chama Kinoglaz**, com logo e ícone novos. O logo no menu acompanha as cores de cada tema.
+- As linhas decorativas abaixo do nome saíram de todos os temas.
+- É o mesmo app de antes: instale por cima e filmes, chaves e configurações continuam lá. O instalador, o atalho e a pasta do programa ainda se chamam "Central de Cinema", para a atualização não perder nada.
+
 ## Novidades da 1.2.5
 
 - Botão **Letterboxd** no menu, junto de Plex, qBittorrent e Subtitle Edit. Abre o site no seu navegador.

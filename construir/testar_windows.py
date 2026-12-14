@@ -40,7 +40,7 @@ def abre(*args):
 
 def janela_aberta():
     for _ in range(40):
-        if ctypes.windll.user32.FindWindowW(None, "Central de Cinema"):
+        if ctypes.windll.user32.FindWindowW(None, "Kinoglaz"):
             return True
         time.sleep(0.5)
     return False

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#2b0b16"/><clipPath id="k"><rect width="100" height="100" rx="22"/></clipPath><path clip-path="url(#k)" d="M0 80 L100 32 L100 54 L0 102 Z" fill="#3a0f1e"/><g transform="translate(3,3) scale(.94)"><path d="M4 50 C22 19 78 19 96 50 C78 81 22 81 4 50 Z" fill="#c22a55"/>
+<circle cx="50" cy="50" r="27" fill="#2b0b16"/>
+<path d="M70.35 38.25 A23.5 23.5 0 1 1 50.00 26.50" fill="none" stroke="#ffe27a" stroke-width="4.2" stroke-linecap="butt"/>
+<circle cx="50" cy="50" r="15.5" fill="none" stroke="#c22a55" stroke-width="2.2"/>
+<polygon points="58.21,52.20 52.20,58.21 43.99,56.01 41.79,47.80 47.80,41.79 56.01,43.99" fill="#ffe27a"/>
+<circle cx="64.5" cy="35.5" r="3" fill="#fbf3f0"/></g></svg>

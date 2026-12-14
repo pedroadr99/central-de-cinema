@@ -303,7 +303,7 @@ def texto_do_erro(j):
     """O que o botão Copiar erro leva: o suficiente para alguém entender o problema sem ver a tela."""
     import platform
     quando = time.strftime("%d/%m/%Y %H:%M", time.localtime(j.get("fim") or j.get("criado") or time.time()))
-    partes = [f"Central de Cinema {versao()} · {platform.system()} {platform.release()} · {quando}",
+    partes = [f"Kinoglaz {versao()} · {platform.system()} {platform.release()} · {quando}",
               f"Tarefa: {j['titulo']} ({j['tipo']})", f"Situação: {j['status']} · {j.get('detalhe') or ''}"]
     if j["params"].get("arquivo") or j["params"].get("video"):
         partes.append(f"Arquivo: {j['params'].get('arquivo') or j['params'].get('video')}")
@@ -680,7 +680,7 @@ def estado_ferramentas(forcar=False):
                            and x["status"] in ("fila", "rodando", "cancelando") for x in jobs.values())
         gb = f"{(m['ocupado_mb'] if m['pronto'] else m['falta_mb']) / 1000:.1f} GB".replace(".", ",")
         lista.append({"id": "modelo", "nome": "Whisper", "instalada": versao(), "nova": "", "em_dia": True if m["pronto"] else None,
-                      "desc": "Transcreve a fala dos filmes. O motor vem com a Central e é atualizado junto com ela",
+                      "desc": "Transcreve a fala dos filmes. O motor vem com o Kinoglaz e é atualizado junto com ela",
                       "texto": f"Modelo medium pronto · {gb}" if m["pronto"] else "Baixando o modelo. Acompanhe na Fila" if baixando
                       else f"Falta baixar o modelo medium ({gb})",
                       "botao": "" if m["pronto"] or baixando else "Baixar"})
