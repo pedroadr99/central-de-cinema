@@ -1085,7 +1085,7 @@ document.addEventListener('click', async e => {
   if (a === 'export'){
     const l = document.createElement('a');
     l.href = URL.createObjectURL(new Blob([JSON.stringify(layout, null, 1)], {type: 'application/json'}));
-    l.download = 'layout-central-de-cinema.json'; l.click();
+    l.download = 'layout-kinoglaz.json'; l.click();
   }
   if (a === 'import'){
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';

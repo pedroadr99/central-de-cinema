@@ -1,17 +1,21 @@
-﻿; Instalador da Central de Cinema (Inno Setup 6). Gerado por construir.ps1.
+﻿; Instalador do Kinoglaz (Inno Setup 6). Gerado por construir.ps1.
 ; Instala só para o usuário atual, sem pedir administrador. As configurações ficam fora da pasta do programa,
 ; então atualizar ou reinstalar não mexe nelas.
 #ifndef Versao
   #define Versao "1.0.0"
 #endif
-#define Nome "Central de Cinema"
+#define Nome "Kinoglaz"
+; nome do app até a 1.3.3: o AppId é o mesmo, e preparar.ps1 traz a pasta do programa para o nome novo
+#define NomeAntigo "Central de Cinema"
 
 [Setup]
 AppId={{7C1E0E2B-5B0D-4F0C-9C55-CE27A1C13E10}
 AppName={#Nome}
 AppVersion={#Versao}
-AppPublisher=Central de Cinema
-DefaultDirName={localappdata}\Programs\{#Nome}
+AppPublisher=Kinoglaz
+DefaultDirName={code:PastaDoPrograma}
+UsePreviousAppDir=no
+UsePreviousGroup=no
 DefaultGroupName={#Nome}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
@@ -19,7 +23,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 OutputDir=..\saida
-OutputBaseFilename=Instalar-Central-de-Cinema-{#Versao}
+OutputBaseFilename=Instalar-Kinoglaz-{#Versao}
 SetupIconFile=..\icone.ico
 UninstallDisplayIcon={app}\CentralDeCinema.exe
 Compression=lzma2/max
@@ -37,6 +41,14 @@ Name: "area"; Description: "Criar um atalho na área de trabalho"
 [InstallDelete]
 ; numa atualização, tira as bibliotecas da versão anterior antes de copiar as novas
 Type: filesandordirs; Name: "{app}\_internal"
+; atalhos com o nome antigo
+Type: files; Name: "{autodesktop}\{#NomeAntigo}.lnk"; Check: ParaValer
+Type: files; Name: "{userprograms}\{#NomeAntigo}\{#NomeAntigo}.lnk"; Check: ParaValer
+Type: dirifempty; Name: "{userprograms}\{#NomeAntigo}"; Check: ParaValer
+
+[Dirs]
+; a pasta pode já existir (veio renomeada): sem isto a desinstalação a deixaria vazia para trás
+Name: "{app}"; Flags: uninsalwaysuninstall
 
 [Files]
 Source: "preparar.ps1"; Flags: dontcopy
@@ -52,7 +64,7 @@ Name: "{group}\{#Nome}"; Filename: "{app}\CentralDeCinema.exe"; AppUserModelID: 
 Name: "{autodesktop}\{#Nome}"; Filename: "{app}\CentralDeCinema.exe"; AppUserModelID: "CentralDeCinema.App"; Tasks: area; Check: ParaValer
 
 [Run]
-Filename: "{app}\CentralDeCinema.exe"; Parameters: "--instalador"; Description: "Abrir a {#Nome}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\CentralDeCinema.exe"; Parameters: "--instalador"; Description: "Abrir o {#Nome}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "{cmd}"; Parameters: "/C taskkill /F /T /IM CentralDeCinema.exe & taskkill /F /T /IM CentralMotor.exe"; Flags: runhidden; RunOnceId: "fechar"
@@ -72,6 +84,18 @@ begin
       Result := False;
 end;
 
+// A mesma pasta de antes; quem está na pasta padrão com o nome antigo passa para a de nome novo.
+function PastaDoPrograma(Param: String): String;
+var
+  Antes: String;
+begin
+  Result := ExpandConstant('{localappdata}\Programs\{#Nome}');
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{7C1E0E2B-5B0D-4F0C-9C55-CE27A1C13E10}_is1',
+      'Inno Setup: App Path', Antes) and (Antes <> '') then
+    if CompareText(RemoveBackslashUnlessRoot(Antes), ExpandConstant('{localappdata}\Programs\{#NomeAntigo}')) <> 0 then
+      Result := Antes;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   R: Integer;
@@ -81,16 +105,23 @@ begin
     Exit;
   ExtractTemporaryFile('preparar.ps1');
   Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\preparar.ps1') + '" -Destino "'
-    + ExpandConstant('{app}') + '" -Pessoal "' + ExpandConstant('{localappdata}\Central de Cinema') + '"', '', SW_HIDE, ewWaitUntilTerminated, R);
+    + ExpandConstant('{app}') + '" -Pessoal "' + ExpandConstant('{localappdata}\{#Nome}') + '" -DestinoAntigo "'
+    + ExpandConstant('{localappdata}\Programs\{#NomeAntigo}') + '" -PessoalAntigo "' + ExpandConstant('{localappdata}\{#NomeAntigo}') + '"', '', SW_HIDE, ewWaitUntilTerminated, R);
 end;
 
 procedure CurUninstallStepChanged(Passo: TUninstallStep);
 begin
   if (Passo = usPostUninstall) and ParaValer then
+  begin
     DeleteFile(ExpandConstant('{userstartup}\{#Nome} (segundo plano).lnk'));
+    DeleteFile(ExpandConstant('{userstartup}\{#NomeAntigo} (segundo plano).lnk'));
+  end;
   if (Passo = usPostUninstall) and not UninstallSilent then
     if MsgBox('Apagar também as suas configurações, chaves e o modelo de transcrição?' + #13#10 + #13#10 +
               'Escolha Não se pretende instalar de novo. Os seus filmes e legendas não são tocados em nenhum caso.',
               mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
-      DelTree(ExpandConstant('{localappdata}\Central de Cinema'), True, True, True);
+    begin
+      DelTree(ExpandConstant('{localappdata}\{#Nome}'), True, True, True);
+      DelTree(ExpandConstant('{localappdata}\{#NomeAntigo}'), True, True, True);
+    end;
 end;

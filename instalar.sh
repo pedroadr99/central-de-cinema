@@ -1,5 +1,5 @@
 #!/bin/bash
-# Instalador da Central de Cinema para Mac com Apple Silicon (M1 ou mais novo).
+# Instalador do Kinoglaz para Mac com Apple Silicon (M1 ou mais novo).
 # Uso: abra o Terminal, arraste esta pasta para ele depois de digitar "cd " e rode:  bash instalar.sh
 # Pode rodar de novo para consertar ou atualizar.
 set -e
@@ -48,7 +48,7 @@ if [ ! -x "$TOOLS/alass/alass-cli" ]; then
 fi
 
 passo "App na pasta Aplicativos"
-APP="$HOME/Applications/Central de Cinema.app"
+APP="$HOME/Applications/Kinoglaz.app"
 mkdir -p "$APP/Contents/MacOS"
 cat > "$APP/Contents/MacOS/central" <<EOF
 #!/bin/bash
@@ -60,7 +60,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>Central de Cinema</string>
+  <key>CFBundleName</key><string>Kinoglaz</string>
   <key>CFBundleIdentifier</key><string>com.centraldecinema</string>
   <key>CFBundleExecutable</key><string>central</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -68,7 +68,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
 </dict></plist>
 EOF
 
-printf "\n\033[32mPronto.\033[0m Abra a Central de Cinema em ~/Applications (ou pelo Spotlight).\n"
+printf "\n\033[32mPronto.\033[0m Abra o Kinoglaz em ~/Applications (ou pelo Spotlight).\n"
 echo "Na primeira vez, o assistente pede as pastas e as chaves do TMDB e do OpenSubtitles."
 echo "A janela abre no Google Chrome (ou Edge) se houver; senão, no navegador padrão."
 echo "O modelo do Whisper (cerca de 1,5 GB) é baixado sozinho na primeira transcrição."

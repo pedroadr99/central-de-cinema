@@ -322,7 +322,7 @@ def config_publica():
     pub["tem"] = {s: bool(c["segredos"].get(s)) for s in SEGREDOS}
     pub["tem"]["deepl_env"] = bool(os.environ.get("DEEPL_AUTH_KEY"))
     pub["nomes_idiomas"] = {k: v for k, v in NOMES.items() if k != "und"}
-    pub["atalho_inicio"] = atalho_inicio().exists() or bool(c.get("inicio_pendente"))
+    pub["atalho_inicio"] = atalho_inicio().exists() or atalho_inicio_antigo().exists() or bool(c.get("inicio_pendente"))
     pub["modelos_disponiveis"] = modelos_disponiveis()
     try:
         import organizador
@@ -399,7 +399,12 @@ def pelo_instalador():
 def atalho_inicio() -> Path:
     if MAC:
         return Path.home() / "Library" / "LaunchAgents" / "com.centraldecinema.plist"
-    return Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "Central de Cinema (segundo plano).lnk"
+    return Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "Kinoglaz (segundo plano).lnk"
+
+
+def atalho_inicio_antigo() -> Path:
+    """O atalho de início com o nome que o app tinha até a 1.3.3 (no Mac o nome do item não mudou)."""
+    return atalho_inicio().with_name("com.centraldecinema.plist" if MAC else "Central de Cinema (segundo plano).lnk")
 
 
 def corrigir_inicio():
@@ -414,6 +419,9 @@ def corrigir_inicio():
         salvar_config(c)
         return
     lnk = atalho_inicio()
+    if not MAC and atalho_inicio_antigo().exists():
+        definir_inicio(True)  # troca pelo de nome novo
+        return
     if not lnk.exists():
         return
     exe = str(EXE_MOTOR if MAC else EXE_JANELA)
@@ -424,6 +432,8 @@ def corrigir_inicio():
 
 def definir_inicio(ligar):
     lnk = atalho_inicio()
+    if not MAC:
+        atalho_inicio_antigo().unlink(missing_ok=True)
     if not ligar:
         lnk.unlink(missing_ok=True)
         return

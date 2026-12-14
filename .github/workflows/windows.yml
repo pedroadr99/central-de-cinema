@@ -63,7 +63,7 @@ jobs:
       - name: Testar o instalador
         shell: bash
         run: |
-          V=$(tr -d ' \r\n' < VERSAO); N="saida/Instalar-Central-de-Cinema-$V.exe"
+          V=$(tr -d ' \r\n' < VERSAO); N="saida/Instalar-Kinoglaz-$V.exe"
           echo "::notice title=exe::$(du -m "$N" | cut -f1)M sha256 $(sha256sum "$N" | cut -d' ' -f1)"
           python construir/testar_windows.py "$N"
       - name: Publicar na página Releases
@@ -73,8 +73,8 @@ jobs:
           SUBSTITUIR: ${{ inputs.substituir }}
         run: |
           set -euo pipefail
-          V=$(tr -d ' \r\n' < VERSAO); N="saida/Instalar-Central-de-Cinema-$V.exe"
-          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --target "$GITHUB_SHA" --title "Central de Cinema $V" --notes-file construir/notas.md || true
+          V=$(tr -d ' \r\n' < VERSAO); N="saida/Instalar-Kinoglaz-$V.exe"
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --target "$GITHUB_SHA" --title "Kinoglaz $V" --notes-file construir/notas.md || true
           if [ "$SUBSTITUIR" = "true" ] || ! gh release view "v$V" --json assets -q '.assets[].name' | grep -q '\.exe$'; then
             gh release upload "v$V" "$N" --clobber
             gh release edit "v$V" --notes-file construir/notas.md

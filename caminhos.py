@@ -2,9 +2,9 @@
 
 Como app instalado:
   programa      a pasta do instalador (o .exe, a interface e tools\\ com FFmpeg, yt-dlp, Deno e alass)
-  DADOS         %LOCALAPPDATA%\\Central de Cinema\\dados (chaves, configurações, caches: sobrevivem às atualizações)
-                No Mac: ~/Library/Application Support/Central de Cinema
-  COMPLEMENTOS  %LOCALAPPDATA%\\Central de Cinema\\complementos (modelo de transcrição, baixado sob demanda)
+  DADOS         %LOCALAPPDATA%\\Kinoglaz\\dados (chaves, configurações, caches: sobrevivem às atualizações)
+                No Mac: ~/Library/Application Support/Kinoglaz
+  COMPLEMENTOS  %LOCALAPPDATA%\\Kinoglaz\\complementos (modelo de transcrição, baixado sob demanda)
 """
 import os
 import re
@@ -18,8 +18,44 @@ AQUI = Path(__file__).resolve().parent
 CENTRAL = Path(getattr(sys, "_MEIPASS", AQUI)) if INSTALADO else AQUI  # interface, ícone, README
 PROGRAMA = Path(sys.executable).resolve().parent if INSTALADO else AQUI
 MAC = sys.platform == "darwin"
-PESSOAL = (Path.home() / "Library" / "Application Support" if MAC
-           else Path(os.environ.get("LOCALAPPDATA") or Path.home())) / "Central de Cinema"
+NOME_ANTIGO = "Central de Cinema"  # nome do app até a 1.3.3
+_trava = None
+
+
+def _pasta_pessoal():
+    """%LOCALAPPDATA%\\Kinoglaz. Quem vem da 1.3.3 ou anterior tem a pasta com o nome antigo: aqui ela é renomeada
+    (nada é copiado nem apagado). Se estiver em uso, o app segue com ela e tenta de novo na próxima abertura."""
+    global _trava
+    base = (Path.home() / "Library" / "Application Support" if MAC else Path(os.environ.get("LOCALAPPDATA") or Path.home()))
+    nova, velha = base / "Kinoglaz", base / NOME_ANTIGO
+    if not INSTALADO or os.environ.get("CENTRAL_DADOS"):
+        return nova
+    if os.environ.get("CENTRAL_PESSOAL"):  # tarefas da fila e janela: a mesma pasta de quem as abriu
+        return Path(os.environ["CENTRAL_PESSOAL"])
+    if velha.is_dir() and not velha.is_symlink() and not (nova / "dados").exists():
+        try:
+            if nova.is_dir():
+                nova.rmdir()  # só sai se estiver vazia
+            velha.rename(nova)
+        except OSError:
+            if velha.is_dir():
+                nova = velha
+                if not MAC:  # aberto enquanto o app rodar: impede outra cópia de renomear a pasta no meio do uso
+                    try:
+                        _trava = open(velha / "em-uso.lock", "w")
+                    except OSError:
+                        pass
+        else:
+            if MAC:  # um painel da versão anterior ainda aberto continua gravando no lugar certo
+                try:
+                    velha.symlink_to(nova, target_is_directory=True)
+                except OSError:
+                    pass
+    os.environ["CENTRAL_PESSOAL"] = str(nova)
+    return nova
+
+
+PESSOAL = _pasta_pessoal()
 DADOS = Path(os.environ.get("CENTRAL_DADOS") or (PESSOAL / "dados" if INSTALADO else AQUI / "dados"))
 COMPLEMENTOS = DADOS.parent / "complementos" if INSTALADO else AQUI / "tools" / "complementos"
 _EXE = "" if MAC else ".exe"
@@ -60,12 +96,14 @@ def preparar_ferramentas():
 
 def pasta_do_instalar_sh():
     """Mac: pasta da versão instalada pelo instalar.sh, lida do app que ele criou em ~/Applications."""
-    try:
-        t = (Path.home() / "Applications" / "Central de Cinema.app" / "Contents" / "MacOS" / "central").read_text(encoding="utf-8")
-        m = re.search(r'^cd "(.+)"$', t, re.M)
-        return m.group(1) if m else ""
-    except OSError:
-        return ""
+    for nome in ("Kinoglaz", NOME_ANTIGO):
+        try:
+            t = (Path.home() / "Applications" / f"{nome}.app" / "Contents" / "MacOS" / "central").read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if m := re.search(r'^cd "(.+)"$', t, re.M):
+            return m.group(1)
+    return ""
 
 
 def importar_antiga():

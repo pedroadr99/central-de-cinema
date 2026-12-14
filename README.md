@@ -1,6 +1,6 @@
 # Kinoglaz
 
-Antes chamado Central de Cinema; o instalador e as pastas ainda usam o nome antigo.
+Antes chamado Central de Cinema. Desde a 1.3.4, o instalador, os atalhos e as pastas também usam o nome novo.
 
 Painel local para cuidar de uma biblioteca de filmes no Windows e no Mac: organiza os filmes que chegam, acha e sincroniza legendas, transcreve com o Whisper, traduz com IA e baixa vídeos. Tudo roda no seu PC, numa janela própria.
 
@@ -16,7 +16,7 @@ Painel local para cuidar de uma biblioteca de filmes no Windows e no Mac: organi
 
 ## Instalar (Windows 10 ou 11)
 
-1. Baixe o `Instalar-Central-de-Cinema` mais novo na página **Releases** deste repositório e abra.
+1. Baixe o `Instalar-Kinoglaz` mais novo na página **Releases** deste repositório e abra.
    Como o instalador não tem assinatura digital, o Windows pode avisar "O Windows protegeu o computador": clique em **Mais informações** > **Executar assim mesmo**.
 2. Siga o instalador. Ele não pede senha de administrador e já traz tudo: FFmpeg, yt-dlp, Deno, alass e ffsubsync.
 3. Na primeira vez, o assistente de configuração pergunta as pastas e ensina a criar as chaves grátis do **TMDB** e do **OpenSubtitles**. Claude e ChatGPT traduzem pela sua assinatura, usando os apps oficiais; o Azure Translator tem um plano grátis.
@@ -31,7 +31,7 @@ Para mexer no código: clone o repositório, clique com o botão direito em `ins
 
 ## Onde ficam seus dados
 
-No app instalado, tudo o que é seu fica em `%LOCALAPPDATA%\Central de Cinema`, separado do programa. Na versão em pasta, fica em `dados\`, que **nunca vai para o GitHub**: chaves (criptografadas pelo Windows, só valem no seu usuário), configurações, caches, pôsteres e histórico. Os programas baixados ficam em `tools\`, também fora do GitHub.
+No app instalado, tudo o que é seu fica em `%LOCALAPPDATA%\Kinoglaz`, separado do programa. Na versão em pasta, fica em `dados\`, que **nunca vai para o GitHub**: chaves (criptografadas pelo Windows, só valem no seu usuário), configurações, caches, pôsteres e histórico. Os programas baixados ficam em `tools\`, também fora do GitHub.
 
 ## Atualizar
 
@@ -41,13 +41,13 @@ Na versão em pasta: no GitHub Desktop, *Fetch origin* e *Pull*, depois feche a 
 
 ## Instalar no Mac (Apple Silicon: M1 ou mais novo, macOS 14 ou mais novo)
 
-1. Baixe o `Central-de-Cinema-...-Mac.dmg` mais novo na página **Releases**, abra e arraste a Central de Cinema para **Aplicativos**.
+1. Baixe o `Kinoglaz-...-Mac.dmg` mais novo na página **Releases**, abra e arraste o Kinoglaz para **Aplicativos**.
 2. Abra o app. Como ele não tem a assinatura paga da Apple, o macOS avisa que não conseguiu verificar: feche o aviso, vá em **Ajustes do Sistema > Privacidade e Segurança**, desça até Segurança e clique em **Abrir Mesmo Assim**. Só na primeira vez de cada versão.
 3. Na primeira vez, o assistente de configuração guia o resto.
 
 O app já traz tudo, sem Homebrew nem Terminal. A transcrição usa o **mlx-whisper**, a versão do Whisper feita para o chip da Apple, e baixa o modelo (1,5 GB) na primeira vez.
 
-Diferenças no Mac: as chaves ficam no **Keychain**; o Subtitle Edit não existe; "abrir em segundo plano" usa um item de início do macOS. Seus dados ficam em `~/Library/Application Support/Central de Cinema`.
+Diferenças no Mac: as chaves ficam no **Keychain**; o Subtitle Edit não existe; "abrir em segundo plano" usa um item de início do macOS. Seus dados ficam em `~/Library/Application Support/Kinoglaz`.
 
 O `.dmg` é gerado e testado num Mac do GitHub (`.github/workflows/mac.yml`), mas ainda não foi usado num Mac de uma pessoa. Se algo falhar, o registro de cada tarefa (na Fila) e o arquivo `dados/servidor.log` mostram o erro.
 

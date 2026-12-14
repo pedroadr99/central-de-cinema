@@ -1,6 +1,6 @@
 """Testa o instalador pronto num Windows limpo (roda no GitHub Actions; não use no seu PC: ele instala e desinstala).
 
-Uso: python testar_windows.py saida/Instalar-Central-de-Cinema-X.exe
+Uso: python testar_windows.py saida/Instalar-Kinoglaz-X.exe
 """
 import ctypes
 import json
@@ -20,7 +20,9 @@ if not os.environ.get("GITHUB_ACTIONS"):
     sys.exit("Este teste instala e desinstala a Central: rode só no GitHub Actions.")
 INSTALADOR = Path(sys.argv[1]).resolve()
 LOCAL = Path(os.environ["LOCALAPPDATA"])
-APP, PESSOAL = LOCAL / "Programs/Central de Cinema", LOCAL / "Central de Cinema"
+APP, PESSOAL = LOCAL / "Programs/Kinoglaz", LOCAL / "Kinoglaz"
+APP_ANTIGO, PESSOAL_ANTIGO = LOCAL / "Programs/Central de Cinema", LOCAL / "Central de Cinema"  # nomes até a 1.3.3
+MENU = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs"
 MOTOR, JANELA = APP / "CentralMotor.exe", APP / "CentralDeCinema.exe"
 FFMPEG = APP / "tools/ffmpeg/bin/ffmpeg.exe"
 T = Path(tempfile.mkdtemp(prefix="central-teste-"))
@@ -123,7 +125,7 @@ def _():
 
 @teste("início com o Windows: só grava fora da sessão do instalador")
 def _():
-    lnk = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup/Central de Cinema (segundo plano).lnk"
+    lnk = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup/Kinoglaz (segundo plano).lnk"
     c = api("/api/config", {"iniciar_com_windows": True})
     if lnk.exists() or not c["atalho_inicio"]:
         raise RuntimeError("gravou o atalho na sessão do instalador" if lnk.exists() else "a escolha não ficou marcada")
@@ -286,6 +288,83 @@ def _():
     sobrou = [str(f.relative_to(APP)) for f in APP.rglob("*") if f.is_file()] if APP.exists() else []
     if sobrou or not (PESSOAL / "dados/config.json").exists():
         raise RuntimeError(f"sobrou {sobrou[:10]}" if sobrou else "apagou as configurações")
+
+
+def fecha_app():
+    for n in ("CentralDeCinema.exe", "CentralMotor.exe"):
+        subprocess.run(["taskkill", "/F", "/T", "/IM", n], capture_output=True)
+    time.sleep(2)
+
+
+def atalhos(nome):
+    """Alvo de cada atalho .lnk com esse nome na área de trabalho, no menu Iniciar e na barra de tarefas."""
+    ps = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; $w=New-Object -ComObject WScript.Shell; "
+          "@([Environment]::GetFolderPath('Desktop'),\"$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\",$env:FIXADOS) | "
+          "ForEach-Object { Get-ChildItem $_ -Recurse -Filter \"$env:NOME*.lnk\" } | ForEach-Object { $_.FullName + '|' + $w.CreateShortcut($_.FullName).TargetPath }")
+    s = roda("powershell", "-NoProfile", "-Command", ps, env={"NOME": nome, "FIXADOS": str(FIXADOS)})
+    return dict(x.split("|") for x in s.splitlines() if "|" in x)
+
+
+FIXADOS = Path(os.environ["APPDATA"]) / "Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar"
+
+
+@teste("vindo da 1.3.2 (Central de Cinema): tudo passa para o nome Kinoglaz")
+def _():
+    global JANELA, APP
+    if APP.exists():
+        raise RuntimeError("a desinstalação deixou a pasta do programa: " + str(list(APP.rglob("*"))[:5]))
+    PESSOAL.rename(LOCAL / "guardado-do-teste")
+    velho = T / "velho.exe"
+    urllib.request.urlretrieve("https://github.com/pedroadr99/central-de-cinema/releases/download/v1.3.2/Instalar-Central-de-Cinema-1.3.2.exe", velho)
+    roda(velho, *SILENCIO, "/TASKS=area", timeout=600)
+    novos = JANELA, APP
+    JANELA, APP = APP_ANTIGO / "CentralDeCinema.exe", APP_ANTIGO
+    abre()
+    api("/api/config", {"segredos": {"openai": "valor-de-teste"}, "legendas": str(T / "legendas"), "vigia_ativo": False, "iniciar_com_windows": True})
+    (PESSOAL_ANTIGO / "complementos").mkdir(exist_ok=True)
+    (PESSOAL_ANTIGO / "complementos/marca.txt").write_text("x")
+    (APP_ANTIGO / "tools/marca.txt").write_text("x")
+    FIXADOS.mkdir(parents=True, exist_ok=True)
+    antes = atalhos("Central de Cinema")
+    shutil.copy(next(MENU.glob("Central de Cinema/*.lnk")), FIXADOS / "Central de Cinema.lnk")
+    if len(antes) < 3:
+        raise RuntimeError(f"a versão antiga não criou os atalhos esperados: {antes}")
+    roda(INSTALADOR, *SILENCIO, timeout=600)  # por cima, com o app aberto
+    JANELA, APP = novos
+    if APP_ANTIGO.exists() or not (APP / "tools/marca.txt").exists():
+        raise RuntimeError("a pasta do programa não foi renomeada")
+    # 1a abertura com a pasta de dados presa por outro programa: o app segue com a antiga
+    with open(PESSOAL_ANTIGO / "dados/preso.txt", "w"):
+        abre()
+        if not api("/api/config")["tem"]["openai"] or PESSOAL.exists():
+            raise RuntimeError("com a pasta de dados presa, o app não seguiu com a antiga")
+        fecha_app()
+    abre()
+    c = api("/api/config")
+    if PESSOAL_ANTIGO.exists() or not (PESSOAL / "complementos/marca.txt").exists():
+        raise RuntimeError("a pasta de dados não foi renomeada")
+    if not c["tem"]["openai"] or c["legendas"] != str(T / "legendas") or not c["atalho_inicio"]:
+        raise RuntimeError("as configurações, a chave ou o início automático não passaram para a pasta nova")
+    time.sleep(8)  # a troca do atalho de início acontece na abertura
+    velhos, agora = atalhos("Central de Cinema"), atalhos("Kinoglaz")
+    if list(velhos) != [str(FIXADOS / "Central de Cinema.lnk")] or len(agora) != 3:
+        raise RuntimeError(f"atalhos errados. Antigos: {velhos}. Novos: {agora}")
+    errados = {k: v for k, v in {**velhos, **agora}.items() if Path(v) != JANELA}
+    if errados or (MENU / "Central de Cinema").exists():
+        raise RuntimeError(f"atalhos apontando para o lugar errado: {errados}")
+    return list(agora)
+
+
+@teste("desinstalar depois da troca de nome")
+def _():
+    fecha_app()
+    roda(next(APP.glob("unins*.exe")), *SILENCIO, timeout=300)
+    for _ in range(60):
+        if not APP.exists():
+            break
+        time.sleep(1)
+    if APP.exists() or atalhos("Kinoglaz") or not (PESSOAL / "dados/config.json").exists():
+        raise RuntimeError(f"pasta: {APP.exists()}, atalhos: {atalhos('Kinoglaz')}")
 
 
 resultado()

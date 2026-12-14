@@ -1,4 +1,4 @@
-﻿# Instalador da Central de Cinema (Windows)
+﻿# Instalador do Kinoglaz (Windows)
 # Uso: clique com o botão direito neste arquivo > "Executar com o PowerShell"
 #   ou, no PowerShell, dentro da pasta:  powershell -ExecutionPolicy Bypass -File .\instalar.ps1
 # Baixa tudo o que o app usa para dentro de .\tools (nada é instalado fora desta pasta, exceto o Python,
@@ -103,7 +103,7 @@ Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 Passo 'Atalho na área de trabalho'
 $pyw = Join-Path $Tools 'whisper-venv\Scripts\pythonw.exe'
 $ws = New-Object -ComObject WScript.Shell
-$lnk = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Central de Cinema.lnk'))
+$lnk = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Kinoglaz.lnk'))
 $lnk.TargetPath = $pyw
 $lnk.Arguments = '"' + (Join-Path $Central 'servidor.py') + '"'
 $lnk.WorkingDirectory = $Central
@@ -112,6 +112,6 @@ $lnk.Save()
 # mesma identidade da janela: dá para fixar na barra de tarefas com o ícone certo
 & $wpy (Join-Path $Central 'janela.py') --atalho $lnk.FullName
 
-Write-Host "`nPronto. Abra a Central de Cinema pelo atalho na área de trabalho." -ForegroundColor Green
+Write-Host "`nPronto. Abra o Kinoglaz pelo atalho na área de trabalho." -ForegroundColor Green
 Write-Host 'Na primeira vez, vá em Configurações: escolha as pastas e cole as suas chaves do TMDB e do OpenSubtitles.'
 Write-Host 'O modelo do Whisper (cerca de 1,5 GB) é baixado sozinho na primeira transcrição.'

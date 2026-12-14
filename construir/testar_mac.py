@@ -1,8 +1,9 @@
 """Testa o .app pronto num Mac (roda no GitHub Actions). Cada resultado vira uma anotação visível na página da execução.
 
-Uso: python testar_mac.py "saida/Central de Cinema.app"
+Uso: python testar_mac.py "saida/Kinoglaz.app"
 Sai com erro se algo essencial falhar; o que depende de a máquina ter placa de vídeo só avisa.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -238,4 +239,35 @@ def _():
 
 
 subprocess.run(["pkill", "-f", "CentralMotor"])
+
+
+@teste("vindo da Central de Cinema: os dados passam para a pasta Kinoglaz")
+def _():
+    casa = T / "casa"
+    suporte = casa / "Library/Application Support"
+    velha = suporte / "Central de Cinema"
+    (velha / "dados").mkdir(parents=True)
+    shutil.copy(T / "pessoal/dados/config.json", velha / "dados/config.json")
+    (velha / "ferramentas").symlink_to(T / "pessoal/ferramentas")
+    amb = {k: v for k, v in AMB.items() if not k.startswith("CENTRAL_")}
+    amb.update(HOME=str(casa), CENTRAL_PORTA="8778")
+    p = subprocess.Popen([str(MOTOR), "--servidor"], env=amb, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(240):
+            try:
+                with urllib.request.urlopen("http://127.0.0.1:8778/api/config", timeout=2) as r:
+                    c = json.loads(r.read().decode())
+                break
+            except OSError:
+                time.sleep(0.5)
+        else:
+            raise RuntimeError("o painel não respondeu")
+    finally:
+        p.terminate()
+    if not (suporte / "Kinoglaz/dados/config.json").exists() or not velha.is_symlink():
+        raise RuntimeError(f"a pasta não foi renomeada: {[str(x) for x in suporte.iterdir()]}")
+    if c["legendas"] != str(T / "legendas"):
+        raise RuntimeError("as configurações não passaram: " + c["legendas"])
+
+
 resultado()

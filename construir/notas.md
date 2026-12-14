@@ -1,3 +1,9 @@
+## Novidades da 1.3.4
+
+- **Kinoglaz em todo lugar**: o atalho da área de trabalho, o menu Iniciar, a pasta do programa, a pasta de dados e o instalador agora usam o nome novo. Instale por cima: filmes, chaves, configurações e o modelo de transcrição passam sozinhos.
+- O atalho fixado na barra de tarefas continua funcionando, mas pode mostrar o nome antigo com o app fechado. Para trocar, desafixe e fixe de novo.
+- No Mac, depois de abrir o Kinoglaz e conferir, jogue no Lixo o "Central de Cinema" que ficou em Aplicativos.
+
 ## Novidades da 1.3.3
 
 - **Escuro e Claro em azuis**: o Escuro usa azuis quase pretos e o Claro, azuis claros, no lugar do preto e do cinza.
@@ -47,17 +53,17 @@
 - A cena mostra o título do filme em destaque e o original embaixo. As próximas cenas são preparadas antes.
 - Filtros e botões da ficha reorganizados.
 
-Quer voltar ao visual de antes da 1.2? Baixe a [versão 1.1.0](https://github.com/pedroadr99/central-de-cinema/releases/tag/v1.1.0) e instale por cima: filmes, chaves e configurações continuam lá.
+Quer voltar ao visual de antes da 1.2? Baixe a [versão 1.1.0](https://github.com/pedroadr99/central-de-cinema/releases/tag/v1.1.0). Antes de instalar, desinstale o Kinoglaz sem apagar as configurações e renomeie a pasta `%LOCALAPPDATA%\Kinoglaz` para `Central de Cinema`.
 
 ## Windows 10 ou 11
 
-1. Em **Assets**, logo abaixo, baixe o arquivo `Instalar-Central-de-Cinema` e abra.
+1. Em **Assets**, logo abaixo, baixe o arquivo `Instalar-Kinoglaz` e abra.
 2. Se o Windows avisar "O Windows protegeu o computador", clique em **Mais informações** > **Executar assim mesmo**. O aviso aparece porque o instalador não tem assinatura digital paga.
-3. Siga o instalador. Quem já usa a Central pode instalar por cima: as configurações, as chaves e o modelo continuam lá.
+3. Siga o instalador. Quem já usa o app pode instalar por cima: as configurações, as chaves e o modelo continuam lá.
 
 ## Mac com Apple Silicon (M1 ou mais novo, macOS 14 ou mais novo)
 
-1. Em **Assets**, baixe o arquivo que termina em `Mac.dmg`, abra e arraste a Central de Cinema para **Aplicativos**.
+1. Em **Assets**, baixe o arquivo que termina em `Mac.dmg`, abra e arraste o Kinoglaz para **Aplicativos**.
 2. Abra o app e feche o aviso do macOS, sem mover o app para o Lixo.
 3. Vá em **Ajustes do Sistema > Privacidade e Segurança**, desça até Segurança e clique em **Abrir Mesmo Assim**. Só na primeira vez de cada versão.
 

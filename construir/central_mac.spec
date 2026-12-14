@@ -1,4 +1,4 @@
-# PyInstaller no Mac (Apple Silicon): gera saida/Central de Cinema.app. Rodado por .github/workflows/mac.yml.
+# PyInstaller no Mac (Apple Silicon): gera saida/Kinoglaz.app. Rodado por .github/workflows/mac.yml.
 from pathlib import Path
 from PyInstaller.utils.hooks import collect_all
 
@@ -20,9 +20,9 @@ comum = dict(exclude_binaries=True, upx=False, target_arch="arm64")
 janela = EXE(pyz, a.scripts, [], name="CentralDeCinema", console=False, **comum)
 motor = EXE(pyz, a.scripts, [], name="CentralMotor", console=True, **comum)
 pasta = COLLECT(janela, motor, a.binaries, a.datas, upx=False, name="CentralDeCinema")
-BUNDLE(pasta, name="Central de Cinema.app", icon=str(RAIZ / "tools" / "icone.icns"),
+BUNDLE(pasta, name="Kinoglaz.app", icon=str(RAIZ / "tools" / "icone.icns"),
        bundle_identifier="com.centraldecinema.app", version=VERSAO, info_plist={
-           "CFBundleExecutable": "CentralDeCinema", "CFBundleDisplayName": "Central de Cinema",
+           "CFBundleExecutable": "CentralDeCinema", "CFBundleDisplayName": "Kinoglaz",
            "LSBackgroundOnly": False, "LSMinimumSystemVersion": "14.0", "NSHighResolutionCapable": True,
            "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
            "NSAppleEventsUsageDescription": "Para mostrar a janela de escolher pastas e arquivos na frente das outras.",

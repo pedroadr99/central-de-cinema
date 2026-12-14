@@ -11,7 +11,7 @@ $n = (($v -split '\.') + '0', '0', '0')[0..3] -join ', '
 @"
 VSVersionInfo(ffi=FixedFileInfo(filevers=($n), prodvers=($n)),
   kids=[StringFileInfo([StringTable('041604B0', [
-    StringStruct('FileDescription', 'Central de Cinema'), StringStruct('ProductName', 'Central de Cinema'),
+    StringStruct('FileDescription', 'Kinoglaz'), StringStruct('ProductName', 'Kinoglaz'),
     StringStruct('FileVersion', '$v'), StringStruct('ProductVersion', '$v')])]),
   VarFileInfo([VarStruct('Translation', [1046, 1200])])])
 "@ | Out-File "$PSScriptRoot\versao.txt" -Encoding utf8
@@ -22,6 +22,6 @@ try {
     if (-not $SemInstalador) {
         & "$raiz\tools\inno\ISCC.exe" /Qp "/DVersao=$v" "$PSScriptRoot\instalador.iss"
         if ($LASTEXITCODE) { throw 'O Inno Setup falhou.' }
-        Get-Item "$raiz\saida\Instalar-Central-de-Cinema-$v.exe" | Select-Object Name, @{n = 'MB'; e = { [int]($_.Length / 1MB) } }
+        Get-Item "$raiz\saida\Instalar-Kinoglaz-$v.exe" | Select-Object Name, @{n = 'MB'; e = { [int]($_.Length / 1MB) } }
     }
 } finally { Pop-Location }

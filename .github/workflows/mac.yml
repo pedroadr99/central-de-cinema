@@ -81,7 +81,7 @@ jobs:
           iconutil -c icns $I -o tools/icone.icns
           python -m PyInstaller --noconfirm --clean --log-level WARN --distpath saida --workpath tools/construir-tmp construir/central_mac.spec 2>&1 | tee montar.txt \
             || { echo "::error title=PyInstaller::$(tail -c 2500 montar.txt | python -c 'import sys;print(sys.stdin.read().replace("%","%25").replace("\n","%0A"))')"; exit 1; }
-          A="saida/Central de Cinema.app"; du -sh "$A"
+          A="saida/Kinoglaz.app"; du -sh "$A"
           # a versão do macOS que cada parte exige: a maior é a mínima de verdade
           python - "$A" <<'PY'
           import pathlib, re, subprocess, sys
@@ -96,18 +96,18 @@ jobs:
           sys.exit(m > 14)
           PY
       - name: Testar o app
-        run: python construir/testar_mac.py "saida/Central de Cinema.app"
+        run: python construir/testar_mac.py "saida/Kinoglaz.app"
       - name: Gerar o .dmg
         run: |
           set -euo pipefail
           V=$(tr -d ' \r\n' < VERSAO); mkdir -p dmg
-          ditto "saida/Central de Cinema.app" "dmg/Central de Cinema.app"
+          ditto "saida/Kinoglaz.app" "dmg/Kinoglaz.app"
           ln -s /Applications dmg/Applications
           cp construir/leia_mac.txt "dmg/Como abrir pela primeira vez.txt"
-          N="saida/Central-de-Cinema-$V-Mac.dmg"
-          for i in 1 2 3 4 5 6 7 8; do hdiutil create -volname "Central de Cinema" -srcfolder dmg -ov -format ULFO "$N" && break; echo "::warning title=dmg::hdiutil falhou (tentativa $i)"; sleep 15; done
+          N="saida/Kinoglaz-$V-Mac.dmg"
+          for i in 1 2 3 4 5 6 7 8; do hdiutil create -volname "Kinoglaz" -srcfolder dmg -ov -format ULFO "$N" && break; echo "::warning title=dmg::hdiutil falhou (tentativa $i)"; sleep 15; done
           mkdir -p /tmp/ver && hdiutil attach -nobrowse -readonly -mountpoint /tmp/ver "$N"
-          codesign --verify --deep --strict "/tmp/ver/Central de Cinema.app"; for i in 1 2 3 4; do hdiutil detach /tmp/ver && break; sleep 5; hdiutil detach -force /tmp/ver && break; done
+          codesign --verify --deep --strict "/tmp/ver/Kinoglaz.app"; for i in 1 2 3 4; do hdiutil detach /tmp/ver && break; sleep 5; hdiutil detach -force /tmp/ver && break; done
           echo "::notice title=dmg::$(ls -lh "$N" | awk '{print $5}') sha256 $(shasum -a 256 "$N" | cut -d' ' -f1)"
       - uses: actions/upload-artifact@v7
         if: always()
@@ -123,8 +123,8 @@ jobs:
           SUBSTITUIR: ${{ inputs.substituir }}
         run: |
           set -euo pipefail
-          V=$(tr -d ' \r\n' < VERSAO); N="saida/Central-de-Cinema-$V-Mac.dmg"
-          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --target "$GITHUB_SHA" --title "Central de Cinema $V" --notes-file construir/notas.md || true
+          V=$(tr -d ' \r\n' < VERSAO); N="saida/Kinoglaz-$V-Mac.dmg"
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --target "$GITHUB_SHA" --title "Kinoglaz $V" --notes-file construir/notas.md || true
           if [ "$SUBSTITUIR" = "true" ] || ! gh release view "v$V" --json assets -q '.assets[].name' | grep -q -- '-Mac.dmg'; then
             gh release upload "v$V" "$N" --clobber
           else
