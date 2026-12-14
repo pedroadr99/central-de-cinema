@@ -29,10 +29,7 @@
 :root[data-tema="swan"] .job.erro{background:linear-gradient(90deg,#120303,rgba(18,3,3,.9) 55%,rgba(18,3,3,.6)),url(/web/temas/swan/hieroglifos.webp) right center/auto 100% no-repeat;border-color:#ff3b2f}
 @media (prefers-reduced-motion:reduce){:root[data-tema="swan"] :is(.form h2,.cab h2,.fila h2)::after{animation:none}}
 
-/* ---------------------------------------------------------------- Mosfilm: vermelho soviético, logo em dourado */
-:root[data-tema="mosfilm"] .lado{position:relative}
-:root[data-tema="mosfilm"] .lado::after{content:"";position:absolute;left:50%;bottom:136px;width:116px;height:132px;transform:translateX(-50%);background:url(/web/temas/mosfilm/logo-ouro.webp) center/contain no-repeat;opacity:.35;pointer-events:none;z-index:0}
-:root[data-tema="mosfilm"] .lado>*{position:relative;z-index:1}
+/* ---------------------------------------------------------------- Mosfilm: vermelho soviético; o logo do estúdio só na Fila vazia */
 :root[data-tema="mosfilm"] .vazio{display:flex;align-items:center;gap:18px;min-height:170px;font-family:var(--fonte-titulo);text-transform:uppercase;font-size:20px;letter-spacing:.04em;color:#fff3e0}
 :root[data-tema="mosfilm"] .vazio::before{content:"";width:118px;height:135px;flex:none;background:url(/web/temas/mosfilm/logo-creme.webp) center/contain no-repeat}
 

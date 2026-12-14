@@ -1,4 +1,4 @@
-## Novidades da 1.3.1
+## Novidades da 1.3.2
 
 - **Temas novos de correntes do cinema**: Mosfilm (vermelho soviético), Technicolor, Giallo e Neon, ao lado do Noir.
 - **Temas de filmes e séries**: O Grande Hotel Budapeste, Twin Peaks (com a Sala Vermelha de fundo) e The Swan, de Lost. O The Swan só abre com os números certos.
