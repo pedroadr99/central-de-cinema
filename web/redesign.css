@@ -17,22 +17,6 @@
   --titulo-caixa:none;--titulo-esp:0;--titulo-peso:800;--titulo-escala:1;
 }
 :root[data-tema]:not([data-tema="escuro"],[data-tema="papel"]){--marca-tam:24px;--titulo-escala:.8}
-:root[data-tema="meianoite"]{
-  --fonte-marca:"Segoe UI Variable Display","Segoe UI",-apple-system,"SF Pro Display",sans-serif;--marca-caixa:none;--marca-esp:-.01em;--marca-peso:300;
-  --fonte-titulo:"Segoe UI Variable Display","Segoe UI",-apple-system,"SF Pro Display",sans-serif;--titulo-caixa:none;--titulo-esp:-.015em;--titulo-peso:300;
-}
-:root[data-tema="ametista"]{
-  --fonte-marca:"Segoe UI Variable Display","Segoe UI",-apple-system,"SF Pro Rounded","SF Pro Display",sans-serif;--marca-caixa:none;--marca-esp:-.01em;--marca-peso:800;
-  --fonte-titulo:"Segoe UI Variable Display","Segoe UI",-apple-system,"SF Pro Rounded",sans-serif;--titulo-caixa:none;--titulo-esp:-.02em;--titulo-peso:800;
-}
-:root[data-tema="grafite"]{
-  --fonte-marca:"Cascadia Code","Cascadia Mono",Consolas,"SF Mono",monospace;--marca-caixa:uppercase;--marca-esp:.14em;--marca-peso:600;
-  --fonte-titulo:"Bahnschrift","Segoe UI Variable Display",-apple-system,sans-serif;--titulo-caixa:none;--titulo-esp:0;--titulo-peso:600;
-}
-:root[data-tema="sepia"]{
-  --fonte-marca:Georgia,"Palatino Linotype","Book Antiqua",Cambria,serif;--marca-caixa:none;--marca-esp:.01em;--marca-peso:400;
-  --fonte-titulo:Georgia,"Palatino Linotype",Cambria,serif;--titulo-caixa:none;--titulo-esp:0;--titulo-peso:400;
-}
 /* Noir: preto e branco, vermelho de claquete; pôsteres em preto e branco até passar o mouse */
 :root[data-tema="noir"]{
   --bg:#0a0a0a;--side:#0f0f0f;--panel:#151515;--panel2:#1e1e1e;--line:#2c2c2c;
@@ -46,7 +30,7 @@
 :root[data-tema="noir"] .card img{filter:grayscale(1) contrast(1.08);transition:filter .35s,transform .35s cubic-bezier(.2,.7,.3,1)}
 :root[data-tema="noir"] .card:hover img{filter:none}
 
-/* Cinemateca: papel creme, tinta preta, vermelho de catálogo, títulos com serifa */
+/* Cinema (Claro), id cinemateca: papel creme, tinta preta, vermelho de catálogo, títulos com serifa */
 :root[data-tema="cinemateca"]{
   --bg:#f3eee4;--side:#ebe4d6;--panel:#fffdf8;--panel2:#f1ebdf;--line:#ddd3c2;
   --ink:#191611;--mute:#5d5548;--dim:#8d8475;--seat:#a8231b;--lamp:#a8231b;--ok:#2d7a4b;--bad:#c2372b;--roxo:#6a4c9c;
@@ -59,9 +43,98 @@
   --fonte-titulo:"Sitka Display",Didot,"Bodoni 72",Georgia,serif;--titulo-caixa:none;--titulo-esp:-.01em;--titulo-peso:600;
 }
 
+/* Giallo: thriller italiano dos anos 60 e 70. Preto, amarelo das capas de livro de bolso e vermelho sangue */
+:root[data-tema="giallo"]{
+  --bg:#0c0a07;--side:#110e09;--panel:#19150e;--panel2:#231d13;--line:#3e3320;
+  --ink:#f8f1dc;--mute:#d2c6a2;--dim:#9a8e6c;--seat:#c8102e;--lamp:#f5c518;--ok:#9be3a0;--bad:#ff6b6b;--roxo:#d9b8ff;
+  --on-seat:#fff;--on-lamp:#0c0a07;
+  --grad:radial-gradient(900px 520px at 85% -10%,rgba(200,16,46,.22),transparent 60%),radial-gradient(700px 420px at -5% 110%,rgba(245,197,24,.08),transparent 60%),#0c0a07;
+  --log:#070604;
+  --fonte-marca:"Sofia Sans Condensada","Arial Narrow",sans-serif;--marca-caixa:uppercase;--marca-esp:.04em;--marca-peso:800;
+  --fonte-titulo:"Sofia Sans Condensada","Arial Narrow",sans-serif;--titulo-caixa:uppercase;--titulo-esp:.02em;--titulo-peso:800;
+}
+:root[data-tema="giallo"] .form h2,:root[data-tema="giallo"] .cab h2{font-style:italic}
+:root[data-tema="giallo"] .card:hover img{filter:saturate(1.25) contrast(1.05)}
+
+/* Mosfilm: vermelho da União Soviética, menu preto, dourado da foice e do martelo. Logo do estúdio em temas-imagens.css */
+:root[data-tema="mosfilm"]{
+  --bg:#b8140e;--side:#160404;--panel:#9c100b;--panel2:#850d09;--line:#d6493e;
+  --ink:#fff3e0;--mute:#f6cfc2;--dim:#dca196;--seat:#f2c230;--lamp:#f2c230;--ok:#b9f5c0;--bad:#ffe36e;--roxo:#ffd9f0;
+  --on-seat:#1a0505;--on-lamp:#1a0505;
+  --grad:linear-gradient(115deg,#b8140e 0,#b8140e 70%,#160404 70%,#160404 71.6%,#c8170f 71.6%);
+  --log:#5e0805;
+  --fonte-marca:"Sofia Sans Condensada","Arial Narrow",sans-serif;--marca-caixa:uppercase;--marca-esp:.02em;--marca-peso:800;
+  --fonte-titulo:"Sofia Sans Condensada","Arial Narrow",sans-serif;--titulo-caixa:uppercase;--titulo-esp:.01em;--titulo-peso:800;
+}
+:root[data-tema="mosfilm"] .card img{filter:grayscale(1) contrast(1.3);transition:filter .35s,transform .35s cubic-bezier(.2,.7,.3,1)}
+:root[data-tema="mosfilm"] .card:hover img{filter:none}
+
+/* The Swan (Lost): terminal de fósforo verde da estação Dharma. Imagens e o cursor dos campos em temas-imagens.css */
+:root[data-tema="swan"]{
+  --bg:#000;--side:#000;--panel:#050605;--panel2:#0a0c0a;--line:#183a21;
+  --ink:#c9ffd6;--mute:#7fd498;--dim:#4f8a5f;--seat:#2fd35a;--lamp:#3bff6e;--ok:#3bff6e;--bad:#ff3b2f;--roxo:#b9ffcf;
+  --on-seat:#021006;--on-lamp:#021006;
+  --log:#000;--log-ink:#7dff9e;
+  --fonte-marca:"Cascadia Mono",Consolas,"SF Mono",monospace;--marca-caixa:uppercase;--marca-esp:.12em;--marca-peso:600;
+  --fonte-titulo:"Cascadia Mono",Consolas,"SF Mono",monospace;--titulo-caixa:uppercase;--titulo-esp:.04em;--titulo-peso:600;
+}
+:root[data-tema="swan"] :is(.form h2,.cab h2,.fila h2){text-shadow:0 0 8px rgba(59,255,110,.55)}
+:root[data-tema="swan"] .card img{filter:grayscale(.6) sepia(.3) hue-rotate(70deg) saturate(1.4) contrast(1.05);transition:filter .35s,transform .35s cubic-bezier(.2,.7,.3,1)}
+:root[data-tema="swan"] .card:hover img{filter:none}
+
+/* Technicolor: musicais e melodramas dos anos 40 e 50. Verde-esmeralda, rubi e dourado */
+:root[data-tema="technicolor"]{
+  --bg:#0f2a22;--side:#0b211a;--panel:#143429;--panel2:#1b4134;--line:#2c5a49;
+  --ink:#fbf1df;--mute:#c9d5c3;--dim:#93a796;--seat:#c0142f;--lamp:#e7b443;--ok:#9be3a0;--bad:#ff8a8a;--roxo:#d9b8ff;
+  --on-seat:#fff;--on-lamp:#0f2a22;
+  --grad:radial-gradient(1000px 560px at 85% -10%,rgba(46,120,92,.55),transparent 60%),#0f2a22;
+  --log:#081a14;
+  --fonte-marca:"Sitka Display",Didot,"Bodoni 72",Georgia,serif;--marca-caixa:none;--marca-esp:0;--marca-peso:700;
+  --fonte-titulo:"Sitka Display",Didot,"Bodoni 72",Georgia,serif;--titulo-caixa:none;--titulo-esp:-.01em;--titulo-peso:700;
+}
+:root[data-tema="technicolor"] .card img{filter:saturate(1.35) contrast(1.06)}
+
+/* Neon: neo-noir dos anos 80. Azul-noite, magenta e ciano; títulos com brilho de letreiro */
+:root[data-tema="neon"]{
+  --bg:#0b0d1a;--side:#080a14;--panel:#11142a;--panel2:#181c36;--line:#2a2f55;
+  --ink:#e6f3ff;--mute:#a9b5d3;--dim:#7884a6;--seat:#ff2e88;--lamp:#2de2e6;--ok:#7cf0b5;--bad:#ff7b9c;--roxo:#c9a8ff;
+  --on-seat:#fff;--on-lamp:#0b0d1a;
+  --grad:radial-gradient(900px 520px at 100% 100%,rgba(255,46,136,.16),transparent 60%),radial-gradient(900px 520px at 0% -10%,rgba(45,226,230,.12),transparent 60%),#0b0d1a;
+  --log:#05060d;
+  --fonte-marca:"Sofia Sans Condensada","Arial Narrow",sans-serif;--marca-caixa:uppercase;--marca-esp:.08em;--marca-peso:500;
+  --fonte-titulo:"Sofia Sans Condensada","Arial Narrow",sans-serif;--titulo-caixa:uppercase;--titulo-esp:.06em;--titulo-peso:500;
+}
+:root[data-tema="neon"] .form h2,:root[data-tema="neon"] .cab h2{text-shadow:0 0 6px rgba(255,46,136,.7),0 0 20px rgba(255,46,136,.35)}
+:root[data-tema="neon"] .card img{filter:hue-rotate(-15deg) saturate(1.3) contrast(1.1);transition:filter .35s,transform .35s cubic-bezier(.2,.7,.3,1)}
+:root[data-tema="neon"] .card:hover img{filter:none}
+
+/* ---------------- temas de filmes e séries */
+/* O Grande Hotel Budapeste (Wes Anderson). Rosa da caixa da Mendl's, roxo do uniforme do mensageiro, vermelho do elevador (claro) */
+:root[data-tema="budapeste"]{
+  --bg:#f3c6cc;--side:#ebb3bd;--panel:#fbe4e7;--panel2:#f0ccd2;--line:#d79aa7;--ink:#3a1c3e;--mute:#6b4767;--dim:#8f6b8a;--seat:#5b2a6e;--lamp:#b8312f;--ok:#2e6b4f;--bad:#b8312f;--roxo:#5b2a6e;--on-seat:#fff;--on-lamp:#fff;--grad:linear-gradient(180deg,#ebb3bd,#f3c6cc 220px);--sombra:0 1px 2px rgba(40,20,40,.07),0 6px 18px rgba(40,20,40,.06);--sombra-alta:0 2px 4px rgba(40,20,40,.09),0 14px 34px rgba(40,20,40,.14);--log:#f0ccd2;--log-ink:#3a1c3e;
+  --fonte-marca:"Futura","Century Gothic","Avenir Next",sans-serif;--marca-caixa:uppercase;--marca-esp:.14em;--marca-peso:700;
+  --fonte-titulo:"Futura","Century Gothic","Avenir Next",sans-serif;--titulo-caixa:uppercase;--titulo-esp:.12em;--titulo-peso:700;
+}
+:root[data-tema="budapeste"] .card img{filter:saturate(1.1) sepia(.12)}
+
+/* Twin Peaks (Lynch): a Sala Vermelha. Cortina em dobras, preto e creme */
+:root[data-tema="twinpeaks"]{
+  --bg:#3d0508;--side:#140304;--panel:#1c0506;--panel2:#2a0709;--line:#5e1418;--ink:#f4ece2;--mute:#d8c2b8;--dim:#a88e86;--seat:#d3202a;--lamp:#f4ece2;--ok:#8fe3b4;--bad:#ffa3ab;--roxo:#dcc2ff;--on-seat:#fff;--on-lamp:#140304;--grad:linear-gradient(180deg,rgba(0,0,0,.25),transparent 40%,rgba(0,0,0,.45)),repeating-linear-gradient(90deg,#3a0407 0,#560a0e 38px,#3a0407 76px);--log:#0c0202;
+  --fonte-marca:"Sitka Display",Didot,"Bodoni 72",Georgia,serif;--marca-caixa:uppercase;--marca-esp:.12em;--marca-peso:700;
+  --fonte-titulo:"Sitka Display",Didot,"Bodoni 72",Georgia,serif;--titulo-caixa:none;--titulo-esp:0;--titulo-peso:700;
+}
+:root[data-tema="twinpeaks"] .card img{filter:contrast(1.1) saturate(.9)}
+
 /* amostras dos temas novos (Configurações e seletor do topo) */
 .amostra[data-amostra="escuro"] i:nth-child(1){background:#17181a}.amostra[data-amostra="escuro"] i:nth-child(2){background:#3a3d42}.amostra[data-amostra="escuro"] i:nth-child(3){background:#f6f6f7}
 .amostra[data-amostra="noir"] i:nth-child(1){background:#0a0a0a}.amostra[data-amostra="noir"] i:nth-child(2){background:#f3f0e9}.amostra[data-amostra="noir"] i:nth-child(3){background:#d32f2b}
+.amostra[data-amostra="giallo"] i:nth-child(1){background:#0c0a07}.amostra[data-amostra="giallo"] i:nth-child(2){background:#f5c518}.amostra[data-amostra="giallo"] i:nth-child(3){background:#c8102e}
+.amostra[data-amostra="mosfilm"] i:nth-child(1){background:#b8140e}.amostra[data-amostra="mosfilm"] i:nth-child(2){background:#160404}.amostra[data-amostra="mosfilm"] i:nth-child(3){background:#f2c230}
+.amostra[data-amostra="swan"] i:nth-child(1){background:#000}.amostra[data-amostra="swan"] i:nth-child(2){background:#2fd35a}.amostra[data-amostra="swan"] i:nth-child(3){background:#ff3b2f}
+.amostra[data-amostra="technicolor"] i:nth-child(1){background:#0f2a22}.amostra[data-amostra="technicolor"] i:nth-child(2){background:#c0142f}.amostra[data-amostra="technicolor"] i:nth-child(3){background:#e7b443}
+.amostra[data-amostra="neon"] i:nth-child(1){background:#0b0d1a}.amostra[data-amostra="neon"] i:nth-child(2){background:#ff2e88}.amostra[data-amostra="neon"] i:nth-child(3){background:#2de2e6}
+.amostra[data-amostra="budapeste"] i:nth-child(1){background:#f3c6cc}.amostra[data-amostra="budapeste"] i:nth-child(2){background:#5b2a6e}.amostra[data-amostra="budapeste"] i:nth-child(3){background:#b8312f}
+.amostra[data-amostra="twinpeaks"] i:nth-child(1){background:#3d0508}.amostra[data-amostra="twinpeaks"] i:nth-child(2){background:#f4ece2}.amostra[data-amostra="twinpeaks"] i:nth-child(3){background:#d3202a}
 .amostra[data-amostra="cinemateca"] i:nth-child(1){background:#f3eee4}.amostra[data-amostra="cinemateca"] i:nth-child(2){background:#191611}.amostra[data-amostra="cinemateca"] i:nth-child(3){background:#a8231b}
 
 /* ================================================================ letras */
@@ -234,7 +307,7 @@ body.editando .corpo-bib>.bloco[data-bloco]{display:block;flex:1 0 100%}
 .acoes-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-self:end}
 .acoes-f .mini{height:42px;padding:0 6px;white-space:nowrap}
 .mini:disabled{opacity:.5;cursor:default}
-:root[data-tema="papel"] .mais-filtros select,:root[data-tema="cinemateca"] .mais-filtros select{background:var(--bg)}
+:root[data-tema="papel"] .mais-filtros select,:root[data-tema="cinemateca"] .mais-filtros select,:root[data-tema="budapeste"] .mais-filtros select{background:var(--bg)}
 /* pôsteres */
 .corpo-bib [data-bloco="grade"]{margin-top:6px}
 .grade{gap:28px 16px}
@@ -255,7 +328,7 @@ body.editando .corpo-bib>.bloco[data-bloco]{display:block;flex:1 0 100%}
 .ficha{border-radius:8px}
 .ficha.ficha2{max-width:1040px;grid-template-columns:250px minmax(0,1fr);gap:32px;padding:32px;overflow:hidden;isolation:isolate}
 .ficha2::before{content:"";position:absolute;inset:-40px -40px auto -40px;height:340px;background:var(--pst,none) center 30%/cover;filter:blur(46px) saturate(1.2);opacity:.4;z-index:-1;-webkit-mask-image:linear-gradient(#000 20%,transparent);mask-image:linear-gradient(#000 20%,transparent)}
-:root[data-tema="papel"] .ficha2::before,:root[data-tema="cinemateca"] .ficha2::before{opacity:.25}
+:root[data-tema="papel"] .ficha2::before,:root[data-tema="cinemateca"] .ficha2::before,:root[data-tema="budapeste"] .ficha2::before{opacity:.25}
 :root[data-tema="noir"] .ficha2::before{filter:blur(46px) grayscale(1)}
 .ficha2 .pst{border-radius:4px;box-shadow:none}
 .ficha h2{font-size:calc(40px*var(--titulo-escala))}

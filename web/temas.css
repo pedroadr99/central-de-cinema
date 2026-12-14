@@ -1,7 +1,7 @@
 /* Temas pré-definidos: cada um é só uma paleta (variáveis). O desenho fica em visual.css.
    Escolha em Configurações > Aparência e layout > Tema. Sem tema = Cinema. */
 
-/* Cinema (padrão): vinho de poltrona; o amarelo é só o da legenda */
+/* Cinema (Escuro), o padrão: vinho de poltrona; o amarelo é só o da legenda */
 :root{
   --bg:#2b0b16;--side:#220810;--panel:#38101e;--panel2:#431424;--line:#6b2d40;
   --ink:#fbf3f0;--mute:#d3b9bf;--dim:#bb9aa3;--seat:#b3244f;--lamp:#ffe27a;--ok:#8fe3b4;--bad:#ffa3ab;--roxo:#dcc2ff;
@@ -9,44 +9,7 @@
   --grad:#2b0b16;--head:transparent;--log:#1a060c;
 }
 
-/* Meia-noite: azul profundo em degradê, cards em vidro */
-:root[data-tema="meianoite"]{
-  --bg:#050b2e;--side:rgba(6,14,58,.75);--panel:rgba(22,40,120,.45);--panel2:rgba(35,60,160,.45);--line:rgba(140,170,255,.22);
-  --ink:#f2f5ff;--mute:#b8c4f0;--dim:#8393c9;--seat:#2f5bff;--lamp:#7fb2ff;--ok:#6fe0b0;--bad:#ff9aa8;--roxo:#c3b2ff;
-  --on-seat:#fff;--on-lamp:#061033;
-  --grad:linear-gradient(170deg,#061046 0%,#0a2aa8 48%,#06134f 78%,#030820 100%);
-  --log:#030820;
-}
-
-/* Ametista: roxo com blocos claros, como app de viagem */
-:root[data-tema="ametista"]{
-  --bg:#17113a;--side:rgba(28,20,70,.8);--panel:rgba(62,46,140,.5);--panel2:rgba(84,64,180,.45);--line:rgba(190,170,255,.25);
-  --ink:#f6f2ff;--mute:#cbc0f5;--dim:#9a8cd2;--seat:#7b5cff;--lamp:#b9a4ff;--ok:#7be0b5;--bad:#ff9db0;--roxo:#e0d4ff;
-  --on-seat:#fff;--on-lamp:#1c1240;
-  --grad:radial-gradient(900px 600px at 85% 0%,rgba(123,92,255,.45),transparent 60%),radial-gradient(700px 500px at 0% 100%,rgba(90,60,200,.35),transparent 60%),#17113a;
-  --log:#0f0a2a;
-}
-
-/* Grafite: cinza neutro com verde-menta */
-:root[data-tema="grafite"]{
-  --bg:#111315;--side:#16191c;--panel:#1c2024;--panel2:#242a2f;--line:#30373d;
-  --ink:#eef2f4;--mute:#a9b3ba;--dim:#7b868e;--seat:#1f8f78;--lamp:#4fe0b8;--ok:#4fe0b8;--bad:#ff8f8f;--roxo:#a9b8ff;
-  --on-seat:#fff;--on-lamp:#06231c;
-  --grad:radial-gradient(1000px 500px at 80% -10%,rgba(79,224,184,.10),transparent 60%),#111315;
-  --log:#0b0d0e;
-}
-
-/* Sépia: cinema clássico, marrom quente e dourado */
-:root[data-tema="sepia"]{
-  --bg:#1a130d;--side:#1f1710;--panel:#271d14;--panel2:#31251a;--line:#4a3826;
-  --ink:#f6ead8;--mute:#cdb99c;--dim:#9c8769;--seat:#8a5a24;--lamp:#e8b86b;--ok:#a8d58a;--bad:#f2a08a;--roxo:#d9b8f0;
-  --on-seat:#fff8ec;--on-lamp:#2a1a08;
-  --fonte-titulo:Georgia,"Palatino Linotype",Cambria,serif;
-  --grad:radial-gradient(1100px 600px at 70% -10%,rgba(232,184,107,.16),transparent 60%),#1a130d;
-  --log:#120c07;
-}
-
-/* Escuro: par do Papel. Cinzas neutros, botão branco, sem cor no fundo */
+/* Escuro: par do Claro. Cinzas neutros, botão branco, sem cor no fundo */
 :root[data-tema="escuro"]{
   --bg:#17181a;--side:#101113;--panel:#1f2023;--panel2:#26282b;--line:#44474d;
   --ink:#f6f6f7;--mute:#b4b7bd;--dim:#9a9da4;--seat:#f6f6f7;--lamp:#ffe27a;--ok:#8fe3b4;--bad:#ffa3ab;--roxo:#d3c4ff;
@@ -54,7 +17,7 @@
   --grad:#17181a;--log:#0b0c0d;
 }
 
-/* Papel: branco, botão preto */
+/* Claro (id papel): branco, botão preto */
 :root[data-tema="papel"]{
   --bg:#ffffff;--side:#f3f3f4;--panel:#f3f3f4;--panel2:#e8e9eb;--line:#c9ccd1;
   --ink:#17181a;--mute:#565a61;--dim:#646870;--seat:#17181a;--lamp:#9a2340;--ok:#0f6b48;--bad:#b3243c;--roxo:#5d3fc0;

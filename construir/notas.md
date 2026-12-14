@@ -1,3 +1,10 @@
+## Novidades da 1.3.1
+
+- **Temas novos de correntes do cinema**: Mosfilm (vermelho soviético), Technicolor, Giallo e Neon, ao lado do Noir.
+- **Temas de filmes e séries**: O Grande Hotel Budapeste, Twin Peaks (com a Sala Vermelha de fundo) e The Swan, de Lost. O The Swan só abre com os números certos.
+- Os temas básicos agora se chamam Cinema (Escuro), Cinema (Claro), Escuro e Claro.
+- Meia-noite, Ametista, Grafite e Sépia saíram. Quem usava um deles volta para o Cinema (Escuro).
+
 ## Novidades da 1.3.0
 
 - **O app agora se chama Kinoglaz**, com logo e ícone novos. O logo no menu acompanha as cores de cada tema.

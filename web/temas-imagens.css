@@ -1,0 +1,49 @@
+/* Temas com imagens (Twin Peaks, The Swan, Mosfilm). As paletas ficam em redesign.css; aqui só as camadas de imagem.
+   Imagens em web/temas/<tema>/. Carregado depois de redesign.css. */
+
+/* ---------------------------------------------------------------- Twin Peaks */
+:root[data-tema="twinpeaks"]{--panel:rgba(18,3,5,.72);--panel2:rgba(30,5,8,.78);--line:rgba(255,220,210,.16);--side:#140304}
+:root[data-tema="twinpeaks"] .lado{background:linear-gradient(90deg,rgba(10,1,2,.62),rgba(10,1,2,.45));border-right:1px solid rgba(255,220,210,.08)}
+:root[data-tema="twinpeaks"] body{background:linear-gradient(180deg,rgba(18,1,3,.8),rgba(18,1,3,.62) 50%,rgba(8,0,1,.45)),url(/web/temas/twinpeaks/sala.webp) center bottom/cover fixed}
+:root[data-tema="twinpeaks"] main:not(.largo)>.fila{background:rgba(12,1,3,.55);backdrop-filter:blur(3px)}
+:root[data-tema="twinpeaks"] main:not(.largo)>section:not(.fila){background:linear-gradient(180deg,transparent,rgba(10,1,2,.55) 45%,rgba(10,1,2,.7))}
+:root[data-tema="twinpeaks"] .vazio{display:flex;align-items:center;gap:18px;min-height:190px;background:rgba(12,1,3,.6);font-family:var(--fonte-titulo);font-size:20px;font-style:italic;color:#f4ece2}
+:root[data-tema="twinpeaks"] .vazio::before{content:"";width:92px;height:180px;flex:none;background:url(/web/temas/twinpeaks/estatua.webp) center/cover;border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+:root[data-tema="twinpeaks"] :is(input,textarea,select){background:rgba(10,1,2,.7)}
+
+/* ---------------------------------------------------------------- The Swan (Lost): terminal de fósforo verde */
+:root[data-tema="swan"] body{background:repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px),#000;background-attachment:fixed}
+:root[data-tema="swan"] .lado{position:relative}
+:root[data-tema="swan"] .lado::after{content:"";position:absolute;left:50%;bottom:140px;width:130px;height:130px;transform:translateX(-50%);background:url(/web/temas/swan/dharma.webp) center/contain no-repeat;opacity:.18;pointer-events:none;z-index:0}
+:root[data-tema="swan"] .lado>*{position:relative;z-index:1}
+/* todo campo de digitar vira linha de comando: >: na frente, letra mono e cursor verde */
+:root[data-tema="swan"] :is(input[type=text],input:not([type]),input[type=search],input[type=number],textarea){font-family:"Cascadia Mono",Consolas,"SF Mono",monospace;color:#7dff9e;caret-color:#3bff6e;padding-left:2.6em;background:#000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Ctext x='0' y='15' font-family='Consolas,monospace' font-size='15' fill='%233bff6e'%3E%3E:%3C/text%3E%3C/svg%3E") 12px 50%/40px 20px no-repeat;text-shadow:0 0 6px rgba(59,255,110,.45)}
+:root[data-tema="swan"] textarea{background-position:12px 12px}
+:root[data-tema="swan"] :is(input,textarea)::placeholder{color:#3f8a55;text-shadow:none}
+:root[data-tema="swan"] :is(input,textarea):focus{outline:1px solid #3bff6e;box-shadow:0 0 0 3px rgba(59,255,110,.15),0 0 18px rgba(59,255,110,.18)}
+:root[data-tema="swan"] select{font-family:"Cascadia Mono",Consolas,monospace;color:#7dff9e}
+:root[data-tema="swan"] :is(.form h2,.cab h2,.fila h2)::after{content:"_";margin-left:.1em;animation:swanCursor 1s steps(1) infinite}
+@keyframes swanCursor{50%{opacity:0}}
+:root[data-tema="swan"] .vazio{background:#000;border:1px solid #142a19;font-family:"Cascadia Mono",Consolas,monospace;color:#3bff6e;text-shadow:0 0 6px rgba(59,255,110,.45)}
+/* tarefa com erro: os hieróglifos vermelhos do contador zerado */
+:root[data-tema="swan"] .job.erro{background:linear-gradient(90deg,#120303,rgba(18,3,3,.9) 55%,rgba(18,3,3,.6)),url(/web/temas/swan/hieroglifos.webp) right center/auto 100% no-repeat;border-color:#ff3b2f}
+@media (prefers-reduced-motion:reduce){:root[data-tema="swan"] :is(.form h2,.cab h2,.fila h2)::after{animation:none}}
+
+/* ---------------------------------------------------------------- Mosfilm: vermelho soviético, logo em dourado */
+:root[data-tema="mosfilm"] .lado{position:relative}
+:root[data-tema="mosfilm"] .lado::after{content:"";position:absolute;left:50%;bottom:136px;width:116px;height:132px;transform:translateX(-50%);background:url(/web/temas/mosfilm/logo-ouro.webp) center/contain no-repeat;opacity:.35;pointer-events:none;z-index:0}
+:root[data-tema="mosfilm"] .lado>*{position:relative;z-index:1}
+:root[data-tema="mosfilm"] .vazio{display:flex;align-items:center;gap:18px;min-height:170px;font-family:var(--fonte-titulo);text-transform:uppercase;font-size:20px;letter-spacing:.04em;color:#fff3e0}
+:root[data-tema="mosfilm"] .vazio::before{content:"";width:118px;height:135px;flex:none;background:url(/web/temas/mosfilm/logo-creme.webp) center/contain no-repeat}
+
+/* caixinha dos números, que aparece ao escolher o The Swan (em qualquer tema) */
+#swanPorta{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.86);display:grid;place-items:center;animation:spEntra .25s}
+#swanPorta .sp-caixa{width:min(560px,92vw);background:#000;border:1px solid #1d4d2a;border-radius:6px;padding:28px 30px;box-shadow:0 0 40px rgba(59,255,110,.12);font-family:"Cascadia Mono",Consolas,"SF Mono",monospace;color:#3bff6e;text-shadow:0 0 6px rgba(59,255,110,.5)}
+#swanPorta .sp-tit{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:#7dff9e;margin-bottom:18px}
+#swanPorta .sp-lin{display:flex;align-items:center;gap:10px;font-size:30px}
+#swanPorta input{flex:1;background:none;border:0;outline:0;padding:0;font:inherit;color:#3bff6e;caret-color:#3bff6e;text-shadow:inherit;min-width:0}
+#swanPorta .sp-msg{margin-top:18px;font-size:13px;color:#3f8a55;text-shadow:none}
+#swanPorta.erro .sp-caixa{border-color:#ff3b2f;color:#ff3b2f;box-shadow:0 0 40px rgba(255,59,47,.25);background:linear-gradient(90deg,#000 50%,rgba(0,0,0,.55)),url(/web/temas/swan/hieroglifos.webp) right center/auto 100% no-repeat #000}
+#swanPorta.erro input,#swanPorta.erro .sp-msg{color:#ff3b2f}
+#swanPorta.ok .sp-msg{color:#7dff9e}
+@keyframes spEntra{from{opacity:0}}

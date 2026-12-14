@@ -38,7 +38,7 @@ header.insertBefore(bTema, tut); header.insertBefore(bFila, tut);
 
 // ---------------------------------------------------------------- tema
 const nomeTema = () => { const T = window.CCTema; const v = document.documentElement.dataset.tema || '';
-  const t = T && T.lista.find(x => x[0] === v); return t ? t[1].replace(/ \(.*\)/, '') : 'Cinema'; };
+  const t = T && T.lista.find(x => x[0] === v); return t ? t[1] : 'Cinema (Escuro)'; };
 const rotuloTema = () => { bTema.querySelector('.rot').textContent = nomeTema(); };
 function fecharTemas(){ const p = $('#temaPop'); if (p) p.remove(); bTema.classList.remove('on'); }
 function abrirTemas(){

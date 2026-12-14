@@ -815,7 +815,7 @@ el.addEventListener('click', async e => {
   if (t.closest('#cSalvar')) return salvarConfig();
   if (t.closest('#cAssist') && window.CCAssistente) return window.CCAssistente();
   const bt = t.closest('[data-escolher-tema]');
-  if (bt){ layout.tema = bt.dataset.escolherTema; layout.cores = {}; aplicarLayout(); salvarLayout(); document.querySelectorAll('[data-escolher-tema]').forEach(x => x.classList.toggle('on', x === bt)); return; }
+  if (bt){ window.CCTema.trocar(bt.dataset.escolherTema); return; }
 });
 el.addEventListener('change', async e => {
   if (CC.vista !== 'config') return;
@@ -858,8 +858,9 @@ function migrarLayout(){
   }
 }
 
-const TEMAS = [['', 'Cinema (padrão)'], ['escuro', 'Escuro (neutro)'], ['noir', 'Noir'], ['meianoite', 'Meia-noite'], ['ametista', 'Ametista'], ['grafite', 'Grafite'], ['sepia', 'Sépia'],
-  ['cinemateca', 'Cinemateca (claro)'], ['papel', 'Papel (claro)']];
+const TEMAS = [['', 'Cinema (Escuro)'], ['cinemateca', 'Cinema (Claro)'], ['escuro', 'Escuro'], ['papel', 'Claro'],
+  ['mosfilm', 'Mosfilm'], ['technicolor', 'Technicolor'], ['noir', 'Noir'], ['giallo', 'Giallo'], ['neon', 'Neon'],
+  ['budapeste', 'O Grande Hotel Budapeste'], ['twinpeaks', 'Twin Peaks'], ['swan', 'The Swan']];
 function aplicarLayout(){
   const r = document.documentElement.style;
   for (const [v] of VARS) r.removeProperty(v);
@@ -1102,8 +1103,31 @@ function alternarEdicao(){
 }
 
 // ------------------------------------------------------------ início
+// caixinha do The Swan: digitar os números para entrar no tema
+function portaSwan(fim){
+  const NUM = '4 8 15 16 23 42';
+  const f = document.createElement('div'); f.id = 'swanPorta';
+  f.innerHTML = `<div class="sp-caixa" role="dialog" aria-label="Digite os números"><div class="sp-tit">Digite os números</div>
+    <label class="sp-lin"><span>&gt;:</span><input id="spNum" autocomplete="off" spellcheck="false" inputmode="numeric"></label>
+    <div class="sp-msg" id="spMsg">Enter para executar · Esc para sair</div></div>`;
+  document.body.appendChild(f);
+  const i = f.querySelector('#spNum'); i.focus();
+  let feito = false;
+  const sair = ok => { if (feito) return; feito = true; f.remove(); fim(ok); };
+  i.addEventListener('keydown', e => {
+    if (e.key === 'Escape') return sair(false);
+    if (e.key !== 'Enter') return;
+    const certo = i.value.replace(/[^0-9]+/g, ' ').trim() === NUM;
+    if (certo){ f.classList.add('ok'); $('#spMsg').textContent = 'Executado.'; setTimeout(() => sair(true), 700); }
+    else { f.classList.add('erro'); $('#spMsg').textContent = 'Errado.'; i.disabled = true; setTimeout(() => sair(false), 1400); }
+  });
+  f.addEventListener('mousedown', e => { if (e.target === f) sair(false); });
+}
 window.CCTema = {lista: TEMAS, atual: () => layout.tema || '',
-  trocar(v){ layout.tema = v; layout.cores = {}; aplicarLayout(); salvarLayout();
+  trocar(v){
+    // The Swan só abre com os números certos; errou, fica no tema de antes
+    if (v === 'swan' && layout.tema !== 'swan' && !this.liberado) return portaSwan(ok => { if (ok){ this.liberado = true; this.trocar(v); this.liberado = false; } });
+    layout.tema = v; layout.cores = {}; aplicarLayout(); salvarLayout();
     document.querySelectorAll('[data-escolher-tema]').forEach(x => x.classList.toggle('on', x.dataset.escolherTema === v));
     document.dispatchEvent(new CustomEvent('cc-tema')); }};
 window.CCX = {mostrar(v){
