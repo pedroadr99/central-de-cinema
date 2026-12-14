@@ -33,11 +33,17 @@ def _pasta_pessoal():
     if os.environ.get("CENTRAL_PESSOAL"):  # tarefas da fila e janela: a mesma pasta de quem as abriu
         return Path(os.environ["CENTRAL_PESSOAL"])
     if velha.is_dir() and not velha.is_symlink() and not (nova / "dados").exists():
-        try:
-            if nova.is_dir():
-                nova.rmdir()  # só sai se estiver vazia
-            velha.rename(nova)
-        except OSError:
+        for _ in range(8):  # logo depois de atualizar, a janela antiga ainda pode estar soltando os arquivos
+            try:
+                if nova.is_dir():
+                    nova.rmdir()  # só sai se estiver vazia
+                velha.rename(nova)
+                break
+            except OSError:
+                if not velha.is_dir() or (nova / "dados").exists():  # outra cópia do app acabou de renomear
+                    break
+                time.sleep(0.5)
+        else:
             if velha.is_dir():
                 nova = velha
                 if not MAC:  # aberto enquanto o app rodar: impede outra cópia de renomear a pasta no meio do uso
@@ -45,12 +51,11 @@ def _pasta_pessoal():
                         _trava = open(velha / "em-uso.lock", "w")
                     except OSError:
                         pass
-        else:
-            if MAC:  # um painel da versão anterior ainda aberto continua gravando no lugar certo
-                try:
-                    velha.symlink_to(nova, target_is_directory=True)
-                except OSError:
-                    pass
+        if MAC and nova.is_dir() and not velha.exists():  # um painel da versão anterior ainda aberto continua gravando no lugar certo
+            try:
+                velha.symlink_to(nova, target_is_directory=True)
+            except OSError:
+                pass
     os.environ["CENTRAL_PESSOAL"] = str(nova)
     return nova
 

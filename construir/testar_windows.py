@@ -293,7 +293,11 @@ def _():
 def fecha_app():
     for n in ("CentralDeCinema.exe", "CentralMotor.exe"):
         subprocess.run(["taskkill", "/F", "/T", "/IM", n], capture_output=True)
-    time.sleep(2)
+    # a janela reserva, no Edge, não é filha do app e segura a pasta de dados
+    subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name like 'msedge%'\" | Where-Object { "
+                    "$_.CommandLine -match 'AppData\\\\Local\\\\(Kinoglaz|Central de Cinema)' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force "
+                    "-ErrorAction SilentlyContinue }"], timeout=60)
+    time.sleep(3)
 
 
 def atalhos(nome):
@@ -313,6 +317,7 @@ def _():
     global JANELA, APP
     if APP.exists():
         raise RuntimeError("a desinstalação deixou a pasta do programa: " + str(list(APP.rglob("*"))[:5]))
+    fecha_app()
     PESSOAL.rename(LOCAL / "guardado-do-teste")
     velho = T / "velho.exe"
     urllib.request.urlretrieve("https://github.com/pedroadr99/central-de-cinema/releases/download/v1.3.2/Instalar-Central-de-Cinema-1.3.2.exe", velho)
