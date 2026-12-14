@@ -2,7 +2,7 @@
 # Roda sozinho quando o código chega ao GitHub. Se todos os testes essenciais passarem e a versão do arquivo VERSAO
 # ainda não tiver .dmg na página Releases, publica. Para trocar o .dmg de uma versão já publicada: aba Actions >
 # "App de Mac" > Run workflow, marcando "substituir".
-# Se o GitHub estiver sem Mac livre ("not acquired by Runner"), é só rodar de novo mais tarde (aba Actions).
+# Se o GitHub estiver sem Mac livre ("not acquired by Runner"), é só rodar de novo mais tarde (aba Actions, ou um push que mexa neste arquivo).
 name: App de Mac
 on:
   push:
