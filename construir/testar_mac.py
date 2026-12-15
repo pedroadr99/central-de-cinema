@@ -15,6 +15,16 @@ from pathlib import Path
 
 from teste_comum import AMB, FRASE, api, espera_tarefa, palavras_certas, resultado, roda, teste
 
+# Os downloads feitos por este script (modelo tiny) usam os certificados do certifi: o Python do python.org na máquina
+# de montagem não acha os do sistema. Só neste processo; o app testado não herda isso e precisa achar os seus sozinho.
+try:
+    import ssl
+    import certifi
+    urllib.request.install_opener(urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=certifi.where()))))
+except ImportError:
+    pass
+
 APP = Path(sys.argv[1]).resolve()
 MOTOR, JANELA = APP / "Contents/MacOS/CentralMotor", APP / "Contents/MacOS/CentralDeCinema"
 T = Path(tempfile.mkdtemp(prefix="central-teste-"))

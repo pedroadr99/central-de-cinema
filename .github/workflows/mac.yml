@@ -56,7 +56,7 @@ jobs:
           python -m pip install --upgrade pip
           # mlx compilado para o macOS 14, para o app abrir também em Macs que não estão no sistema mais novo
           pip download --no-deps --only-binary=:all: --python-version 3.11 --platform macosx_14_0_arm64 -d rodas mlx==0.32.5 mlx-metal==0.32.5
-          pip install rodas/*.whl numba numpy scipy tqdm more-itertools tiktoken huggingface_hub \
+          pip install rodas/*.whl certifi numba numpy scipy tqdm more-itertools tiktoken huggingface_hub \
             pyinstaller==6.22.3 ffsubsync==0.5.1 pywebview==6.2.1 anthropic openai
           pip install --no-deps mlx-whisper==0.4.3   # o pacote pede o PyTorch, mas não usa para transcrever
       - name: alass já compilado
