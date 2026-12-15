@@ -1,6 +1,8 @@
 # Montagem do app de Mac no Codemagic (Mac com chip Apple), para quando o GitHub está sem Mac livre.
 # Faz o mesmo que .github/workflows/mac.yml: monta, testa, gera o .dmg e publica na página Releases do GitHub
-# (só se a versão do VERSAO ainda não tiver .dmg). Só roda quando alguém aperta "Start new build" no Codemagic.
+# (só se a versão do VERSAO ainda não tiver .dmg). Roda sozinho a cada versão nova (push na main que muda o VERSAO),
+# se o webhook do Codemagic estiver ligado no GitHub; também dá para rodar com "Start new build".
+# Se a versão já tiver .dmg publicado (por exemplo, pelo GitHub), para logo no começo, gastando quase nenhum minuto.
 # Para publicar, o Codemagic precisa de um grupo de variáveis "github" com GH_TOKEN (token do GitHub com
 # permissão de escrever em Contents deste repositório). Sem o token, o .dmg fica só em Artifacts, no Codemagic.
 workflows:
@@ -14,9 +16,27 @@ workflows:
       vars:
         MACOSX_DEPLOYMENT_TARGET: "14.0"
         PYTHONUTF8: "1"
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+      cancel_previous_builds: true
+    when:
+      changeset:
+        includes:
+          - VERSAO
     scripts:
+      - name: Esta versão já tem .dmg?
+        script: |
+          V=$(tr -d ' \r\n' < VERSAO)
+          if [ -n "${GH_TOKEN:-}" ] && gh release view "v$V" -R pedroadr99/central-de-cinema --json assets -q '.assets[].name' 2>/dev/null | grep -q -- '-Mac.dmg'; then
+            echo "A versão $V já tem .dmg publicado: nada a montar."; echo "JA_PUBLICADO=1" >> "$CM_ENV"
+          fi
       - name: Python 3.11 (o do python.org, que vale do macOS 11 em diante)
         script: |
+          if [ "${JA_PUBLICADO:-}" = 1 ]; then exit 0; fi
           set -euo pipefail
           curl -fsSL --retry 3 -o /tmp/python.pkg https://www.python.org/ftp/python/3.11.9/python-3.11.9-macos11.pkg
           sudo installer -pkg /tmp/python.pkg -target /
@@ -24,6 +44,7 @@ workflows:
           echo "PATH=$CM_BUILD_DIR/.venv/bin:$PATH" >> "$CM_ENV"
       - name: Bibliotecas
         script: |
+          if [ "${JA_PUBLICADO:-}" = 1 ]; then exit 0; fi
           set -euo pipefail
           python --version
           python -m pip install --upgrade pip
@@ -34,6 +55,7 @@ workflows:
           pip install --no-deps mlx-whisper==0.4.3   # o pacote pede o PyTorch, mas não usa para transcrever
       - name: Compilar o alass
         script: |
+          if [ "${JA_PUBLICADO:-}" = 1 ]; then exit 0; fi
           set -euo pipefail
           if ! command -v cargo >/dev/null; then
             curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
@@ -42,6 +64,7 @@ workflows:
           cargo install alass-cli --root tools/alass-build || cargo install alass-cli --locked --root tools/alass-build
       - name: FFmpeg, yt-dlp e Deno
         script: |
+          if [ "${JA_PUBLICADO:-}" = 1 ]; then exit 0; fi
           set -euo pipefail
           P=$PWD/tools/pacote; mkdir -p $P/ffmpeg/bin $P/yt-dlp $P/deno $P/alass baixados; cd baixados
           pega(){ curl -fsSL --retry 3 -o "$2" "$1"; }
@@ -65,6 +88,7 @@ workflows:
           cd $P && rm -f ../ferramentas.zip && zip -qr ../ferramentas.zip ffmpeg yt-dlp deno alass
       - name: Montar o app
         script: |
+          if [ "${JA_PUBLICADO:-}" = 1 ]; then exit 0; fi
           set -euo pipefail
           I=tools/icone.iconset; mkdir -p $I
           for t in 16 32 128 256 512; do
@@ -88,9 +112,12 @@ workflows:
           sys.exit(m > 14)
           PY
       - name: Testar o app
-        script: python construir/testar_mac.py "saida/Kinoglaz.app"
+        script: |
+          if [ "${JA_PUBLICADO:-}" = 1 ]; then exit 0; fi
+          python construir/testar_mac.py "saida/Kinoglaz.app"
       - name: Gerar o .dmg
         script: |
+          if [ "${JA_PUBLICADO:-}" = 1 ]; then exit 0; fi
           set -euo pipefail
           V=$(tr -d ' \r\n' < VERSAO); mkdir -p dmg
           ditto "saida/Kinoglaz.app" "dmg/Kinoglaz.app"
@@ -103,6 +130,7 @@ workflows:
           echo "dmg: $(ls -lh "$N" | awk '{print $5}') sha256 $(shasum -a 256 "$N" | cut -d' ' -f1)"
       - name: Publicar na página Releases do GitHub
         script: |
+          if [ "${JA_PUBLICADO:-}" = 1 ]; then exit 0; fi
           set -euo pipefail
           if [ -z "${GH_TOKEN:-}" ]; then echo "Sem GH_TOKEN: o .dmg fica só em Artifacts, aqui no Codemagic."; exit 0; fi
           R=pedroadr99/central-de-cinema
