@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   mac:
-    runs-on: macos-26  # o app continua valendo do macOS 14 em diante (conferido em "Montar o app")
+    runs-on: macos-15  # o macos-26 ficou sem máquina livre várias vezes; o app continua valendo do macOS 14 em diante (conferido em "Montar o app")
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7

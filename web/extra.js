@@ -1103,26 +1103,126 @@ function alternarEdicao(){
 }
 
 // ------------------------------------------------------------ início
-// caixinha do The Swan: digitar os números para entrar no tema
-function portaSwan(fim){
+// caixinha do The Swan: digitar os números para entrar no tema (easter egg: a caixinha não diz o que digitar).
+// Errou: a caixinha some, o placar de plaquinhas (como o da estação) gira e para nos hieróglifos,
+// e a tela se enche de "System Failure". Acertou: "Executado." e o tema muda. Esc ou clique fora pula.
+const portaSwan = (() => {
+  const G = {
+    passaro:'<path d="M9 44 L14 30 Q16 20 24 18 Q29 17 31 21 L36 22 L31 25 Q30 34 26 40 L33 50 M22 41 L20 50 M14 30 L6 34" />',
+    pena:'<path d="M20 52 L20 46 Q11 34 15 18 Q18 8 20 6 Q24 14 25 24 Q26 38 20 46" /><path d="M20 46 L21 16" />',
+    cajado:'<path d="M17 54 L23 12 Q24 6 30 8 Q34 10 31 15" /><path d="M14 54 L20 54" />',
+    agua:'<path d="M4 26 L9 21 L14 26 L19 21 L24 26 L29 21 L34 26 L39 21" /><path d="M4 36 L9 31 L14 36 L19 31 L24 36 L29 31 L34 36 L39 31" />',
+    olho:'<path d="M5 28 Q21 14 37 28 Q21 38 5 28 Z" /><circle cx="21" cy="27" r="4" /><path d="M16 35 L12 48 M24 35 Q30 44 34 42" />',
+    ankh:'<ellipse cx="21" cy="17" rx="7" ry="9" /><path d="M21 26 L21 54 M9 30 L33 30" />',
+    junco:'<path d="M21 54 L21 12 M21 12 Q12 10 13 4 M21 12 Q30 10 29 4 M21 20 Q14 18 14 14" />',
+    cesto:'<path d="M6 36 Q21 50 36 36 Z" /><path d="M10 30 L32 30" />'
+  };
+  const NOMES = Object.keys(G);
+  const svg = k => `<svg viewBox="0 0 42 60" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${G[k]}</svg>`;
+  const FINAL = ['pena', 'olho', 'cajado', 'passaro', 'junco'];  // onde cada plaquinha para
   const NUM = '4 8 15 16 23 42';
-  const f = document.createElement('div'); f.id = 'swanPorta';
-  f.innerHTML = `<div class="sp-caixa" role="dialog" aria-label="Digite os números"><div class="sp-tit">Digite os números</div>
-    <label class="sp-lin"><span>&gt;:</span><input id="spNum" autocomplete="off" spellcheck="false" inputmode="numeric"></label>
-    <div class="sp-msg" id="spMsg">Enter para executar · Esc para sair</div></div>`;
-  document.body.appendChild(f);
-  const i = f.querySelector('#spNum'); i.focus();
-  let feito = false;
-  const sair = ok => { if (feito) return; feito = true; f.remove(); fim(ok); };
-  i.addEventListener('keydown', e => {
-    if (e.key === 'Escape') return sair(false);
-    if (e.key !== 'Enter') return;
-    const certo = i.value.replace(/[^0-9]+/g, ' ').trim() === NUM;
-    if (certo){ f.classList.add('ok'); $('#spMsg').textContent = 'Executado.'; setTimeout(() => sair(true), 700); }
-    else { f.classList.add('erro'); $('#spMsg').textContent = 'SYSTEM FAILURE'; i.disabled = true; setTimeout(() => sair(false), 1400); }
-  });
-  f.addEventListener('mousedown', e => { if (e.target === f) sair(false); });
-}
+  const semMov = matchMedia('(prefers-reduced-motion: reduce)');
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const digito = () => ({d: String(Math.floor(Math.random() * 10))});
+  const glifo = () => ({g: NOMES[Math.floor(Math.random() * NOMES.length)]});
+
+  // som: um "clac" curto de ruído filtrado, gerado na hora
+  let ac = null, ultimo = 0;
+  function clac(forte){
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const t = ac.currentTime; if (t - ultimo < .022) return; ultimo = t;
+      const n = Math.floor(ac.sampleRate * .03), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n * .12));
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = b; f.type = 'bandpass'; f.frequency.value = forte ? 1600 : 2600 + Math.random() * 900; f.Q.value = 1.3;
+      g.gain.value = forte ? .5 : .18;
+      s.connect(f).connect(g).connect(ac.destination); s.start();
+    } catch (e) {}
+  }
+
+  // uma plaquinha split-flap
+  function criaFlap(tipo){
+    const el = document.createElement('div');
+    el.className = 'flap ' + tipo;
+    el.innerHTML = ['half top', 'half bot', 'leaf top', 'leaf bot'].map(c => `<div class="${c}"><div class="face"></div></div>`).join('');
+    const [hT, hB, lT, lB] = [...el.children].map(c => c.firstChild);
+    const pinta = (f, v) => { if (v.g){ f.className = 'face g'; f.innerHTML = svg(v.g); } else { f.className = 'face d'; f.textContent = v.d; } };
+    let atual = {d: '0'};
+    [hT, hB].forEach(f => pinta(f, atual));
+    const folhaT = el.children[2], folhaB = el.children[3];
+    return {
+      el,
+      set(v){ atual = v; [hT, hB].forEach(f => pinta(f, v)); },
+      async vira(novo, ms){
+        pinta(lT, atual); pinta(hT, novo); pinta(lB, novo);
+        folhaT.style.visibility = 'visible';
+        await folhaT.animate([{transform: 'rotateX(0)', filter: 'brightness(1)'}, {transform: 'rotateX(-90deg)', filter: 'brightness(.5)'}], {duration: ms / 2, easing: 'ease-in'}).finished.catch(() => {});
+        folhaT.style.visibility = 'hidden'; folhaB.style.visibility = 'visible';
+        await folhaB.animate([{transform: 'rotateX(90deg)', filter: 'brightness(.5)'}, {transform: 'rotateX(0)', filter: 'brightness(1)'}], {duration: ms / 2, easing: 'ease-out'}).finished.catch(() => {});
+        pinta(hB, novo); folhaB.style.visibility = 'hidden';
+        atual = novo;
+      }
+    };
+  }
+
+  // gira rápido até "paraEm", desacelera e cai no valor final
+  async function gira(f, {viraGlifoEm, paraEm, final, ctl}){
+    const t0 = performance.now(), freio = [90, 130, 185, 260], tFreio = freio.reduce((a, b) => a + b, 0);
+    while (!ctl.parar && performance.now() - t0 < paraEm - tFreio){
+      await f.vira(performance.now() - t0 > viraGlifoEm ? glifo() : digito(), 62); clac();
+    }
+    for (let i = 0; i < freio.length && !ctl.parar; i++){
+      const ult = i === freio.length - 1;
+      await f.vira(ult ? final : (final.g ? glifo() : digito()), freio[i]); clac(ult);
+    }
+    f.set(final);
+  }
+
+  return function portaSwan(fim){
+    const f = document.createElement('div'); f.id = 'swanPorta';
+    f.innerHTML = `<div class="flood" aria-hidden="true"></div><div class="sp-caixa" role="dialog" aria-label="Terminal">
+      <label class="sp-lin"><span>&gt;:</span><input id="spNum" autocomplete="off" spellcheck="false" inputmode="numeric"></label>
+      <div class="sp-msg" id="spMsg"></div>
+      </div><div class="placar"><div class="janela"></div><div class="janela"></div></div>`;
+    document.body.appendChild(f);
+    const [jM, jS] = f.querySelectorAll('.janela');
+    const flaps = ['min', 'min', 'min', 'seg', 'seg'].map(criaFlap);
+    flaps.forEach((x, k) => (k < 3 ? jM : jS).appendChild(x.el));
+    const i = f.querySelector('#spNum'); i.focus();
+    const ctl = {parar: false};
+    let feito = false;
+    const sair = ok => { if (feito) return; feito = true; ctl.parar = true; f.remove(); fim(ok); };
+
+    async function falha(){
+      f.classList.add('erro', 'mostra'); i.disabled = true; f.tabIndex = -1; f.focus();
+      if (semMov.matches){ flaps.forEach((x, k) => x.set({g: FINAL[k]})); await espera(1400); return sair(false); }
+      await espera(450);  // 000:00 parado um instante
+      await Promise.all(flaps.map((x, k) => gira(x, {
+        ctl, final: {g: FINAL[k]},
+        viraGlifoEm: k >= 3 ? 380 : 750 + (2 - k) * 120,  // os segundos ficam vermelhos primeiro
+        paraEm: 1500 + (4 - k) * 380                       // param da direita para a esquerda
+      })));
+      if (ctl.parar) return;
+      const fl = f.querySelector('.flood'); f.classList.add('falha');
+      for (let n = 0; n < 400 && !ctl.parar && fl.scrollHeight <= innerHeight + 40; n++){ fl.textContent += 'System Failure'.repeat(4); await espera(22); }
+      await espera(1300);
+      sair(false);
+    }
+    async function acerto(){
+      f.classList.add('ok'); i.disabled = true; f.querySelector('#spMsg').textContent = 'Executado.';
+      await espera(700); sair(true);
+    }
+
+    i.addEventListener('keydown', e => {
+      if (e.key === 'Escape') return sair(false);
+      if (e.key !== 'Enter' || i.disabled) return;
+      i.value.replace(/[^0-9]+/g, ' ').trim() === NUM ? acerto() : falha();
+    });
+    f.addEventListener('keydown', e => { if (e.key === 'Escape') sair(false); });
+    f.addEventListener('mousedown', e => { if (e.target === f) sair(false); });
+  };
+})();
 window.CCTema = {lista: TEMAS, atual: () => layout.tema || '',
   trocar(v){
     // The Swan só abre com os números certos; errou, fica no tema de antes

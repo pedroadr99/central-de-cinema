@@ -1,3 +1,8 @@
+## Novidades da 1.3.5
+
+- **The Swan com a falha animada**: ao errar os números, o placar de plaquinhas da estação gira, para nos hieróglifos e a tela se enche de "System Failure", com o som das plaquinhas. Acertando, aparece "Executado." e o tema muda. A caixinha não diz mais o que digitar. Esc ou um clique fora pulam a animação.
+- Primeira versão de Mac com o nome Kinoglaz (inclui tudo da 1.3.3 e da 1.3.4).
+
 ## Novidades da 1.3.4
 
 - **Kinoglaz em todo lugar**: o atalho da área de trabalho, o menu Iniciar, a pasta do programa, a pasta de dados e o instalador agora usam o nome novo. Instale por cima: filmes, chaves, configurações e o modelo de transcrição passam sozinhos.

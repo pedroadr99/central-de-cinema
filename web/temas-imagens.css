@@ -31,19 +31,39 @@
 :root[data-tema="mosfilm"] .vazio{display:flex;align-items:center;gap:18px;min-height:170px;font-family:var(--fonte-titulo);text-transform:uppercase;font-size:20px;letter-spacing:.04em;color:#fff3e0}
 :root[data-tema="mosfilm"] .vazio::before{content:"";width:118px;height:135px;flex:none;background:url(/web/temas/mosfilm/logo-creme.webp) center/contain no-repeat}
 
-/* caixinha dos números, que aparece ao escolher o The Swan (em qualquer tema) */
+/* caixinha dos números, que aparece ao escolher o The Swan (em qualquer tema). Errou: placar de plaquinhas e "System Failure" */
 #swanPorta{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.86);display:grid;place-items:center;animation:spEntra .25s}
-#swanPorta .sp-caixa{width:min(560px,92vw);background:#000;border:1px solid #1d4d2a;border-radius:6px;padding:28px 30px;box-shadow:0 0 40px rgba(59,255,110,.12);font-family:"Cascadia Mono",Consolas,"SF Mono",monospace;color:#3bff6e;text-shadow:0 0 6px rgba(59,255,110,.5)}
-#swanPorta .sp-tit{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:#7dff9e;margin-bottom:18px}
-#swanPorta .sp-lin{display:flex;align-items:center;gap:10px;font-size:30px}
-#swanPorta input{flex:1;background:none;border:0;outline:0;padding:0;font:inherit;color:#3bff6e;caret-color:#3bff6e;text-shadow:inherit;min-width:0}
-#swanPorta .sp-msg{margin-top:18px;font-size:13px;color:#3f8a55;text-shadow:none}
-#swanPorta.erro .sp-caixa{border-color:#ff3b2f;color:#ff3b2f;box-shadow:0 0 40px rgba(255,59,47,.25);background:linear-gradient(90deg,#000 50%,rgba(0,0,0,.55)),url(/web/temas/swan/hieroglifos.webp) right center/auto 100% no-repeat #000}
-#swanPorta.erro input,#swanPorta.erro .sp-msg{color:#ff3b2f}
-#swanPorta.erro .sp-msg{font-size:26px;font-weight:700;letter-spacing:.18em;text-shadow:0 0 10px rgba(255,59,47,.7);animation:spPisca .35s steps(1) 4}
-@keyframes spPisca{50%{opacity:.15}}
-#swanPorta.ok .sp-msg{color:#7dff9e}
 @keyframes spEntra{from{opacity:0}}
+#swanPorta .sp-caixa{position:relative;overflow:hidden;width:min(560px,94vw);background:#000;border:1px solid #1d4d2a;border-radius:6px;padding:28px 30px;box-shadow:0 0 40px rgba(59,255,110,.12);font-family:"Cascadia Mono",Consolas,"SF Mono",monospace;color:#3bff6e;text-shadow:0 0 6px rgba(59,255,110,.5);transition:border-color .3s,box-shadow .3s}
+#swanPorta .sp-lin{display:flex;align-items:center;gap:10px;font-size:30px}
+#swanPorta .sp-lin input{flex:1;background:none;border:0;outline:0;padding:0;font:inherit;color:#3bff6e;caret-color:#3bff6e;text-shadow:inherit;min-width:0;box-shadow:none}
+#swanPorta .sp-msg{margin-top:18px;font-size:13px;color:#3f8a55;text-shadow:none}
+#swanPorta .sp-msg:empty{display:none}
+#swanPorta.erro .sp-caixa{border-color:#ff3b2f;box-shadow:0 0 40px rgba(255,59,47,.25)}
+#swanPorta.ok .sp-msg{color:#7dff9e}
+#swanPorta .placar{display:none;position:relative;z-index:2;justify-content:center;gap:clamp(10px,2vw,18px);padding:clamp(12px,2.2vw,22px) clamp(14px,2.6vw,26px);width:max-content;max-width:100%;border-radius:4px;background:linear-gradient(180deg,#b9b5ab,#8d897f 60%,#7b776e);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgba(0,0,0,.6);transform-origin:50% 0}
+#swanPorta.mostra .sp-caixa{display:none}
+#swanPorta.mostra .placar{display:flex;animation:placarEntra .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes placarEntra{from{opacity:0;transform:translateY(-8px) scaleY(.85)}}
+#swanPorta .janela{display:flex;gap:clamp(3px,.6vw,6px);padding:clamp(4px,.8vw,8px);background:#0b0b0b;border-radius:2px;box-shadow:inset 0 2px 6px #000}
+#swanPorta .flap{--w:clamp(48px,14vw,120px);position:relative;width:var(--w);height:calc(var(--w)*1.42);perspective:300px;font:700 calc(var(--w)*1.05)/1 "Arial Narrow","Helvetica Neue",Arial,sans-serif;text-shadow:none}
+#swanPorta .half,#swanPorta .leaf{position:absolute;left:0;right:0;height:50%;overflow:hidden;backface-visibility:hidden}
+#swanPorta .half.top,#swanPorta .leaf.top{top:0;transform-origin:50% 100%}
+#swanPorta .half.bot,#swanPorta .leaf.bot{bottom:0;transform-origin:50% 0}
+#swanPorta .leaf{visibility:hidden}
+#swanPorta .face{position:absolute;left:0;right:0;height:200%;display:grid;place-items:center;border-radius:2px}
+#swanPorta .bot .face{top:-100%}
+#swanPorta .top .face{top:0}
+#swanPorta .face svg{width:68%;height:68%}
+#swanPorta .flap::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:rgba(0,0,0,.7);z-index:3}
+#swanPorta .min .face.d{background:linear-gradient(#3a3b3d,#262729);color:#ecebe6}
+#swanPorta .seg .face.d{background:linear-gradient(#ecebe6,#cfccc4);color:#161616}
+#swanPorta .min .face.g{background:linear-gradient(#141414,#0a0a0a);color:#d9232c}
+#swanPorta .seg .face.g{background:linear-gradient(#d82632,#b31a25);color:#170606}
+#swanPorta .flood{position:fixed;inset:0;overflow:hidden;padding:18px 22px;font:clamp(16px,2vw,24px)/1.45 "Cascadia Mono",Consolas,"SF Mono",monospace;color:#3bff6e;text-shadow:0 0 6px rgba(59,255,110,.55);word-break:break-all;opacity:0;pointer-events:none;transition:opacity .15s}
+#swanPorta.falha .flood{opacity:1}
+#swanPorta.falha{background:#000}
+@media (prefers-reduced-motion:reduce){#swanPorta,#swanPorta .placar{animation:none!important}}
 
 /* ---------------------------------------------------------------- Giallo: sangue escorrendo e respingo nos pôsteres */
 :root[data-tema="giallo"] body::before{content:"";position:fixed;top:0;left:236px;right:0;height:90px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='90' viewBox='0 0 240 90'%3E%3Cpath fill='%23a8001a' d='M0 0h240v14c-6 0-8 4-9 10-1 7-3 11-7 11s-6-5-6-12c0-5-3-8-8-8s-7 4-8 13c-1 16-3 40-9 40s-7-22-8-38c-1-9-4-13-10-13s-8 5-9 11c-1 5-3 8-6 8s-5-3-6-8c-1-5-4-8-9-8s-8 5-9 14c-1 12-3 24-8 24s-6-11-7-22c-1-9-4-13-9-13s-8 3-9 9c-1 4-3 6-5 6s-4-3-5-7c-1-5-4-8-9-8s-8 5-9 13c-1 10-3 19-7 19s-6-9-7-17c-1-8-4-12-9-12H0z'/%3E%3Cpath fill='%23d4122e' opacity='.55' d='M0 0h240v6c-10 0-14 3-16 6-3-4-9-6-16-6s-12 2-15 6c-4-4-10-6-18-6s-14 3-17 6c-4-4-10-6-17-6s-13 3-16 6c-3-4-9-6-16-6s-13 3-16 6c-3-4-9-6-16-6s-14 3-16 6C10 9 6 6 0 6z'/%3E%3C/svg%3E") 0 0/240px 90px repeat-x;pointer-events:none;z-index:30;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
