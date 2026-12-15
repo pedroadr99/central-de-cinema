@@ -172,9 +172,11 @@ nav > .nav-grupo:first-child{padding-top:6px}
 body.editando .nav-grupo{display:none}body.editando .abas button{padding-right:18px}
 .nav-apps{padding:12px 14px 0;margin-top:12px;border-top:1px solid var(--line);flex:none}
 .nav-apps>span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
-.nav-apps .apps{display:flex;flex-wrap:wrap;gap:2px 14px;margin:0}
-.nav-apps .apps button{background:none;border:0;border-radius:4px;padding:4px 0;font-size:15px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
-.nav-apps .apps button:hover{background:none;transform:none;text-decoration-color:currentColor}
+.nav-apps .apps{display:flex;flex-direction:column;align-items:stretch;gap:0;margin:0}
+.nav-apps .apps button{display:flex;align-items:center;gap:10px;background:none;border:0;border-radius:6px;padding:5px 6px;margin:0 -6px;font-size:15px;color:var(--ink);text-align:left;min-height:0}
+.nav-apps .apps button img,.nav-apps .apps button i{width:18px;height:18px;flex:none;border-radius:4px;object-fit:contain}
+.nav-apps .apps button i{background:var(--line)}
+.nav-apps .apps button:hover{background:var(--panel2);transform:none}
 
 /* Tema, Fila e Tutorial: soltos no alto à direita */
 header{position:fixed;top:16px;right:24px;z-index:35;padding:0;border:0;background:none;backdrop-filter:none;gap:8px;flex-wrap:nowrap;transition:transform .2s,opacity .2s}

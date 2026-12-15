@@ -92,6 +92,8 @@ APPS = [
     ("qbittorrent", "qBittorrent", "Abrir qBittorrent.lnk"),
     ("subtitleedit", "Subtitle Edit", "Abrir Subtitle Edit.lnk"),
     ("letterboxd", "Letterboxd", "https://letterboxd.com/"),  # é um site: abre no navegador
+    ("bitsearch", "bitsearch", "https://bitsearch.eu/"),
+    ("rutracker", "RuTracker", "https://rutracker.net/forum/index.php"),
 ]
 PADRAO_APPS = {"plex": "/Applications/Plex Media Server.app", "qbittorrent": "/Applications/qBittorrent.app"} if MAC else {  # onde cada um se instala, para quem não tem os atalhos na pasta
     "plex": r"%ProgramFiles%\Plex\Plex Media Server\Plex Media Server.exe",
@@ -107,6 +109,11 @@ def caminho_app(aid, lnk):
 
 
 APPS = [a for a in APPS if a[2].startswith("https://") or caminho_app(a[0], a[2])]  # só os programas que existem neste PC
+
+
+def logo_app(aid):
+    """Ícone de cada programa ou site, em web/logos (baixado uma vez do site oficial)."""
+    return next((f"/web/logos/{p.name}" for p in sorted((CENTRAL / "web" / "logos").glob(f"{aid}.*"))), "")
 
 NO_WINDOW = 0 if MAC else 0x08000000  # CREATE_NO_WINDOW (no Mac tem de ser 0)
 PORTAS = range(int(os.environ.get("CENTRAL_PORTA") or 8765), 8781)
@@ -1517,7 +1524,7 @@ class Handler(BaseHTTPRequestHandler):
                 lista = [publico(jobs[i], i == aberto) for i in mostrar]
                 vigiados = [publico(jobs[i], False) for i in na_fila[25:]]
             return self.enviar({"jobs": lista, "na_fila": len(na_fila), "fila_oculta": [{"id": x["id"], "tipo": x["tipo"],
-                                "status": x["status"], "arquivo": x["arquivo"]} for x in vigiados], "apps": [{"id": a, "nome": n} for a, n, _ in APPS],
+                                "status": x["status"], "arquivo": x["arquivo"]} for x in vigiados], "apps": [{"id": a, "nome": n, "logo": logo_app(a)} for a, n, _ in APPS],
                                 "legendas": str(pasta_legendas()),
                                 "downloads": pasta_downloads()})
         if rota == "/api/deepl":
@@ -1529,7 +1536,7 @@ class Handler(BaseHTTPRequestHandler):
             if arq.is_relative_to((CENTRAL / "web").resolve()) and arq.is_file():
                 tipos = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
                          ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml",
-                         ".woff2": "font/woff2"}
+                         ".ico": "image/x-icon", ".json": "application/json; charset=utf-8", ".woff2": "font/woff2"}
                 return self.enviar(arq.read_bytes(), tipo=tipos.get(arq.suffix, "application/octet-stream"))
         if rota.startswith("/api/poster/"):
             nome = re.sub(r"[^\w-]", "", rota.rsplit("/", 1)[-1])
@@ -1716,7 +1723,7 @@ class Handler(BaseHTTPRequestHandler):
                 if d.get("app"):
                     lnk = {a: l for a, _, l in APPS}.get(d["app"])
                     if lnk and lnk.startswith("https://"):
-                        if str(d.get("tmdb") or "").isdigit():
+                        if d["app"] == "letterboxd" and str(d.get("tmdb") or "").isdigit():
                             lnk += f"tmdb/{d['tmdb']}"  # o Letterboxd leva à página do filme
                         return self.enviar({"ok": webbrowser.open(lnk)})
                     alvo_app = caminho_app(d["app"], lnk) if lnk else None
