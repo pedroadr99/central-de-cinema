@@ -88,7 +88,7 @@ function blocoPend(){
   if (atual === 'traduzir') lote.push(`<button class="btn2" data-lote="traduzir">Traduzir os ${n}</button>`);
   if (atual === 'sem_legenda') lote.push(`<button class="btn2" data-lote="transcrever">Transcrever os ${n} com o Whisper</button>`);
   return `<div class="bloco" data-bloco="pendencias"><div class="abas"><button class="todos ${atual ? '' : 'on'}" data-st="">Todos <b>${bib.filmes.length}</b></button><div class="pend">${ORDEM_STATUS.filter(s => cont[s] || atual === s || editando()).map(s =>
-    `<button class="s-${s} ${atual === s ? 'on' : ''}" data-st="${s}"><span data-txt="aba.${s}">${esc(ROTULO[s])}</span> <b>${cont[s]}</b></button>`).join('')}</div></div>
+    `<button class="s-${s} ${atual === s ? 'on' : ''}" data-st="${s}"><span data-txt="aba.${s}">${esc(ROTULO[s])}</span> <b>${cont[s]}</b></button>`).join('')}</div>${pendOkHtml()}</div>
     ${lote.length ? `<div class="lote">${lote.join('')}</div>` : ''}</div>`;
 }
 
@@ -134,30 +134,46 @@ function cartao(f){
 const original = f => f.titulo_original && f.titulo_original !== f.titulo_exibir ? f.titulo_original : '';
 const anoPais = f => [f.ano, f.pais_nome].filter(Boolean).join(', ');
 
-// ------------------------------------------------------------ cena: o próximo filme que precisa de você
+// ------------------------------------------------------------ carrossel: os filmes que precisam de você
 const ACEITA = () => nomeIdioma(bib.aceitos[0]).toLowerCase();
-let cenaId = null, cenaQuadro = {}, cenaAviso = null;
-try{ cenaQuadro = JSON.parse(localStorage.getItem('cena-quadro') || '{}'); }catch(_){}
-const urlCena = f => `/api/cena/${encodeURIComponent(f.id)}/${cenaQuadro[f.id] || 0}`;
-// pendentes que ainda não estão na fila de tarefas
+let carId = null, carIdx = 0, carAberto = false, carVistos = '', cenaAviso = null;
+// pendentes que ainda não estão na fila de tarefas, na ordem: sem legenda, traduzir, conferir sincronia
 const pendentes = () => ['sem_legenda', 'traduzir', 'verificar'].flatMap(s => bib.filmes.filter(f => f.status === s && !rodandoPor[f.video]));
-function filmeDaCena(){
-  const ps = pendentes();
-  if (!ps.length){ const dia = Math.floor(Date.now() / 864e5); return {f: bib.filmes[dia % bib.filmes.length], ps}; }
-  let f = ps.find(x => x.id === cenaId);
-  if (!f){ f = ps[0]; cenaId = f.id; }
-  return {f, ps};
+const pendentesNaFila = () => bib.filmes.some(f => PENDENTE[f.status] && rodandoPor[f.video]);
+// o filme do meio; se ele saiu (foi para a fila), o seguinte assume o lugar
+function carMeio(ps){
+  let i = ps.findIndex(x => x.id === carId);
+  if (i < 0) i = Math.min(carIdx, ps.length - 1);
+  carIdx = Math.max(0, i); carId = ps.length ? ps[carIdx].id : null;
+  return carIdx;
 }
-function proximaCena(){ const ps = pendentes(), i = ps.findIndex(x => x.id === cenaId); cenaId = ps.length ? ps[(i + 1) % ps.length].id : null; }
-function cenaHtml(){
-  if (!bib.filmes.length) return '';
-  const {f, ps} = filmeDaCena(), grande = f.titulo_exibir;
-  const sub = [original(f) ? `<bdi>${esc(original(f))}</bdi>` : '', esc(anoPais(f))].filter(Boolean).join(' · ');
+function capa(f){
+  return f.poster_url ? `<img src="${esc(f.poster_url)}" alt="" draggable="false">` : `<span class="ph">${esc(f.titulo_exibir)}<small>${esc(f.ano)}</small></span>`;
+}
+function faixaHtml(){
+  const ps = pendentes();
+  const aviso = cenaAviso ? `<div class="cena-aviso" role="status"><span>${esc(cenaAviso.texto)}</span>${cenaAviso.desfazer ? '<button class="mini" data-cena="desfazer">Desfazer</button>' : ''}</div>` : '';
+  carVistos = ps.map(f => f.id).join() + '|' + (cenaAviso ? cenaAviso.texto : '');
+  if (!ps.length) return aviso ? `<section class="faixa so-aviso">${aviso}</section>` : '';
+  const i = carMeio(ps), n = ps.length;
+  return `<section class="faixa" aria-label="Filmes que precisam de você">
+    <div class="fx-tit"><h2>${n === 1 ? '1 filme precisa de você' : `${n} filmes precisam de você`}</h2><p>Clique no pôster do meio para ver o que falta.</p></div>
+    <div class="palco" tabindex="0" aria-roledescription="carrossel">
+      ${ps.map((f, k) => `<button class="pc" data-pc="${k}" aria-label="${esc(f.titulo_exibir)}: ${esc(PENDENTE[f.status])}"><span class="cap">${capa(f)}</span>
+        <span class="pc-tag">${esc(PENDENTE[f.status])}</span><span class="nm" dir="auto">${esc(f.titulo_exibir)}</span></button>`).join('')}
+      <button class="seta esq" data-car="-1" aria-label="Filme anterior">‹</button><button class="seta dir" data-car="1" aria-label="Próximo filme">›</button>
+    </div>
+    <div class="car-painel-lugar">${carAberto ? painelCarHtml(ps[i]) : ''}</div>
+    ${aviso}</section>`;
+}
+// o painel embaixo do carrossel: o que falta no filme do meio e os botões que resolvem
+function painelCarHtml(f){
+  const sub = [original(f) ? `<bdi>${esc(original(f))}</bdi>` : '', esc(f.ano)].filter(Boolean).join(' · ');
+  const sub2 = [f.pais_nome, (f.diretores || [])[0]].filter(Boolean).map(esc).join(' · ');
   const b = (a, t, forte, dica) => `<button class="btn2 ${forte ? 'forte' : ''}" data-cena="${a}" ${dica ? `disabled title="${dica}"` : ''}>${t}</button>`;
   const semOs = bib.tem_os ? '' : 'Coloque a chave do OpenSubtitles em Configurações';
   let fala, bts = [];
-  if (!ps.length) fala = pendentesNaFila() ? 'Está tudo na fila.<br>Aviso quando terminar.' : 'Nenhum filme esperando por você.<br>Bom filme!';
-  else if (f.status === 'sem_legenda'){
+  if (f.status === 'sem_legenda'){
     fala = `Não achei legenda em ${esc(ACEITA())} para este filme.<br>O que você quer fazer?`;
     bts = [b('buscar_auto', 'Buscar legenda', !semOs, semOs), b('transcrever', 'Transcrever o áudio', !!semOs), b('queimada', 'Já tem na imagem')];
   } else if (f.status === 'traduzir'){
@@ -167,51 +183,117 @@ function cenaHtml(){
     fala = 'A legenda deste filme não foi conferida.<br>Vejo se está no tempo certo?';
     bts = [b('verificar', 'Conferir sincronia', true)];
   }
-  if (ps.length) bts.push(b('ignorar', 'Ignorar pendência'));
-  bts.push(b('ficha', 'Abrir ficha'));
-  if (ps.length > 1) bts.push(b('proximo', 'Próximo filme'));
-  return `<section class="cena" aria-label="Próximo filme a resolver"><div class="quadro" ${f.poster_url ? `style="--pst:url('${esc(f.poster_url)}')"` : ''}>
-      <img class="foto" data-src="${esc(urlCena(f))}" alt="" data-f-cena="${esc(f.id)}">
-      <div class="tit-cena ${grande.length > 34 ? 'longo' : ''}"><h2 dir="auto">${esc(grande)}</h2><p>${sub}</p></div>
-      <p class="fala">${fala}</p><button class="outra" data-cena="outra" title="Mostrar outra cena deste filme">Outra cena</button></div>
-    <div class="cena-bts">${bts.join('')}</div>
-    ${cenaAviso ? `<div class="cena-aviso" role="status"><span>${esc(cenaAviso.texto)}</span>${cenaAviso.desfazer ? '<button class="mini" data-cena="desfazer">Desfazer</button>' : ''}</div>` : ''}</section>`;
+  bts.push(b('ignorar', 'Ignorar pendência'), b('ficha', 'Abrir ficha'));
+  return `<div class="car-painel" role="region" aria-label="${esc(f.titulo_exibir)}"><button class="mini fx-fechar" data-cena="fechar">Fechar ✕</button>
+    <span class="cp-cap">${capa(f)}</span>
+    <div class="cp-tx"><h3 dir="auto">${esc(f.titulo_exibir)}</h3>${sub ? `<p class="cp-sub">${sub}</p>` : ''}${sub2 ? `<p class="cp-sub">${sub2}</p>` : ''}
+      <p class="fala">${fala}</p><div class="cp-bts">${bts.join('')}</div></div></div>`;
 }
-const pendentesNaFila = () => bib.filmes.some(f => PENDENTE[f.status] && rodandoPor[f.video]);
-function redesenharCena(){ const c = el.querySelector('.cena'); if (c && CC.vista === 'biblioteca'){ const i = c.querySelector('.foto:not(.ok)'); if (i){ i.onerror = null; i.src = ''; } c.outerHTML = cenaHtml(); ligarCena(); } }
-// a foto aparece quando fica pronta (na primeira vez leva alguns segundos); sem ela, fica o pôster desfocado
-// espera um instante antes de pedir: pulando filmes depressa, só o último é pedido
-let cenaHora = 0, cenaPronta = null;
-function ligarCena(){
-  clearTimeout(cenaHora); if (cenaPronta){ cenaPronta.onload = cenaPronta.onerror = null; cenaPronta.src = ''; }
-  const i = el.querySelector('.cena .foto'); if (!i) return;
-  i.onerror = () => i.remove();
-  i.onload = () => {
-    i.classList.add('ok');
-    const ps = pendentes(), k = ps.findIndex(x => x.id === cenaId);
-    const adianta = n => { if (n > 3 || n >= ps.length) return; cenaPronta = new Image(); cenaPronta.onload = cenaPronta.onerror = () => adianta(n + 1);
-      cenaPronta.src = urlCena(ps[(k + n) % ps.length]); };
-    adianta(1);  // deixa prontas as três seguintes
-  };
-  cenaHora = setTimeout(() => { i.src = i.dataset.src; }, 180);
+// posição de cada pôster (coverflow): o do meio de frente, os outros recuados e virados para ele
+function posicionar(){
+  const palco = el.querySelector('.palco'); if (!palco) return;
+  const ps = pendentes(), ini = carMeio(ps);
+  const W = palco.clientWidth, passo = Math.max(70, Math.min(150, W / 2 / 4));
+  palco.querySelectorAll('.pc').forEach(b => {
+    const o = +b.dataset.pc - ini, d = Math.abs(o), lado = Math.sign(o);
+    const x = d ? lado * (150 + (d - 1) * passo) : 0, s = d ? .86 - (d - 1) * .1 : 1;
+    b.style.transform = `translateX(${x}px) translateZ(${-d * 60}px) rotateY(${-lado * 24}deg) scale(${s})`;
+    b.style.zIndex = 60 - d;
+    const some = d > 4 || Math.abs(x) > W / 2 + 60;
+    b.classList.toggle('meio', !d); b.classList.toggle('lado', !!d); b.classList.toggle('some', some);
+    b.tabIndex = some ? -1 : 0;
+    b.setAttribute('aria-current', d ? 'false' : 'true');
+  });
+  const esq = palco.querySelector('.seta.esq'), dir = palco.querySelector('.seta.dir');
+  if (esq) esq.hidden = ini <= 0;
+  if (dir) dir.hidden = ini >= ps.length - 1;
+}
+function carIr(i){
+  const ps = pendentes(); if (!ps.length) return;
+  i = Math.max(0, Math.min(ps.length - 1, i));
+  if (i === carIdx && ps[i].id === carId) return;
+  carIdx = i; carId = ps[i].id; cenaAviso = null;
+  const av = el.querySelector('.faixa .cena-aviso'); if (av) av.remove();
+  posicionar();
+  if (carAberto){ const l = el.querySelector('.car-painel-lugar'); if (l) l.innerHTML = painelCarHtml(ps[i]); }
+}
+function redesenharFaixa(){
+  if (CC.vista !== 'biblioteca') return;
+  const velho = el.querySelector('.faixa'), html = faixaHtml();
+  const foco = velho && velho.contains(document.activeElement);
+  if (velho && html) velho.outerHTML = html;
+  else if (velho) velho.remove();
+  else if (html) el.insertAdjacentHTML('afterbegin', html);
+  ligarFaixa();
+  if (foco){ const p = el.querySelector('.palco'); if (p) p.focus(); }
+  const ok = el.querySelector('.abas .pend-ok'); if (ok) ok.outerHTML = pendOkHtml();
+}
+// sem pendências não há faixa: só um aviso discreto na linha das abas
+function pendOkHtml(){
+  if (!bib.filmes.length || pendentes().length) return '<span class="pend-ok" hidden></span>';
+  return `<span class="pend-ok">${pendentesNaFila() ? 'Está tudo na fila. Aviso quando terminar.' : 'Nenhum filme esperando por você'}</span>`;
+}
+let carObs = null, carArrasto = null, carRoda = 0, carArrastou = false;
+function ligarFaixa(){
+  if (carObs) carObs.disconnect();
+  const palco = el.querySelector('.palco'); if (!palco) return;
+  posicionar();
+  carObs = new ResizeObserver(() => posicionar()); carObs.observe(palco);
+}
+// rodinha do mouse: um filme por vez
+el.addEventListener('wheel', e => {
+  if (!e.target.closest || !e.target.closest('.palco')) return;
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (!d) return;
+  e.preventDefault();
+  const agora = Date.now(); if (agora - carRoda < 260) return;
+  carRoda = agora; carIr(carIdx + Math.sign(d));
+}, {passive: false});
+el.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || !e.target.closest('.palco') || e.target.closest('.seta')) return;
+  carArrasto = {x: e.clientX}; carArrastou = false;
+});
+// arrastar: ~120 px por filme
+addEventListener('pointermove', e => {
+  if (!carArrasto) return;
+  const dx = e.clientX - carArrasto.x;
+  if (Math.abs(dx) >= 120){ carIr(carIdx - Math.sign(dx)); carArrasto.x = e.clientX; carArrastou = true; }
+});
+addEventListener('pointerup', () => { carArrasto = null; setTimeout(() => { carArrastou = false; }, 0); });
+el.addEventListener('keydown', e => {
+  if (!e.target.closest || !e.target.closest('.palco') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  e.preventDefault(); carIr(carIdx + (e.key === 'ArrowRight' ? 1 : -1));
+  const b = el.querySelector('.pc.meio'); if (b && e.target.classList.contains('pc')) b.focus();
+});
+function cliqueCarrossel(t){
+  const seta = t.closest('[data-car]');
+  if (seta){ carIr(carIdx + +seta.dataset.car); return true; }
+  const pc = t.closest('.pc');
+  if (!pc) return false;
+  if (carArrastou) return true;
+  if (pc.classList.contains('lado')){ carIr(+pc.dataset.pc); return true; }
+  carAberto = !carAberto;
+  const l = el.querySelector('.car-painel-lugar'), ps = pendentes();
+  if (l) l.innerHTML = carAberto ? painelCarHtml(ps[carMeio(ps)]) : '';
+  return true;
 }
 async function acaoCena(a){
-  const {f} = filmeDaCena();
+  const ps = pendentes(), f = ps[carMeio(ps)];
+  if (a === 'fechar'){ carAberto = false; const l = el.querySelector('.car-painel-lugar'); if (l) l.innerHTML = ''; return; }
+  if (a === 'desfazer'){ const id = cenaAviso.desfazer; const rota = cenaAviso.rota; cenaAviso = null; await (rota === 'ignorar' ? api('/api/filme/ignorar', {id, ignorar: false}) : api('/api/filme/queimada', {id, idioma: ''})); await carregarBib(); carId = id; return desenharBib(); }
+  if (!f) return;
   if (a === 'ficha') return abrirFicha(f.id);
-  if (a === 'proximo'){ cenaAviso = null; proximaCena(); return redesenharCena(); }
-  if (a === 'outra'){ cenaQuadro[f.id] = ((cenaQuadro[f.id] || 0) + 1) % 10; try{ localStorage.setItem('cena-quadro', JSON.stringify(cenaQuadro)); }catch(_){} return redesenharCena(); }
   if (a === 'ignorar'){
     const r = await api('/api/filme/ignorar', {id: f.id, ignorar: true});
     if (r.ok === false) return avisar(r.erro || 'Não deu certo.');
     cenaAviso = {texto: `“${f.titulo_exibir}” saiu das pendências. Ele fica em Ignorados.`, desfazer: f.id, rota: 'ignorar'};
-    proximaCena(); await carregarBib(); return desenharBib();
+    await carregarBib(); return desenharBib();
   }
-  if (a === 'desfazer'){ const id = cenaAviso.desfazer; const rota = cenaAviso.rota; cenaAviso = null; await (rota === 'ignorar' ? api('/api/filme/ignorar', {id, ignorar: false}) : api('/api/filme/queimada', {id, idioma: ''})); await carregarBib(); cenaId = id; return desenharBib(); }
   if (a === 'queimada'){
     const r = await api('/api/filme/queimada', {id: f.id, idioma: bib.aceitos[0]});
     if (r.ok === false) return avisar(r.erro || 'Não deu certo.');
     cenaAviso = {texto: `“${f.titulo_exibir}” agora conta como legendado em ${ACEITA()}.`, desfazer: f.id};
-    proximaCena(); await carregarBib(); return desenharBib();
+    await carregarBib(); return desenharBib();
   }
   if (a === 'transcrever' && !await perguntar(`Transcrever “${f.titulo_exibir}” com o Whisper no idioma ${f.idioma_original ? nomeIdioma(f.idioma_original) : 'detectado'}? Leva alguns minutos.`)) return;
   const r = await api('/api/biblioteca/acao', {acao: a, ids: [f.id]});
@@ -219,7 +301,7 @@ async function acaoCena(a){
   if (erro) return avisar(erro);
   const nome = {buscar_auto: 'Busca de legenda', transcrever: 'Transcrição', traduzir: 'Tradução', verificar: 'Conferência da sincronia'}[a];
   cenaAviso = {texto: `${nome} de “${f.titulo_exibir}” na fila.`};
-  proximaCena(); CC.atualizar(); await vigiarFila(); redesenharCena();
+  CC.atualizar(); await vigiarFila(); redesenharFaixa();
 }
 
 function blocoGrade(){
@@ -243,21 +325,20 @@ function desenharBib(){
   const lido = bib.lido_em ? new Date(bib.lido_em * 1000).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'}) : 'nunca';
   const n = filtrados().length;
   const foco = document.activeElement && document.activeElement.id === 'bBusca' ? document.activeElement.selectionStart : null;
-  const cenaAntes = el.querySelector('.cena .foto.ok');
-  el.innerHTML = `${cenaHtml()}<div class="corpo-bib">${avisoChaves()}${ordemBlocos.map(b => BLOCOS[b]()).join('')}
+  // a faixa do carrossel só é refeita quando muda a lista de pendências (filtrar e buscar não mexem nela)
+  const faixaAntes = el.querySelector('.faixa'), sigAntes = carVistos, faixa = faixaHtml(), manter = faixaAntes && sigAntes === carVistos;
+  el.innerHTML = `${manter ? '' : faixa}<div class="corpo-bib">${avisoChaves()}${ordemBlocos.map(b => BLOCOS[b]()).join('')}
     <div class="rodape-bib"><p class="sub">${n !== bib.filmes.length ? `${n} de ` : ''}${bib.filmes.length} filmes em ${esc(bib.raiz)}, lida em ${esc(lido)} <span id="bLendo"></span></p>
       <button class="btn2" id="bLer">Ler biblioteca</button></div></div>`;
-  const cenaNova = el.querySelector('.cena .foto');
-  if (cenaAntes && cenaNova && cenaAntes.dataset.src === cenaNova.dataset.src) cenaNova.replaceWith(cenaAntes);  // filtrar não faz a cena piscar
-  else ligarCena();
+  if (manter) el.prepend(faixaAntes);
+  ligarFaixa();
   aplicarOrdens();
   mostrarLeitura();
   if (foco !== null){ const i = $('#bBusca'); i.focus(); i.setSelectionRange(foco, foco); }
 }
 
 function marcarRodando(){
-  const foto = el.querySelector('.cena .foto, .cena .quadro');
-  if (foto && cenaId && !pendentes().some(x => x.id === cenaId)){ proximaCena(); redesenharCena(); }
+  if (pendentes().map(f => f.id).join() + '|' + (cenaAviso ? cenaAviso.texto : '') !== carVistos) redesenharFaixa();
   document.querySelectorAll('.card').forEach(c => {
     const f = bib.filmes.find(x => x.id === c.dataset.id);
     const tem = f && rodandoPor[f.video];
@@ -288,6 +369,7 @@ el.addEventListener('click', async e => {
     if (st){ filtro.status = filtro.status === st.dataset.st ? '' : st.dataset.st; visaoAtiva = ''; return desenharBib(); }
     const ac = t.closest('[data-cena]');
     if (ac) return acaoCena(ac.dataset.cena);
+    if (cliqueCarrossel(t)) return;
     if (t.closest('#bLer')){ await api('/api/biblioteca/ler', {}); CC.atualizar(); vigiarFila(); return; }
     if (t.closest('#bMais')){ filtrosMais = !filtrosMais; return desenharBib(); }
     if (t.closest('#bLimpar')){ for (const k in filtro) filtro[k] = ''; busca = ''; visaoAtiva = ''; return desenharBib(); }

@@ -20,12 +20,12 @@
 :root[data-tema="swan"] :is(input,textarea)::placeholder{color:#3f8a55;text-shadow:none}
 :root[data-tema="swan"] :is(input,textarea):focus{outline:1px solid #3bff6e;box-shadow:0 0 0 3px rgba(59,255,110,.15),0 0 18px rgba(59,255,110,.18)}
 :root[data-tema="swan"] select{font-family:"Cascadia Mono",Consolas,monospace;color:#7dff9e}
-:root[data-tema="swan"] :is(.form h2,.cab h2,.fila h2)::after{content:"_";margin-left:.1em;animation:swanCursor 1s steps(1) infinite}
+:root[data-tema="swan"] :is(.form h2,.cab h2,.fila h2,.fx-tit h2)::after{content:"_";margin-left:.1em;animation:swanCursor 1s steps(1) infinite}
 @keyframes swanCursor{50%{opacity:0}}
 :root[data-tema="swan"] .vazio{background:#000;border:1px solid #142a19;font-family:"Cascadia Mono",Consolas,monospace;color:#3bff6e;text-shadow:0 0 6px rgba(59,255,110,.45)}
 /* tarefa com erro: os hieróglifos vermelhos do contador zerado */
 :root[data-tema="swan"] .job.erro{background:linear-gradient(90deg,#120303,rgba(18,3,3,.9) 55%,rgba(18,3,3,.6)),url(/web/temas/swan/hieroglifos.webp) right center/auto 100% no-repeat;border-color:#ff3b2f}
-@media (prefers-reduced-motion:reduce){:root[data-tema="swan"] :is(.form h2,.cab h2,.fila h2)::after{animation:none}}
+@media (prefers-reduced-motion:reduce){:root[data-tema="swan"] :is(.form h2,.cab h2,.fila h2,.fx-tit h2)::after{animation:none}}
 
 /* ---------------------------------------------------------------- Mosfilm: vermelho soviético; o logo do estúdio só na Fila vazia */
 :root[data-tema="mosfilm"] .vazio{display:flex;align-items:center;gap:18px;min-height:170px;font-family:var(--fonte-titulo);text-transform:uppercase;font-size:20px;letter-spacing:.04em;color:#fff3e0}
