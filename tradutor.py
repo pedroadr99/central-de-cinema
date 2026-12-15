@@ -27,6 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import biblioteca as bib  # noqa: E402  (segredos, configuração e leitura de texto)
+from textos import t  # noqa: E402
 
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 SFX_RE = re.compile(r"^\s*(\[[^\]]+\]|\([^)]+\)|[♪#]+)\s*$")
@@ -125,7 +126,7 @@ def codex_exe():
 def chamar_claude_cli(sistema, entrada, modelo):
     exe = claude_exe()
     if not exe:
-        raise RuntimeError("Não achei o Claude Code neste PC.")
+        raise RuntimeError(t("trad.sem_claude"))
     cmd = [exe, "-p", "--output-format", "json", "--tools", "", "--max-turns", "1",
            "--no-session-persistence", "--system-prompt", sistema]
     if modelo:
@@ -136,13 +137,13 @@ def chamar_claude_cli(sistema, entrada, modelo):
     try:
         d = json.loads(r.stdout.decode("utf-8", "replace").strip().splitlines()[-1])
     except (ValueError, IndexError):
-        raise RuntimeError("O Claude Code não respondeu: " + r.stderr.decode("utf-8", "replace")[-300:])
+        raise RuntimeError(t("trad.claude_code_respondeu") + r.stderr.decode("utf-8", "replace")[-300:])
     if d.get("is_error"):
         msg = str(d.get("result") or "")
         if "authenticate" in msg.lower() or "login" in msg.lower() or "oauth" in msg.lower():
-            raise RuntimeError("O Claude Code precisa de login de novo (veja Configurações).")
+            raise RuntimeError(t("trad.claude_code_precisa_login"))
         if "limit" in msg.lower():
-            raise RuntimeError("Limite de uso da assinatura do Claude atingido. Tente mais tarde. " + msg[:200])
+            raise RuntimeError(t("trad.limite_uso_assinatura_claude") + msg[:200])
         raise RuntimeError("Claude Code: " + msg[:300])
     return d.get("result") or ""
 
@@ -150,7 +151,7 @@ def chamar_claude_cli(sistema, entrada, modelo):
 def chamar_codex_cli(sistema, entrada, modelo):
     exe = codex_exe()
     if not exe:
-        raise RuntimeError("Não achei o Codex neste PC.")
+        raise RuntimeError(t("trad.sem_codex"))
     with tempfile.TemporaryDirectory() as pasta:
         saida = Path(pasta) / "resposta.txt"
         cmd = [exe, "exec", "--skip-git-repo-check", "--sandbox", "read-only", "--ephemeral",
@@ -162,9 +163,9 @@ def chamar_codex_cli(sistema, entrada, modelo):
         if r.returncode != 0 or not saida.exists():
             err = (r.stderr.decode("utf-8", "replace") + r.stdout.decode("utf-8", "replace"))[-400:]
             if "login" in err.lower() or "auth" in err.lower():
-                raise RuntimeError("O Codex precisa de login de novo (veja Configurações).")
+                raise RuntimeError(t("trad.codex_precisa_login_novo"))
             if "limit" in err.lower():
-                raise RuntimeError("Limite de uso da assinatura do ChatGPT atingido. " + err[-200:])
+                raise RuntimeError(t("trad.limite_uso_assinatura_chatgpt") + err[-200:])
             raise RuntimeError("Codex: " + err)
         return saida.read_text(encoding="utf-8", errors="replace")
 
@@ -173,7 +174,7 @@ def chamar_claude_api(sistema, entrada, modelo):
     import anthropic
     chave = bib.segredo("anthropic")
     if not chave:
-        raise RuntimeError("Falta a chave da API da Anthropic (Configurações).")
+        raise RuntimeError(t("trad.falta_chave_api_anthropic"))
     client = anthropic.Anthropic(api_key=chave)
     with client.beta.messages.stream(
             model=modelo or "claude-opus-5-5", max_tokens=64000, system=sistema,
@@ -189,7 +190,7 @@ def chamar_openai_api(sistema, entrada, modelo):
     import openai
     chave = bib.segredo("openai")
     if not chave:
-        raise RuntimeError("Falta a chave da API da OpenAI (Configurações).")
+        raise RuntimeError(t("trad.falta_chave_api_openai"))
     client = openai.OpenAI(api_key=chave)
     r = client.responses.create(model=modelo or "gpt-6.2-sol", instructions=sistema, input=entrada)
     return r.output_text
@@ -247,7 +248,7 @@ def traduzir_azure(itens, origem, destino, tam):
     chave = bib.segredo("azure")
     regiao = (bib.config().get("azure_regiao") or "").strip()
     if not chave:
-        raise SystemExit("Falta a chave do Azure Translator (Configurações).")
+        raise SystemExit(t("trad.falta_chave_azure_translator"))
     url = "https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&textType=html&to=" + azure_codigo(destino)
     if origem:
         url += "&from=" + azure_codigo(origem)
@@ -261,8 +262,8 @@ def traduzir_azure(itens, origem, destino, tam):
         print(f"Chunk {k}/{len(lista)}", flush=True)
         partes = []
         for it in lote:
-            t = tags_ok.sub(r"<\1\2>", html.escape(it["texto"], quote=False)).replace("\n", "<br>")
-            partes.append(f'<div id="s{it["n"]}">{t}</div>')
+            tx = tags_ok.sub(r"<\1\2>", html.escape(it["texto"], quote=False)).replace("\n", "<br>")
+            partes.append(f'<div id="s{it["n"]}">{tx}</div>')
         corpo = json.dumps([{"Text": "".join(partes)}]).encode("utf-8")
         for tentativa in range(4):
             try:
@@ -276,12 +277,12 @@ def traduzir_azure(itens, origem, destino, tam):
                     time.sleep(10 * (tentativa + 1))
                     continue
                 if e.code in (401, 403):
-                    raise SystemExit("O Azure recusou a chave ou a região. " + msg)
-                raise SystemExit(f"Azure respondeu com erro {e.code}: {msg}")
+                    raise SystemExit(t("trad.azure_recusou_chave_ou") + msg)
+                raise SystemExit(t("trad.azure_respondeu_erro_code", code=e.code, msg=msg))
         texto = d[0]["translations"][0]["text"]
         for m in re.finditer(r'<div id="s(\d+)">(.*?)</div>', texto, re.S):
-            t = re.sub(r"<br\s*/?>", "\n", m.group(2))
-            traduzidos[int(m.group(1))] = html.unescape(t).strip()
+            tx = re.sub(r"<br\s*/?>", "\n", m.group(2))
+            traduzidos[int(m.group(1))] = html.unescape(tx).strip()
         print(f"  Recebidas: {sum(1 for it in lote if it['n'] in traduzidos)} de {len(lote)}", flush=True)
     return traduzidos
 
@@ -301,12 +302,12 @@ def main():
 
     itens = ler_srt(a.entrada)
     if not itens:
-        raise SystemExit("Não consegui ler a legenda.")
+        raise SystemExit(t("trad.consegui_ler_legenda"))
     traduziveis = [it for it in itens if it["texto"].strip() and not SFX_RE.match(it["texto"])]
     tam = a.bloco or BLOCO_PADRAO[a.motor]
     chars = sum(len(it["texto"]) for it in traduziveis)
-    print(f"{NOMES[a.motor]}: {len(itens)} falas, {len(traduziveis)} para traduzir, {chars} caracteres, "
-          f"blocos de {tam}", flush=True)
+    print(t("trad.v1_v2_falas_v3", v1=NOMES[a.motor], v2=len(itens), v3=len(traduziveis), chars=chars) +
+          t("trad.blocos_tam", tam=tam), flush=True)
     if a.dry_run:
         print("DRY-RUN: nada foi enviado.")
         gravar_srt(a.saida, itens)
@@ -326,7 +327,7 @@ def main():
     print(f"\n=== RESUMO ===\nTraduzidas: {len(traduziveis) - faltando} de {len(traduziveis)}"
           + (f" ({faltando} ficaram no original)" if faltando else ""), flush=True)
     if faltando > len(traduziveis) * 0.2:
-        raise SystemExit("Muitas falas voltaram sem tradução. Veja o registro.")
+        raise SystemExit(t("trad.muitas_falas_voltaram_sem"))
 
 
 if __name__ == "__main__":

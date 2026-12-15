@@ -5,26 +5,27 @@ const {api, esc} = CC;
 const $ = s => document.querySelector(s);
 const el = $('#largo');
 
-const ROTULO = {ok: 'Legendados', verificar: 'Conferir sincronia', traduzir: 'Traduzir',
-  sem_legenda: 'Sem legenda', nacional: 'Nacionais', ignorado: 'Ignorados'};
-const SELO = {ok: 'legendado', verificar: 'conferir sincronia', traduzir: 'traduzir', sem_legenda: 'sem legenda', nacional: 'nacional', ignorado: 'pendência ignorada'};
-const PENDENTE = {verificar: 'Conferir sincronia', traduzir: 'Traduzir', sem_legenda: 'Sem legenda'};  // o que o pôster avisa
+const T = (k, v) => window.t(k, v);  // textos do idioma do app (web/i18n)
+const LOC = window.LOC;
+const ROTULO = {}, SELO = {}, PENDENTE = {};
+for (const s of ['ok', 'verificar', 'traduzir', 'sem_legenda', 'nacional', 'ignorado']){ ROTULO[s] = T('bst.' + s); SELO[s] = T('selo.' + s); }
+for (const s of ['verificar', 'traduzir', 'sem_legenda']) PENDENTE[s] = ROTULO[s];  // o que o pôster avisa
 const ORDEM_STATUS = ['sem_legenda', 'traduzir', 'verificar', 'ok', 'nacional', 'ignorado'];
 
 // países (código ISO -> nome em inglês, o das pastas); o nome na tela vem no idioma do app
 let PAISES = {};
-const nomesPais = (() => { try{ return new Intl.DisplayNames([document.documentElement.lang || 'pt-BR'], {type: 'region'}); }catch(_){ return null; } })();
+const nomesPais = (() => { try{ return new Intl.DisplayNames([LOC], {type: 'region'}); }catch(_){ return null; } })();
 const nomePais = c => { if (!c) return ''; let n = ''; try{ n = nomesPais && nomesPais.of(c); }catch(_){} return n && n !== c ? n : (PAISES[c] || c); };
-const listaPaises = () => Object.keys(PAISES).map(c => [c, nomePais(c)]).sort((a, b) => a[1].localeCompare(b[1], document.documentElement.lang || 'pt-BR'));
+const listaPaises = () => Object.keys(PAISES).map(c => [c, nomePais(c)]).sort((a, b) => a[1].localeCompare(b[1], LOC));
 // campo com busca: escreve parte do nome e escolhe na lista
 function campoPais(atual, attrs){
-  return `<input type="search" ${attrs} list="lPaises" value="${esc(atual ? nomePais(atual) : 'Nenhum')}" placeholder="Digite para buscar" autocomplete="off">
-    <datalist id="lPaises"><option value="Nenhum">${listaPaises().map(([, n]) => `<option value="${esc(n)}">`).join('')}</datalist>`;
+  return `<input type="search" ${attrs} list="lPaises" value="${esc(atual ? nomePais(atual) : T('pais.nenhum'))}" placeholder="${esc(T('pais.buscar'))}" autocomplete="off">
+    <datalist id="lPaises"><option value="${esc(T('pais.nenhum'))}">${listaPaises().map(([, n]) => `<option value="${esc(n)}">`).join('')}</datalist>`;
 }
 // nome digitado -> código ("" = nenhum; null = não achou)
 function codigoPais(nome){
   nome = String(nome || '').trim().toLowerCase();
-  if (!nome || nome === 'nenhum') return '';
+  if (!nome || nome === 'nenhum' || nome === T('pais.nenhum').toLowerCase()) return '';
   const a = listaPaises().find(([c, n]) => n.toLowerCase() === nome || c.toLowerCase() === nome || (PAISES[c] || '').toLowerCase() === nome);
   return a ? a[0] : null;
 }
@@ -66,7 +67,7 @@ async function vigiarFila(){
 
 // ------------------------------------------------------------ Biblioteca
 function decada(a){ return a ? Math.floor(+a / 10) * 10 + 's' : ''; }
-function opcoes(lista){ return [...new Set(lista.filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'pt-BR')); }
+function opcoes(lista){ return [...new Set(lista.filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), LOC)); }
 
 // ignorar: o filtro que não entra na conta (para montar as opções da própria lista)
 function filtrados(ignorar){
@@ -83,11 +84,11 @@ function filtrados(ignorar){
     (!usa('imagem') || (filtro.imagem === 'sim') === !!f.queimada) &&
     (!q || [f.titulo, f.titulo_exibir, f.titulo_pt, f.titulo_original, ...Object.values(f.titulos || {}), ...(f.diretores || [])].some(x => (x || '').toLowerCase().includes(q))));
   const cmp = {
-    titulo: (a, b) => a.titulo_exibir.localeCompare(b.titulo_exibir, 'pt-BR'),
-    ano: (a, b) => (a.ano || '').localeCompare(b.ano || '') || a.titulo.localeCompare(b.titulo, 'pt-BR'),
+    titulo: (a, b) => a.titulo_exibir.localeCompare(b.titulo_exibir, LOC),
+    ano: (a, b) => (a.ano || '').localeCompare(b.ano || '') || a.titulo.localeCompare(b.titulo, LOC),
     recentes: (a, b) => b.adicionado - a.adicionado,
-    pais: (a, b) => (a.pais_nome || '').localeCompare(b.pais_nome || '') || a.titulo.localeCompare(b.titulo, 'pt-BR'),
-    status: (a, b) => ORDEM_STATUS.indexOf(a.status) - ORDEM_STATUS.indexOf(b.status) || a.titulo.localeCompare(b.titulo, 'pt-BR'),
+    pais: (a, b) => (a.pais_nome || '').localeCompare(b.pais_nome || '') || a.titulo.localeCompare(b.titulo, LOC),
+    status: (a, b) => ORDEM_STATUS.indexOf(a.status) - ORDEM_STATUS.indexOf(b.status) || a.titulo.localeCompare(b.titulo, LOC),
   }[ordem];
   return ignorar ? fs : fs.sort(cmp);
 }
@@ -103,11 +104,11 @@ function blocoPend(){
   const n = filtrados().length;
   const atual = filtro.status;
   const lote = [];
-  if (atual === 'verificar') lote.push(`<button class="btn2" data-lote="verificar">Verificar e corrigir a sincronia dos ${n}</button>`);
-  if (atual === 'sem_legenda' || atual === 'traduzir') lote.push(`<button class="btn2" data-lote="buscar_auto" ${bib.tem_os ? '' : 'disabled title="Coloque a chave do OpenSubtitles em Configurações"'}>Buscar legendas para os ${n}</button>`);
-  if (atual === 'traduzir') lote.push(`<button class="btn2" data-lote="traduzir">Traduzir os ${n}</button>`);
-  if (atual === 'sem_legenda') lote.push(`<button class="btn2" data-lote="transcrever">Transcrever os ${n} com o Whisper</button>`);
-  return `<div class="bloco" data-bloco="pendencias"><div class="abas"><button class="todos ${atual ? '' : 'on'}" data-st="">Todos <b>${bib.filmes.length}</b></button><div class="pend">${ORDEM_STATUS.filter(s => cont[s] || atual === s || editando()).map(s =>
+  if (atual === 'verificar') lote.push(`<button class="btn2" data-lote="verificar">${T('bib.lote_verificar', {n})}</button>`);
+  if (atual === 'sem_legenda' || atual === 'traduzir') lote.push(`<button class="btn2" data-lote="buscar_auto" ${bib.tem_os ? '' : `disabled title="${T('bib.sem_os')}"`}>${T('bib.lote_buscar', {n})}</button>`);
+  if (atual === 'traduzir') lote.push(`<button class="btn2" data-lote="traduzir">${T('bib.lote_traduzir', {n})}</button>`);
+  if (atual === 'sem_legenda') lote.push(`<button class="btn2" data-lote="transcrever">${T('bib.lote_transcrever', {n})}</button>`);
+  return `<div class="bloco" data-bloco="pendencias"><div class="abas"><button class="todos ${atual ? '' : 'on'}" data-st="">${T('bib.todos')} <b>${bib.filmes.length}</b></button><div class="pend">${ORDEM_STATUS.filter(s => cont[s] || atual === s || editando()).map(s =>
     `<button class="s-${s} ${atual === s ? 'on' : ''}" data-st="${s}"><span data-txt="aba.${s}">${esc(ROTULO[s])}</span> <b>${cont[s]}</b></button>`).join('')}</div>${pendOkHtml()}</div>
     ${lote.length ? `<div class="lote">${lote.join('')}</div>` : ''}</div>`;
 }
@@ -118,26 +119,26 @@ function blocoFiltros(){
   const extras = ['diretor', 'pais', 'decada', 'genero', 'idioma', 'qualidade', 'imagem'].filter(k => filtro[k]).length;
   const algum = extras || busca || filtro.status;
   return `<div class="bloco" data-bloco="filtros"><div class="filtros">
-    <input type="search" id="bBusca" aria-label="Buscar título ou diretor" placeholder="Título ou diretor" value="${esc(busca)}">
-    <select id="bOrdem" aria-label="Ordem dos filmes">${[['titulo', 'Por título'], ['ano', 'Por ano'], ['recentes', 'Mais recentes'], ['pais', 'Por país'], ['status', 'Pendências primeiro']].map(([v, t]) =>
-      `<option value="${v}" ${v === ordem ? 'selected' : ''}>${t}</option>`).join('')}</select>
-    <button class="mini ${filtrosMais ? 'on' : ''}" id="bMais" aria-expanded="${filtrosMais}">Filtros${extras ? ` (${extras})` : ''}</button></div>
+    <input type="search" id="bBusca" aria-label="${T('bib.busca_rot')}" placeholder="${T('bib.busca')}" value="${esc(busca)}">
+    <select id="bOrdem" aria-label="${T('bib.ordem_rot')}">${['titulo', 'ano', 'recentes', 'pais', 'status'].map(v =>
+      `<option value="${v}" ${v === ordem ? 'selected' : ''}>${T('bib.ord_' + v)}</option>`).join('')}</select>
+    <button class="mini ${filtrosMais ? 'on' : ''}" id="bMais" aria-expanded="${filtrosMais}">${T('bib.filtros')}${extras ? ` (${extras})` : ''}</button></div>
     ${filtrosMais ? `<div class="mais-filtros">
-    ${sel('diretor', 'Diretor', 'Todos', de('diretor', f => f.diretores), filtro.diretor)}
-    ${sel('pais', 'País', 'Todos', de('pais', f => f.pais_nome), filtro.pais)}
-    ${sel('decada', 'Década', 'Todas', de('decada', f => decada(f.ano)), filtro.decada)}
-    ${sel('genero', 'Gênero', 'Todos', de('genero', f => f.generos), filtro.genero)}
-    ${sel('idioma', 'Idioma original', 'Todos', de('idioma', f => f.idioma_original), filtro.idioma, nomeIdioma)}
-    ${sel('qualidade', 'Qualidade', 'Todas', de('qualidade', f => f.qualidade), filtro.qualidade)}
-    ${sel('imagem', 'Legenda na imagem', 'Tanto faz', ['sim', 'nao'], filtro.imagem, v => v === 'sim' ? 'Com' : 'Sem')}
-    <div class="acoes-f"><button class="mini" id="bLimpar" ${algum ? '' : 'disabled'}>Limpar</button><button class="mini" id="bSalvarVisao" title="Guarda estes filtros com um nome, para voltar a eles com um clique" ${algum ? '' : 'disabled'}>Salvar visão</button></div></div>` : ''}</div>`;
+    ${sel('diretor', T('bib.f_diretor'), T('bib.todos'), de('diretor', f => f.diretores), filtro.diretor)}
+    ${sel('pais', T('bib.f_pais'), T('bib.todos'), de('pais', f => f.pais_nome), filtro.pais)}
+    ${sel('decada', T('bib.f_decada'), T('bib.todas'), de('decada', f => decada(f.ano)), filtro.decada)}
+    ${sel('genero', T('bib.f_genero'), T('bib.todos'), de('genero', f => f.generos), filtro.genero)}
+    ${sel('idioma', T('bib.f_idioma'), T('bib.todos'), de('idioma', f => f.idioma_original), filtro.idioma, nomeIdioma)}
+    ${sel('qualidade', T('bib.f_qualidade'), T('bib.todas'), de('qualidade', f => f.qualidade), filtro.qualidade)}
+    ${sel('imagem', T('bib.f_imagem'), T('bib.tanto_faz'), ['sim', 'nao'], filtro.imagem, v => T(v === 'sim' ? 'bib.com' : 'bib.sem'))}
+    <div class="acoes-f"><button class="mini" id="bLimpar" ${algum ? '' : 'disabled'}>${T('comum.limpar')}</button><button class="mini" id="bSalvarVisao" title="${T('bib.salvar_visao_dica')}" ${algum ? '' : 'disabled'}>${T('bib.salvar_visao')}</button></div></div>` : ''}</div>`;
 }
 
 function blocoVisoes(){
   const vs = (cfg && cfg.visoes) || [];
   if (!vs.length && !editando()) return '';
   return `<div class="bloco" data-bloco="visoes"><div class="chips">
-    ${vs.map((v, i) => `<span class="chip ${visaoAtiva === v.nome ? 'on' : ''}" data-vi="${i}">${esc(v.nome)}<i data-del="${i}" title="Apagar">×</i></span>`).join('') || '<span class="sub">As visões salvas aparecem aqui.</span>'}</div></div>`;
+    ${vs.map((v, i) => `<span class="chip ${visaoAtiva === v.nome ? 'on' : ''}" data-vi="${i}">${esc(v.nome)}<i data-del="${i}" title="${T('bib.apagar')}">×</i></span>`).join('') || `<span class="sub">${T('bib.visoes_vazio')}</span>`}</div></div>`;
 }
 
 function cartao(f){
@@ -149,7 +150,7 @@ function cartao(f){
     <div class="nm">${esc(f.titulo_exibir)}</div>
     ${orig ? `<div class="or" dir="auto">${esc(orig)}</div>` : ''}
     <div class="mt">${esc(anoPais(f))}</div>
-    ${PENDENTE[f.status] ? `<div class="av">${PENDENTE[f.status]}</div>` : f.status === 'ignorado' ? '<div class="av ig">Pendência ignorada</div>' : ''}</div>`;
+    ${PENDENTE[f.status] ? `<div class="av">${PENDENTE[f.status]}</div>` : f.status === 'ignorado' ? `<div class="av ig">${T('bib.pend_ignorada')}</div>` : ''}</div>`;
 }
 const original = f => f.titulo_original && f.titulo_original !== f.titulo_exibir ? f.titulo_original : '';
 const anoPais = f => [f.ano, f.pais_nome].filter(Boolean).join(', ');
@@ -172,16 +173,16 @@ function capa(f){
 }
 function faixaHtml(){
   const ps = pendentes();
-  const aviso = cenaAviso ? `<div class="cena-aviso" role="status"><span>${esc(cenaAviso.texto)}</span>${cenaAviso.desfazer ? '<button class="mini" data-cena="desfazer">Desfazer</button>' : ''}</div>` : '';
+  const aviso = cenaAviso ? `<div class="cena-aviso" role="status"><span>${esc(cenaAviso.texto)}</span>${cenaAviso.desfazer ? '<button class="mini" data-cena="desfazer">' + T('car.desfazer') + '</button>' : ''}</div>` : '';
   carVistos = ps.map(f => f.id).join() + '|' + (cenaAviso ? cenaAviso.texto : '');
   if (!ps.length) return aviso ? `<section class="faixa so-aviso">${aviso}</section>` : '';
   const i = carMeio(ps), n = ps.length;
-  return `<section class="faixa" aria-label="Filmes que precisam de você">
-    <div class="fx-tit"><h2>${n === 1 ? '1 filme precisa de você' : `${n} filmes precisam de você`}</h2><p>Clique no pôster do meio para ver o que falta.</p></div>
-    <div class="palco" tabindex="0" aria-roledescription="carrossel">
+  return `<section class="faixa" aria-label="${T('car.rotulo')}">
+    <div class="fx-tit"><h2>${n === 1 ? T('car.tit_1') : T('car.tit_n', {n})}</h2><p>${T('car.dica')}</p></div>
+    <div class="palco" tabindex="0" aria-roledescription="${T('car.carrossel')}">
       ${ps.map((f, k) => `<button class="pc" data-pc="${k}" aria-label="${esc(f.titulo_exibir)}: ${esc(PENDENTE[f.status])}"><span class="cap">${capa(f)}</span>
         <span class="pc-tag">${esc(PENDENTE[f.status])}</span><span class="nm" dir="auto">${esc(f.titulo_exibir)}</span></button>`).join('')}
-      <button class="seta esq" data-car="-1" aria-label="Filme anterior">‹</button><button class="seta dir" data-car="1" aria-label="Próximo filme">›</button>
+      <button class="seta esq" data-car="-1" aria-label="${T('car.anterior')}">‹</button><button class="seta dir" data-car="1" aria-label="${T('car.proximo')}">›</button>
     </div>
     <div class="car-painel-lugar">${carAberto ? painelCarHtml(ps[i]) : ''}</div>
     ${aviso}</section>`;
@@ -191,20 +192,20 @@ function painelCarHtml(f){
   const sub = [original(f) ? `<bdi>${esc(original(f))}</bdi>` : '', esc(f.ano)].filter(Boolean).join(' · ');
   const sub2 = [f.pais_nome, (f.diretores || [])[0]].filter(Boolean).map(esc).join(' · ');
   const b = (a, t, forte, dica) => `<button class="btn2 ${forte ? 'forte' : ''}" data-cena="${a}" ${dica ? `disabled title="${dica}"` : ''}>${t}</button>`;
-  const semOs = bib.tem_os ? '' : 'Coloque a chave do OpenSubtitles em Configurações';
+  const semOs = bib.tem_os ? '' : T('bib.sem_os');
   let fala, bts = [];
   if (f.status === 'sem_legenda'){
-    fala = `Não achei legenda em ${esc(ACEITA())} para este filme.<br>O que você quer fazer?`;
-    bts = [b('buscar_auto', 'Buscar legenda', !semOs, semOs), b('transcrever', 'Transcrever o áudio', !!semOs), b('queimada', 'Já tem na imagem')];
+    fala = T('car.fala_sem', {idioma: esc(ACEITA())});
+    bts = [b('buscar_auto', T('car.buscar'), !semOs, semOs), b('transcrever', T('car.transcrever'), !!semOs), b('queimada', T('car.queimada'))];
   } else if (f.status === 'traduzir'){
-    fala = `Este filme ainda não tem legenda em ${esc(ACEITA())}.<br>Traduzo a que ele tem?`;
-    bts = [b('traduzir', 'Traduzir', true), b('buscar_auto', 'Buscar legenda', false, semOs)];
+    fala = T('car.fala_traduzir', {idioma: esc(ACEITA())});
+    bts = [b('traduzir', T('car.traduzir'), true), b('buscar_auto', T('car.buscar'), false, semOs)];
   } else {
-    fala = 'A legenda deste filme não foi conferida.<br>Vejo se está no tempo certo?';
-    bts = [b('verificar', 'Conferir sincronia', true)];
+    fala = T('car.fala_verificar');
+    bts = [b('verificar', T('car.verificar'), true)];
   }
-  bts.push(b('ignorar', 'Ignorar pendência'), b('ficha', 'Abrir ficha'));
-  return `<div class="car-painel" role="region" aria-label="${esc(f.titulo_exibir)}"><button class="mini fx-fechar" data-cena="fechar">Fechar ✕</button>
+  bts.push(b('ignorar', T('car.ignorar')), b('ficha', T('car.ficha')));
+  return `<div class="car-painel" role="region" aria-label="${esc(f.titulo_exibir)}"><button class="mini fx-fechar" data-cena="fechar">${T('car.fechar')}</button>
     <span class="cp-cap">${capa(f)}</span>
     <div class="cp-tx"><h3 dir="auto">${esc(f.titulo_exibir)}</h3>${sub ? `<p class="cp-sub">${sub}</p>` : ''}${sub2 ? `<p class="cp-sub">${sub2}</p>` : ''}
       <p class="fala">${fala}</p><div class="cp-bts">${bts.join('')}</div></div></div>`;
@@ -251,7 +252,7 @@ function redesenharFaixa(){
 // sem pendências não há faixa: só um aviso discreto na linha das abas
 function pendOkHtml(){
   if (!bib.filmes.length || pendentes().length) return '<span class="pend-ok" hidden></span>';
-  return `<span class="pend-ok">${pendentesNaFila() ? 'Está tudo na fila. Aviso quando terminar.' : 'Nenhum filme esperando por você'}</span>`;
+  return `<span class="pend-ok">${T(pendentesNaFila() ? 'car.ok_fila' : 'car.ok_nada')}</span>`;
 }
 let carObs = null, carArrasto = null, carRoda = 0, carArrastou = false;
 function ligarFaixa(){
@@ -305,51 +306,50 @@ async function acaoCena(a){
   if (a === 'ficha') return abrirFicha(f.id);
   if (a === 'ignorar'){
     const r = await api('/api/filme/ignorar', {id: f.id, ignorar: true});
-    if (r.ok === false) return avisar(r.erro || 'Não deu certo.');
-    cenaAviso = {texto: `“${f.titulo_exibir}” saiu das pendências. Ele fica em Ignorados.`, desfazer: f.id, rota: 'ignorar'};
+    if (r.ok === false) return avisar(r.erro || T('comum.nao_deu'));
+    cenaAviso = {texto: T('car.ignorado', {titulo: f.titulo_exibir}), desfazer: f.id, rota: 'ignorar'};
     await carregarBib(); return desenharBib();
   }
   if (a === 'queimada'){
     const r = await api('/api/filme/queimada', {id: f.id, idioma: bib.aceitos[0]});
-    if (r.ok === false) return avisar(r.erro || 'Não deu certo.');
-    cenaAviso = {texto: `“${f.titulo_exibir}” agora conta como legendado em ${ACEITA()}.`, desfazer: f.id};
+    if (r.ok === false) return avisar(r.erro || T('comum.nao_deu'));
+    cenaAviso = {texto: T('car.queimada_ok', {titulo: f.titulo_exibir, idioma: ACEITA()}), desfazer: f.id};
     await carregarBib(); return desenharBib();
   }
-  if (a === 'transcrever' && !await perguntar(`Transcrever “${f.titulo_exibir}” com o Whisper no idioma ${f.idioma_original ? nomeIdioma(f.idioma_original) : 'detectado'}? Leva alguns minutos.`)) return;
+  if (a === 'transcrever' && !await perguntar(T('car.transcrever_perg', {titulo: f.titulo_exibir, idioma: f.idioma_original ? nomeIdioma(f.idioma_original) : T('car.detectado')}))) return;
   const r = await api('/api/biblioteca/acao', {acao: a, ids: [f.id]});
   const erro = r.erro || (r.erros || [])[0];
   if (erro) return avisar(erro);
-  const nome = {buscar_auto: 'Busca de legenda', transcrever: 'Transcrição', traduzir: 'Tradução', verificar: 'Conferência da sincronia'}[a];
-  cenaAviso = {texto: `${nome} de “${f.titulo_exibir}” na fila.`};
+  cenaAviso = {texto: T('car.na_fila', {nome: T('car.nome_' + a), titulo: f.titulo_exibir})};
   CC.atualizar(); await vigiarFila(); redesenharFaixa();
 }
 
 function blocoGrade(){
   const fs = filtrados();
   return `<div data-bloco="grade" style="position:relative"><div class="grade">${fs.map(cartao).join('') ||
-    '<div class="vazio2">Nenhum filme com esses filtros.</div>'}</div></div>`;
+    `<div class="vazio2">${T('bib.nenhum_filtro')}</div>`}</div></div>`;
 }
 
 function avisoChaves(){
-  if (!bib.filmes.length) return `<div class="bloco aviso-chave">A biblioteca ainda não foi lida. Clique em <b>Ler biblioteca</b> (leva alguns minutos na primeira vez).</div>`;
+  if (!bib.filmes.length) return `<div class="bloco aviso-chave">${T('bib.nao_lida')}</div>`;
   const falta = [];
-  if (!bib.tem_tmdb) falta.push('a chave do <b>TMDB</b> (pôsteres, diretor, gênero e idioma original)');
-  if (!bib.tem_os) falta.push('a chave do <b>OpenSubtitles</b> (buscar legendas)');
-  return falta.length ? `<div class="bloco aviso-chave">Falta ${falta.join(' e ')}. <button class="mini" data-ir="config">Abrir Configurações</button></div>` : '';
+  if (!bib.tem_tmdb) falta.push(T('bib.falta_tmdb'));
+  if (!bib.tem_os) falta.push(T('bib.falta_os'));
+  return falta.length ? `<div class="bloco aviso-chave">${T('bib.falta', {coisas: falta.join(T('bib.e'))})} <button class="mini" data-ir="config">${T('bib.abrir_cfg')}</button></div>` : '';
 }
 
 const BLOCOS = {pendencias: blocoPend, filtros: blocoFiltros, visoes: blocoVisoes, grade: blocoGrade};
 function desenharBib(){
   if (!bib) return;
   const ordemBlocos = ['pendencias', 'filtros', 'visoes', 'grade'];
-  const lido = bib.lido_em ? new Date(bib.lido_em * 1000).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'}) : 'nunca';
+  const lido = bib.lido_em ? new Date(bib.lido_em * 1000).toLocaleString(LOC, {dateStyle: 'short', timeStyle: 'short'}) : T('bib.nunca');
   const n = filtrados().length;
   const foco = document.activeElement && document.activeElement.id === 'bBusca' ? document.activeElement.selectionStart : null;
   // a faixa do carrossel só é refeita quando muda a lista de pendências (filtrar e buscar não mexem nela)
   const faixaAntes = el.querySelector('.faixa'), sigAntes = carVistos, faixa = faixaHtml(), manter = faixaAntes && sigAntes === carVistos;
   el.innerHTML = `${manter ? '' : faixa}<div class="corpo-bib">${avisoChaves()}${ordemBlocos.map(b => BLOCOS[b]()).join('')}
-    <div class="rodape-bib"><p class="sub">${n !== bib.filmes.length ? `${n} de ` : ''}${bib.filmes.length} filmes em ${esc(bib.raiz)}, lida em ${esc(lido)} <span id="bLendo"></span></p>
-      <button class="btn2" id="bLer">Ler biblioteca</button></div></div>`;
+    <div class="rodape-bib"><p class="sub">${n !== bib.filmes.length ? T('bib.n_de', {n}) : ''}${T('bib.rodape', {total: bib.filmes.length, raiz: esc(bib.raiz), quando: esc(lido)})} <span id="bLendo"></span></p>
+      <button class="btn2" id="bLer">${T('bib.ler')}</button></div></div>`;
   if (manter) el.prepend(faixaAntes);
   ligarFaixa();
   aplicarOrdens();
@@ -369,7 +369,7 @@ function marcarRodando(){
 }
 function mostrarLeitura(){
   const s = $('#bLendo'); if (!s) return;
-  s.textContent = leitura ? (leitura.status === 'fila' ? 'na fila para ler' : leitura.detalhe) : '';
+  s.textContent = leitura ? (leitura.status === 'fila' ? T('bib.na_fila_ler') : leitura.detalhe) : '';
   const b = $('#bLer'); if (b) b.disabled = !!leitura;
 }
 
@@ -397,13 +397,13 @@ el.addEventListener('click', async e => {
     if (lote) return emLote(lote.dataset.lote);
     const del = t.closest('[data-del]');
     if (del){ e.stopPropagation(); const v = cfg.visoes[+del.dataset.del];
-      if (await perguntar(`Apagar a visão “${v.nome}”?`)){ cfg.visoes.splice(+del.dataset.del, 1); await api('/api/config', {visoes: cfg.visoes}); desenharBib(); } return; }
+      if (await perguntar(T('bib.apagar_visao', {nome: v.nome}))){ cfg.visoes.splice(+del.dataset.del, 1); await api('/api/config', {visoes: cfg.visoes}); desenharBib(); } return; }
     const vi = t.closest('[data-vi]');
     if (vi){ const v = cfg.visoes[+vi.dataset.vi]; filtro = Object.assign({status: '', diretor: '', pais: '', decada: '', genero: '', idioma: '', qualidade: '', imagem: ''}, v.filtro);
       if (filtro.status === 'brasileiro') filtro.status = 'nacional';
       busca = v.busca || ''; ordem = v.ordem || 'titulo'; visaoAtiva = v.nome; return desenharBib(); }
     if (t.closest('#bSalvarVisao')){
-      const nome = await perguntarTexto('Nome da visão (ex.: Soviéticos sem legenda):'); if (!nome) return;
+      const nome = await perguntarTexto(T('bib.nome_visao')); if (!nome) return;
       cfg.visoes = (cfg.visoes || []).filter(v => v.nome !== nome).concat([{nome, filtro: {...filtro}, busca, ordem}]);
       await api('/api/config', {visoes: cfg.visoes}); visaoAtiva = nome; return desenharBib();
     }
@@ -417,14 +417,13 @@ el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') &
 async function emLote(acao){
   const fs = filtrados();
   const ids = fs.map(f => f.id);
-  const nomes = {verificar: 'verificar a sincronia de', buscar_auto: 'buscar legendas no OpenSubtitles para', traduzir: 'traduzir as legendas de', transcrever: 'transcrever com o Whisper'};
   let extra = '';
-  if (acao === 'transcrever') extra = `\n\nO Whisper leva uns minutos por filme, um de cada vez.`;
-  if (acao === 'buscar_auto') extra = `\n\nBaixa a melhor legenda de cada um (a que bate com o arquivo vem primeiro) e já verifica a sincronia. Conta no seu limite diário do OpenSubtitles.`;
-  if (!await perguntar(`Vou ${nomes[acao]} ${ids.length} filme(s).${extra}\n\nContinuar?`)) return;
+  if (acao === 'transcrever') extra = '\n\n' + T('lote.extra_transcrever');
+  if (acao === 'buscar_auto') extra = '\n\n' + T('lote.extra_buscar');
+  if (!await perguntar(T('lote.pergunta', {acao: T('lote.' + acao), n: ids.length}) + extra + '\n\n' + T('lote.continuar'))) return;
   const r = await api('/api/biblioteca/acao', {acao, ids});
   if (r.erro) avisar(r.erro);
-  else if ((r.erros || []).length) avisar(`${(r.ids || []).length} tarefa(s) na fila.\n\nNão deu para:\n` + r.erros.slice(0, 12).join('\n'));
+  else if ((r.erros || []).length) avisar(T('lote.na_fila', {n: (r.ids || []).length}) + '\n\n' + T('lote.nao_deu') + '\n' + r.erros.slice(0, 12).join('\n'));
   CC.atualizar(); vigiarFila();
 }
 
@@ -440,48 +439,48 @@ function abrirFicha(id, manter){
   const aceitos = bib.aceitos;
   const legs = f.legendas.map(s => {
     let est = '', cls = '';
-    if (s.tipo === 'queimada'){ est = 'gravada na imagem (marcada por você)'; cls = 'ok'; }
-    else if (s.tipo === 'embutida'){ est = 'embutida no vídeo'; cls = 'ok'; }
-    else if (s.sync === 'ok'){ est = 'sincronizada' + (s.sync_info && s.sync_info !== 'sincronizada' ? ' · ' + s.sync_info : ''); cls = 'ok'; }
-    else if (s.sync === 'fora'){ est = 'fora de sincronia · ' + (s.sync_info || ''); cls = 'fora'; }
-    else { est = ['srt', 'ass', 'ssa'].includes(s.formato) ? 'sincronia não verificada' : 'formato ' + s.formato; cls = 'nv'; }
+    if (s.tipo === 'queimada'){ est = T('ficha.queimada'); cls = 'ok'; }
+    else if (s.tipo === 'embutida'){ est = T('ficha.embutida'); cls = 'ok'; }
+    else if (s.sync === 'ok'){ est = T('ficha.sincronizada') + (s.sync_info && s.sync_info !== 'sincronizada' && s.sync_info !== T('ficha.sincronizada') ? ' · ' + s.sync_info : ''); cls = 'ok'; }
+    else if (s.sync === 'fora'){ est = T('ficha.fora') + ' · ' + (s.sync_info || ''); cls = 'fora'; }
+    else { est = ['srt', 'ass', 'ssa'].includes(s.formato) ? T('ficha.nao_verificada') : T('ficha.formato', {f: s.formato}); cls = 'nv'; }
     const bts = [];
-    if (s.tipo === 'arquivo' && ['srt', 'ass', 'ssa'].includes(s.formato)) bts.push(`<button data-fa="verificar" data-l="${esc(s.caminho)}">${s.sync ? 'Verificar de novo' : 'Verificar sincronia'}</button>`);
-    if (s.sync === 'fora' && s.corrigida) bts.push(`<button data-fa="corrigida" data-l="${esc(s.caminho)}">Usar a versão corrigida</button>`);
-    if (!aceitos.includes(s.idioma) && (s.formato === 'srt' || ['subrip', 'ass', 'mov_text'].includes(s.formato))) bts.push(`<button data-fa="traduzir" data-l="${esc(s.caminho)}">Traduzir para ${esc(nomeIdioma(aceitos[0]))}</button>`);
-    if (s.tipo === 'queimada') bts.push('<button data-fa="qtirar">Desmarcar</button>');
-    if (s.tipo === 'arquivo' && ['srt', 'ass', 'ssa'].includes(s.formato)) bts.push(`<button data-fa="editor" data-l="${esc(s.caminho)}">Abrir no Subtitle Edit</button>`);
+    if (s.tipo === 'arquivo' && ['srt', 'ass', 'ssa'].includes(s.formato)) bts.push(`<button data-fa="verificar" data-l="${esc(s.caminho)}">${T(s.sync ? 'ficha.verificar_de_novo' : 'ficha.verificar')}</button>`);
+    if (s.sync === 'fora' && s.corrigida) bts.push(`<button data-fa="corrigida" data-l="${esc(s.caminho)}">${T('ficha.usar_corrigida')}</button>`);
+    if (!aceitos.includes(s.idioma) && (s.formato === 'srt' || ['subrip', 'ass', 'mov_text'].includes(s.formato))) bts.push(`<button data-fa="traduzir" data-l="${esc(s.caminho)}">${T('ficha.traduzir_para', {idioma: esc(nomeIdioma(aceitos[0]))})}</button>`);
+    if (s.tipo === 'queimada') bts.push(`<button data-fa="qtirar">${T('ficha.desmarcar')}</button>`);
+    if (s.tipo === 'arquivo' && ['srt', 'ass', 'ssa'].includes(s.formato)) bts.push(`<button data-fa="editor" data-l="${esc(s.caminho)}">${T('ficha.abrir_se')}</button>`);
     return `<div class="leg"><div class="n" title="${esc(s.caminho)}"><b>${esc(nomeIdioma(s.idioma))}</b> · ${esc(s.nome)}</div><div class="e ${cls}">${esc(est)}</div>
       ${bts.length ? `<div class="bts">${bts.join('')}</div>` : ''}</div>`;
-  }).join('') || '<div class="e" style="color:var(--mute);font-size:15px">Nenhuma legenda ainda.</div>';
+  }).join('') || `<div class="e" style="color:var(--mute);font-size:15px">${T('ficha.sem_legendas')}</div>`;
   const info = [
-    ['Diretor', (f.diretores || []).join(', ')], ['País', f.pais_nome], ['Idioma original', f.idioma_original ? nomeIdioma(f.idioma_original) + (f.idioma_estimado ? ' (pelo país)' : '') : ''],
-    ['Gênero', (f.generos || []).join(', ')], ['Qualidade', f.qualidade + ' · ' + f.ext.toUpperCase()],
-    ['Duração', f.duracao ? Math.round(f.duracao / 60) + ' min' : ''], ['Tamanho', (f.tamanho / 1073741824).toFixed(1).replace('.', ',') + ' GB'],
+    [T('ficha.diretor'), (f.diretores || []).join(', ')], [T('ficha.pais'), f.pais_nome], [T('ficha.idioma'), f.idioma_original ? nomeIdioma(f.idioma_original) + (f.idioma_estimado ? T('ficha.pelo_pais') : '') : ''],
+    [T('ficha.genero'), (f.generos || []).join(', ')], [T('ficha.qualidade'), f.qualidade + ' · ' + f.ext.toUpperCase()],
+    [T('ficha.duracao'), f.duracao ? T('ficha.min', {n: Math.round(f.duracao / 60)}) : ''], [T('ficha.tamanho'), T('ficha.gb', {n: (f.tamanho / 1073741824).toLocaleString(LOC, {minimumFractionDigits: 1, maximumFractionDigits: 1})})],
   ].filter(x => x[1]).map(([k, v]) => `<span>${k}: <b>${esc(v)}</b></span>`).join('');
   const rod = rodandoPor[f.video];
-  fundo.innerHTML = `<div class="ficha ficha2" ${f.poster_url ? `style="--pst:url('${esc(f.poster_url)}')"` : ''}><button class="fechar" data-fa="fechar" title="Fechar (Esc)">×</button>
+  fundo.innerHTML = `<div class="ficha ficha2" ${f.poster_url ? `style="--pst:url('${esc(f.poster_url)}')"` : ''}><button class="fechar" data-fa="fechar" title="${T('ficha.fechar_esc')}">×</button>
     <div><div class="pst">${f.poster_url ? `<img src="${esc(f.poster_url)}" alt="">` : ''}</div>
       <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
-        <button class="btn2" data-fa="posters" ${f.tmdb ? '' : 'disabled'}>Trocar pôster</button>
-        <button class="btn2" data-fa="corrigir">Corrigir correspondência</button>
-        <button class="btn2" data-fa="letterboxd" ${f.tmdb ? '' : 'disabled'} title="Abre a página deste filme no navegador">Ver no Letterboxd</button>
-        <button class="btn2" data-fa="pasta">Abrir pasta do filme</button></div></div>
+        <button class="btn2" data-fa="posters" ${f.tmdb ? '' : 'disabled'}>${T('ficha.trocar_poster')}</button>
+        <button class="btn2" data-fa="corrigir">${T('ficha.corrigir')}</button>
+        <button class="btn2" data-fa="letterboxd" ${f.tmdb ? '' : 'disabled'} title="${T('ficha.letterboxd_dica')}">${T('ficha.letterboxd')}</button>
+        <button class="btn2" data-fa="pasta">${T('ficha.pasta')}</button></div></div>
     <div><h2>${esc(f.titulo_exibir)} <span style="color:var(--mute);font-weight:400">(${esc(f.ano)})</span></h2>
-      <div class="orig" dir="auto">${esc([f.titulo_original, f.titulos && f.titulos.pt].filter((x, i, a) => x && x !== f.titulo_exibir && a.indexOf(x) === i).join(' · '))}${f.status === 'nacional' ? ` · filme nacional (${esc(nomePais(cfg && cfg.pais_nacional))}): sem checagens` : ''}
-        ${f.tmdb ? `<span style="color:var(--dim)"> · TMDB ${esc(f.tmdb)}${f.corrigido ? ' (corrigido por você)' : ''}</span>` : ''}</div>
+      <div class="orig" dir="auto">${esc([f.titulo_original, f.titulos && f.titulos.pt].filter((x, i, a) => x && x !== f.titulo_exibir && a.indexOf(x) === i).join(' · '))}${f.status === 'nacional' ? ' · ' + T('ficha.nacional', {pais: esc(nomePais(cfg && cfg.pais_nacional))}) : ''}
+        ${f.tmdb ? `<span style="color:var(--dim)"> · TMDB ${esc(f.tmdb)}${f.corrigido ? T('ficha.corrigido') : ''}</span>` : ''}</div>
       <div id="fPainel">${painelHtml(f)}</div>
       <div class="info">${info}</div>
       ${f.sinopse ? `<div class="sinopse">${esc(f.sinopse)}</div>` : ''}
-      <h3 style="font-size:14px;margin:0">Legendas <span class="selo ${f.status}" style="position:static;margin-left:6px">${esc(SELO[f.status])}</span></h3>
-      ${rod ? `<div class="msg ok">Tarefa em andamento: ${esc(rod.titulo)} (${esc(rod.status === 'fila' ? 'na fila' : rod.detalhe)})</div>` : ''}
+      <h3 style="font-size:14px;margin:0">${T('ficha.legendas')} <span class="selo ${f.status}" style="position:static;margin-left:6px">${esc(SELO[f.status])}</span></h3>
+      ${rod ? `<div class="msg ok">${T('ficha.tarefa', {titulo: esc(rod.titulo), estado: esc(rod.status === 'fila' ? T('ficha.na_fila') : rod.detalhe)})}</div>` : ''}
       <div class="legs">${legs}</div>
       <div class="leg-acoes">
-        <button class="btn2 forte" data-fa="buscar" ${bib.tem_os ? '' : 'disabled title="Coloque a chave do OpenSubtitles em Configurações"'}>Buscar no OpenSubtitles</button>
-        <button class="btn2" data-fa="transcrever">Transcrever com o Whisper</button></div>
-      ${f.queimada ? '' : `<div class="leg-op"><span>A legenda já vem na imagem do filme?</span><div><select id="fQIdioma" aria-label="Idioma da legenda na imagem">${[...new Set([...aceitos, f.idioma_original].filter(Boolean))].map(c => `<option value="${esc(c)}">${esc(nomeIdioma(c))}</option>`).join('')}</select><button class="btn2" data-fa="queimada" title="O filme passa a contar como legendado nesse idioma">Marcar</button></div></div>`}
-      ${PENDENTE[f.status] ? '<div class="leg-op"><span>Este filme não precisa de legenda?</span><div><button class="btn2" data-fa="ignorar" title="Sai das pendências e fica em Ignorados. Dá para desfazer.">Ignorar pendência</button></div></div>' : ''}
-      ${f.status === 'ignorado' ? `<div class="leg-op"><span>Pendência ignorada por você (${esc(SELO[f.pendencia])}).</span><div><button class="btn2" data-fa="voltar">Voltar às pendências</button></div></div>` : ''}
+        <button class="btn2 forte" data-fa="buscar" ${bib.tem_os ? '' : `disabled title="${T('bib.sem_os')}"`}>${T('ficha.buscar_os')}</button>
+        <button class="btn2" data-fa="transcrever">${T('ficha.transcrever')}</button></div>
+      ${f.queimada ? '' : `<div class="leg-op"><span>${T('ficha.na_imagem')}</span><div><select id="fQIdioma" aria-label="${T('ficha.idioma_imagem')}">${[...new Set([...aceitos, f.idioma_original].filter(Boolean))].map(c => `<option value="${esc(c)}">${esc(nomeIdioma(c))}</option>`).join('')}</select><button class="btn2" data-fa="queimada" title="${T('ficha.marcar_dica')}">${T('ficha.marcar')}</button></div></div>`}
+      ${PENDENTE[f.status] ? `<div class="leg-op"><span>${T('ficha.nao_precisa')}</span><div><button class="btn2" data-fa="ignorar" title="${T('ficha.ignorar_dica')}">${T('car.ignorar')}</button></div></div>` : ''}
+      ${f.status === 'ignorado' ? `<div class="leg-op"><span>${T('ficha.ignorada', {o_que: esc(SELO[f.pendencia])})}</span><div><button class="btn2" data-fa="voltar">${T('ficha.voltar')}</button></div></div>` : ''}
       <div class="msg" id="fMsg"></div>
       <div class="os" id="fOs">${osHtml(f)}</div></div></div>`;
 }
@@ -493,25 +492,25 @@ function painelHtml(f){
   if (!painel) return '';
   if (painel.tipo === 'corrigir'){
     const rs = painel.resultados;
-    return `<div class="bloco" style="margin:6px 0 14px"><h3>Corrigir correspondência</h3>
-      <div class="filtros"><input type="search" id="cBusca" value="${esc(painel.texto)}" placeholder="Título, código do TMDB ou do IMDb (tt...)" style="flex:1;min-width:220px">
-        <input type="text" id="cAno" value="${esc(painel.ano || '')}" placeholder="Ano" style="width:70px"><button class="mini" data-fa="cbuscar">Buscar</button>
-        ${f.corrigido ? '<button class="mini" data-fa="cdesfazer">Voltar ao da pasta</button>' : ''}<button class="mini" data-fa="pfechar">Fechar</button></div>
-      <div class="cands">${rs == null ? '' : rs === 'carregando' ? '<div class="e">Buscando…</div>' : rs.erro ? `<div class="msg err">${esc(rs.erro)}</div>` :
+    return `<div class="bloco" style="margin:6px 0 14px"><h3>${T('ficha.corrigir')}</h3>
+      <div class="filtros"><input type="search" id="cBusca" value="${esc(painel.texto)}" placeholder="${T('ficha.c_busca')}" style="flex:1;min-width:220px">
+        <input type="text" id="cAno" value="${esc(painel.ano || '')}" placeholder="${T('ficha.ano')}" style="width:70px"><button class="mini" data-fa="cbuscar">${T('ficha.buscar')}</button>
+        ${f.corrigido ? `<button class="mini" data-fa="cdesfazer">${T('ficha.voltar_pasta')}</button>` : ''}<button class="mini" data-fa="pfechar">${T('ficha.fechar')}</button></div>
+      <div class="cands">${rs == null ? '' : rs === 'carregando' ? `<div class="e">${T('ficha.buscando')}</div>` : rs.erro ? `<div class="msg err">${esc(rs.erro)}</div>` :
         rs.length ? rs.map(r => `<div class="cand ${String(r.id) === String(f.tmdb) ? 'atual' : ''}">${r.poster ? `<img src="${esc(r.poster)}" alt="">` : '<div class="semimg"></div>'}
           <div><b>${esc(r.titulo)}</b> <span style="color:var(--mute)">(${esc(r.ano || '?')})</span>${r.original && r.original !== r.titulo ? `<div class="d">${esc(r.original)}</div>` : ''}
           <div class="d">${esc(r.sinopse || '')}</div></div>
-          ${String(r.id) === String(f.tmdb) ? '<span class="d">atual</span>' : `<button class="mini" data-fa="cescolher" data-t="${r.id}">É este</button>`}</div>`).join('') :
-        '<div class="e">Nada encontrado. Tente o título original, o código do TMDB ou o do IMDb.</div>'}</div></div>`;
+          ${String(r.id) === String(f.tmdb) ? `<span class="d">${T('ficha.atual')}</span>` : `<button class="mini" data-fa="cescolher" data-t="${r.id}">${T('ficha.e_este')}</button>`}</div>`).join('') :
+        `<div class="e">${T('ficha.nada')}</div>`}</div></div>`;
   }
   if (painel.tipo === 'posters'){
     const ps = painel.posters;
-    return `<div class="bloco" style="margin:6px 0 14px"><h3>Trocar pôster</h3>
-      <div class="filtros"><button class="mini" data-fa="penviar">Enviar imagem do computador…</button>
-        <button class="mini" data-fa="ppadrao">Voltar ao pôster padrão</button><button class="mini" data-fa="pfechar">Fechar</button></div>
-      <div class="psts">${ps == null || ps === 'carregando' ? '<div class="e">Carregando os pôsteres do TMDB…</div>' : ps.erro ? `<div class="msg err">${esc(ps.erro)}</div>` :
-        ps.map(p => `<button class="pop" data-fa="pescolher" data-c="${esc(p.caminho)}" title="${esc(p.idioma ? 'Idioma: ' + p.idioma : 'Sem texto')}">
-          <img loading="lazy" src="${esc(p.miniatura)}" alt=""><span>${esc(p.idioma || '—')}</span></button>`).join('') || '<div class="e">O TMDB não tem outros pôsteres deste filme.</div>'}</div></div>`;
+    return `<div class="bloco" style="margin:6px 0 14px"><h3>${T('ficha.trocar_poster')}</h3>
+      <div class="filtros"><button class="mini" data-fa="penviar">${T('ficha.enviar_img')}</button>
+        <button class="mini" data-fa="ppadrao">${T('ficha.poster_padrao')}</button><button class="mini" data-fa="pfechar">${T('ficha.fechar')}</button></div>
+      <div class="psts">${ps == null || ps === 'carregando' ? `<div class="e">${T('ficha.carregando_posters')}</div>` : ps.erro ? `<div class="msg err">${esc(ps.erro)}</div>` :
+        ps.map(p => `<button class="pop" data-fa="pescolher" data-c="${esc(p.caminho)}" title="${esc(p.idioma ? T('ficha.poster_idioma', {idioma: p.idioma}) : T('ficha.sem_texto'))}">
+          <img loading="lazy" src="${esc(p.miniatura)}" alt=""><span>${esc(p.idioma || '—')}</span></button>`).join('') || `<div class="e">${T('ficha.sem_posters')}</div>`}</div></div>`;
   }
   return '';
 }
@@ -521,15 +520,15 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharFicha(
 
 function osHtml(f){
   if (!osResultados) return '';
-  if (osResultados.carregando) return '<div class="e" style="color:var(--mute)">Buscando pelo código do filme e pela impressão digital do arquivo…</div>';
+  if (osResultados.carregando) return `<div class="e" style="color:var(--mute)">${T('os.buscando')}</div>`;
   if (osResultados.erro) return `<div class="msg err">${esc(osResultados.erro)}</div>`;
   const rs = osResultados.lista;
-  if (!rs.length) return '<div class="e" style="color:var(--mute)">Nada encontrado nesses idiomas. Dá para transcrever com o Whisper.</div>';
-  return `<div style="font-size:14px;color:var(--mute);margin-bottom:4px">${rs.length} resultado(s). “Bate com o arquivo” quer dizer que foi feita para este mesmo arquivo de vídeo.</div>` +
+  if (!rs.length) return `<div class="e" style="color:var(--mute)">${T('os.nada')}</div>`;
+  return `<div style="font-size:14px;color:var(--mute);margin-bottom:4px">${T('os.resultados', {n: rs.length})}</div>` +
     rs.slice(0, 40).map(r => `<div class="linha"><div><div class="n">${esc(r.release || r.nome)}</div>
-      <div class="d"><span class="tag">${esc(nomeIdioma(r.idioma))}</span>${r.hash ? '<span class="tag bom">bate com o arquivo</span>' : ''}${r.ia ? '<span class="tag ruim">tradução automática</span>' : ''}${r.deficientes ? '<span class="tag">para surdos</span>' : ''}
-      ${r.downloads.toLocaleString('pt-BR')} downloads${r.fps ? ' · ' + r.fps + ' fps' : ''}${r.enviado ? ' · ' + esc(r.enviado) : ''}</div></div>
-      <button class="mini" data-fa="baixar" data-file="${esc(r.file_id)}" data-lang="${esc(r.idioma)}">Baixar</button></div>`).join('');
+      <div class="d"><span class="tag">${esc(nomeIdioma(r.idioma))}</span>${r.hash ? `<span class="tag bom">${T('os.bate')}</span>` : ''}${r.ia ? `<span class="tag ruim">${T('os.ia')}</span>` : ''}${r.deficientes ? `<span class="tag">${T('os.surdos')}</span>` : ''}
+      ${T('os.downloads', {n: r.downloads.toLocaleString(LOC)})}${r.fps ? ' · ' + r.fps + ' fps' : ''}${r.enviado ? ' · ' + esc(r.enviado) : ''}</div></div>
+      <button class="mini" data-fa="baixar" data-file="${esc(r.file_id)}" data-lang="${esc(r.idioma)}">${T('os.baixar')}</button></div>`).join('');
 }
 
 async function acaoFicha(e){
@@ -548,9 +547,9 @@ async function acaoFicha(e){
     painel.resultados = r.erro ? {erro: r.erro} : (r.resultados || []); redesenharPainel(f); return;
   }
   if (a === 'cescolher'){
-    b.disabled = true; b.textContent = 'Aplicando…';
+    b.disabled = true; b.textContent = T('ficha.aplicando');
     const r = await api('/api/filme/corrigir', {id: f.id, tmdb: b.dataset.t});
-    if (!r.ok) return avisar(r.erro || 'Não deu certo.');
+    if (!r.ok) return avisar(r.erro || T('comum.nao_deu'));
     painel = null; return recarregarFicha(f.id);
   }
   if (a === 'cdesfazer'){ await api('/api/filme/desfazer', {id: f.id}); painel = null; return recarregarFicha(f.id); }
@@ -562,7 +561,7 @@ async function acaoFicha(e){
   if (a === 'pescolher'){
     b.classList.add('on');
     const r = await api('/api/filme/poster', {id: f.id, caminho: b.dataset.c});
-    if (!r.ok) return avisar(r.erro || 'Não deu certo.');
+    if (!r.ok) return avisar(r.erro || T('comum.nao_deu'));
     return recarregarFicha(f.id);
   }
   if (a === 'ppadrao'){ await api('/api/filme/poster_padrao', {id: f.id}); return recarregarFicha(f.id); }
@@ -571,24 +570,24 @@ async function acaoFicha(e){
     i.onchange = () => {
       const fr = new FileReader();
       fr.onload = async () => { const r = await api('/api/filme/enviar_poster', {id: f.id, dados: fr.result});
-        if (!r.ok) return avisar(r.erro || 'Não deu certo.'); recarregarFicha(f.id); };
+        if (!r.ok) return avisar(r.erro || T('comum.nao_deu')); recarregarFicha(f.id); };
       fr.readAsDataURL(i.files[0]);
     };
     i.click(); return;
   }
   if (a === 'letterboxd'){ await api('/api/abrir', {app: 'letterboxd', tmdb: f.tmdb}); return; }
   if (a === 'pasta') return api('/api/abrir', {caminho: f.video});
-  if (a === 'editor'){ const r = await api('/api/abrir', {caminho: b.dataset.l, editor: true}); if (!r.ok) avisar('Não consegui abrir no Subtitle Edit.'); return; }
-  if (a === 'verificar'){ await api('/api/biblioteca/acao', {acao: 'verificar', id: f.id, legenda: b.dataset.l}); msg('Verificação na fila. Leva alguns segundos.'); }
-  if (a === 'traduzir'){ const r = await api('/api/biblioteca/acao', {acao: 'traduzir', id: f.id, legenda: b.dataset.l}); msg((r.erros || [])[0] || 'Tradução na fila.'); }
+  if (a === 'editor'){ const r = await api('/api/abrir', {caminho: b.dataset.l, editor: true}); if (!r.ok) avisar(T('ficha.erro_se')); return; }
+  if (a === 'verificar'){ await api('/api/biblioteca/acao', {acao: 'verificar', id: f.id, legenda: b.dataset.l}); msg(T('ficha.verif_fila')); }
+  if (a === 'traduzir'){ const r = await api('/api/biblioteca/acao', {acao: 'traduzir', id: f.id, legenda: b.dataset.l}); msg((r.erros || [])[0] || T('ficha.trad_fila')); }
   if (a === 'transcrever'){
-    if (!await perguntar(`Transcrever “${f.titulo_exibir}” com o Whisper no idioma ${nomeIdioma(f.idioma_original) || 'detectado'}? Leva alguns minutos.`)) return;
-    await api('/api/biblioteca/acao', {acao: 'transcrever', id: f.id}); msg('Transcrição na fila.');
+    if (!await perguntar(T('car.transcrever_perg', {titulo: f.titulo_exibir, idioma: f.idioma_original ? nomeIdioma(f.idioma_original) : T('car.detectado')}))) return;
+    await api('/api/biblioteca/acao', {acao: 'transcrever', id: f.id}); msg(T('ficha.transc_fila'));
   }
   if (a === 'corrigida'){
-    if (!await perguntar('Trocar a legenda pela versão corrigida? A atual fica guardada como .bak.')) return;
+    if (!await perguntar(T('ficha.trocar_corrigida'))) return;
     const r = await api('/api/sync_corrigida', {legenda: b.dataset.l, video: f.video});
-    if (!r.ok) return avisar(r.erro || 'Não deu certo.');
+    if (!r.ok) return avisar(r.erro || T('comum.nao_deu'));
     await carregarBib(); desenharBib(); return abrirFicha(f.id, true);
   }
   if (a === 'buscar'){
@@ -600,12 +599,12 @@ async function acaoFicha(e){
     return;
   }
   if (a === 'baixar'){
-    b.disabled = true; b.textContent = 'Baixando…';
+    b.disabled = true; b.textContent = T('os.baixando');
     const r = await api('/api/legendas/baixar', {id: f.id, file_id: b.dataset.file, idioma: b.dataset.lang});
-    if (r.erro){ b.textContent = 'Erro'; return avisar(r.erro); }
-    b.textContent = '✓ Baixada';
-    msg(`Salva como ${r.alvo.split(/[\\/]/).pop()}${r.bak ? ' (a anterior virou .bak)' : ''}. A sincronia já está sendo verificada.` +
-      (r.restantes != null ? ` Restam ${r.restantes} downloads hoje.` : ''));
+    if (r.erro){ b.textContent = T('os.erro'); return avisar(r.erro); }
+    b.textContent = T('os.baixada');
+    msg(T(r.bak ? 'os.salva_bak' : 'os.salva', {nome: r.alvo.split(/[\\/]/).pop()}) + T('os.verificando') +
+      (r.restantes != null ? T('os.restam', {n: r.restantes}) : ''));
     await carregarBib();
   }
   CC.atualizar(); vigiarFila();
@@ -618,13 +617,13 @@ function janelaAntigos(){
   const ic = {Vídeos: '🎬', Legendas: '💬', Torrents: '🧲'};
   const f = document.createElement('div'); f.className = 'fundo'; f.id = 'antigosFundo';
   f.innerHTML = `<div class="ficha" style="display:block;max-width:760px"><button class="fechar" data-x>×</button>
-    <h2 style="margin:0 0 4px">Arquivos antigos em Downloads</h2>
-    <p style="color:var(--mute);font-size:15px;margin:0 0 12px">Chegaram antes da vigia ser ligada. Marque os que devem ir para a Entrada.</p>
-    <div class="lin" style="margin-bottom:8px"><label class="chk" style="margin:0"><input type="checkbox" id="aTodos" checked><span>Marcar todos</span></label></div>
+    <h2 style="margin:0 0 4px">${T('ant.titulo')}</h2>
+    <p style="color:var(--mute);font-size:15px;margin:0 0 12px">${T('ant.texto')}</p>
+    <div class="lin" style="margin-bottom:8px"><label class="chk" style="margin:0"><input type="checkbox" id="aTodos" checked><span>${T('ant.todos')}</span></label></div>
     <div class="antigos">${entAntigos.map((p, i) => `<label class="ant"><input type="checkbox" data-ai="${i}" checked>
       <span class="ic">${ic[p.destino] || '📄'}</span><span class="nm" title="${esc(p.nome)}">${esc(p.nome)}</span>
-      <span class="d">${esc(p.destino)} · ${fmt(p.tamanho)}${p.quando ? ' · ' + new Date(p.quando * 1000).toLocaleDateString('pt-BR') : ''}</span></label>`).join('')}</div>
-    <div class="lin" style="margin-top:12px"><button class="btn2 forte" data-mover>Mover os marcados para a Entrada</button><button class="mini" data-abrirdl>Abrir Downloads</button></div></div>`;
+      <span class="d">${esc(p.destino)} · ${fmt(p.tamanho)}${p.quando ? ' · ' + new Date(p.quando * 1000).toLocaleDateString(LOC) : ''}</span></label>`).join('')}</div>
+    <div class="lin" style="margin-top:12px"><button class="btn2 forte" data-mover>${T('ant.mover')}</button><button class="mini" data-abrirdl>${T('ant.abrir')}</button></div></div>`;
   document.body.appendChild(f);
   f.addEventListener('click', async e => {
     if (e.target === f || e.target.closest('[data-x]')) return f.remove();
@@ -634,30 +633,30 @@ function janelaAntigos(){
       const nomes = [...f.querySelectorAll('[data-ai]:checked')].map(c => entAntigos[+c.dataset.ai].nome);
       if (!nomes.length) return;
       const r = await api('/api/entrada/arrumar', {nomes});
-      f.remove(); avisar(`${r.movidos} arquivo(s) movido(s)` + (r.falhas ? `, ${r.falhas} em uso (tente de novo depois)` : '') + '.'); desenharEntrada();
+      f.remove(); avisar(T('ant.movidos', {n: r.movidos}) + (r.falhas ? T('ant.falhas', {n: r.falhas}) : '') + '.'); desenharEntrada();
     }
   });
 }
 async function desenharEntrada(){
   const e = await api('/api/entrada');
   entAntigos = e.pendentes_antigos;
-  const quando = t => new Date(t * 1000).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
-  el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="ent.titulo">Entrada</h2>
-    <p class="sub">Tudo que chegar em ${esc(e.vigiar)} vai sozinho para ${esc(e.entrada)}, separado em Vídeos, Legendas e Torrents.</p></div>
-    <div class="acoes"><button class="btn2" data-ea="abrir">Abrir a pasta Entrada</button></div></div>
+  const quando = t => new Date(t * 1000).toLocaleString(LOC, {dateStyle: 'short', timeStyle: 'short'});
+  el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="ent.titulo">${T('ent.titulo')}</h2>
+    <p class="sub">${T('ent.sub', {vigiar: esc(e.vigiar), entrada: esc(e.entrada)})}</p></div>
+    <div class="acoes"><button class="btn2" data-ea="abrir">${T('ent.abrir')}</button></div></div>
     <div class="bloco" data-bloco="ent-liga"><label class="liga"><input type="checkbox" id="eLiga" ${e.ativo ? 'checked' : ''}>
-      <span><b>${e.ativo ? 'Ligada' : 'Desligada'}</b>. ${e.ativo ? 'Só mexe em arquivos novos, e espera o download terminar antes de mover.' + (e.windows ? '' : ' Com ela ligada, o painel continua rodando em segundo plano quando você fecha a janela.') : 'Ligue para os arquivos novos irem direto para a Entrada.'}</span></label>
+      <span><b>${T(e.ativo ? 'ent.ligada' : 'ent.desligada')}</b>. ${e.ativo ? T('ent.ligada_txt') + (e.windows ? '' : ' ' + T('ent.ligada_mac')) : T('ent.desligada_txt')}</span></label>
       ${e.ativo && e.windows ? `<label class="liga" style="margin-top:8px"><input type="checkbox" id="eSempre" ${e.sempre ? 'checked' : ''}>
-        <span><b>Sempre ativa</b>, mesmo com o Kinoglaz fechado. ${e.sempre ? (e.externa ? 'A Kinoglaz Vigia, um programa leve à parte, está rodando e liga junto com o Windows.' : 'A Kinoglaz Vigia, um programa leve à parte, liga junto com o Windows. Enquanto ela não estiver rodando, o Kinoglaz aberto faz a vigia.') : 'Desligada: a vigia só funciona com o Kinoglaz aberto.'}</span></label>` : ''}
-      <p style="color:var(--dim);font-size:14px;margin:10px 0 0">Vão: vídeos, legendas (.srt, .ass, .sub…), .torrent e .zip que só tenham legendas. O resto fica em Downloads. As configurações do qBittorrent não foram mexidas.</p></div>
-    ${e.pendentes_antigos.length ? `<div class="bloco aviso-chave" data-bloco="ent-antigos"><b>${e.pendentes_antigos.length} arquivo(s) antigo(s)</b> em Downloads que poderiam ir para a Entrada
-      <button class="mini" data-ea="lista">Ver a lista</button></div>` : ''}
+        <span><b>${T('ent.sempre')}</b>, ${T('ent.sempre_txt')} ${e.sempre ? T(e.externa ? 'ent.sempre_rodando' : 'ent.sempre_parada') : T('ent.sempre_off')}</span></label>` : ''}
+      <p style="color:var(--dim);font-size:14px;margin:10px 0 0">${T('ent.vao')}</p></div>
+    ${e.pendentes_antigos.length ? `<div class="bloco aviso-chave" data-bloco="ent-antigos">${T('ent.antigos', {n: e.pendentes_antigos.length})}
+      <button class="mini" data-ea="lista">${T('ent.ver_lista')}</button></div>` : ''}
     <div class="pastas3">${Object.entries(e.pastas).map(([n, l]) => `<div class="bloco"><h3>${esc(n)} (${l.length})</h3>
-      ${l.length ? `<ul>${l.slice(0, 50).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<span style="color:var(--dim);font-size:14px">vazia</span>'}</div>`).join('')}</div>
-    <div class="bloco" data-bloco="ent-movs" style="margin-top:14px"><h3>Últimos movimentos</h3><div class="movs">${e.movimentos.map(m => `<div class="linha">
-      <div><div>${esc(m.para.split(/[\\/]/).pop())}</div><div class="d">${esc(quando(m.quando))} · para ${esc(m.para.split(/[\\/]/).slice(-2, -1)[0])}</div></div>
-      ${m.existe ? `<button class="mini" data-ea="desfazer" data-p="${esc(m.para)}">Devolver para Downloads</button>` : '<span class="d">já saiu da Entrada</span>'}</div>`).join('') ||
-      '<div class="d">Nada movido ainda.</div>'}</div></div>`;
+      ${l.length ? `<ul>${l.slice(0, 50).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<span style="color:var(--dim);font-size:14px">${T('ent.vazia')}</span>`}</div>`).join('')}</div>
+    <div class="bloco" data-bloco="ent-movs" style="margin-top:14px"><h3>${T('ent.movs')}</h3><div class="movs">${e.movimentos.map(m => `<div class="linha">
+      <div><div>${esc(m.para.split(/[\\/]/).pop())}</div><div class="d">${esc(quando(m.quando))} · ${T('ent.para', {pasta: esc(m.para.split(/[\\/]/).slice(-2, -1)[0])})}</div></div>
+      ${m.existe ? `<button class="mini" data-ea="desfazer" data-p="${esc(m.para)}">${T('ent.devolver')}</button>` : `<span class="d">${T('ent.saiu')}</span>`}</div>`).join('') ||
+      `<div class="d">${T('ent.nada')}</div>`}</div></div>`;
 }
 el.addEventListener('change', async e => {
   if (e.target.id === 'eLiga'){ await api('/api/config', {vigia_ativo: e.target.checked}); desenharEntrada(); }
@@ -668,14 +667,14 @@ el.addEventListener('click', async e => {
   const b = e.target.closest('[data-ea]'); if (!b) return;
   if (b.dataset.ea === 'abrir'){ const c = cfg || await carregarCfg(); api('/api/abrir', {caminho: c.entrada}); }
   if (b.dataset.ea === 'lista') return janelaAntigos();
-  if (b.dataset.ea === 'arrumar'){ const r = await api('/api/entrada/arrumar', {}); avisar(`${r.movidos} arquivo(s) movido(s)` + (r.falhas ? `, ${r.falhas} em uso (tento depois)` : '') + '.'); desenharEntrada(); }
+  if (b.dataset.ea === 'arrumar'){ const r = await api('/api/entrada/arrumar', {}); avisar(T('ant.movidos', {n: r.movidos}) + (r.falhas ? T('ent.falhas', {n: r.falhas}) : '') + '.'); desenharEntrada(); }
   if (b.dataset.ea === 'desfazer'){ const r = await api('/api/entrada/desfazer', {para: b.dataset.p}); if (!r.ok) avisar(r.erro); desenharEntrada(); }
 });
 
 // ------------------------------------------------------------ Organizar (o substituto do FileBot)
 let org = null, orgMarcados = null, orgPlano = null, orgCorrigir = null, orgPrevia = null;
-const ST_ORG = {certo: ['certo', 'bom'], provavel: ['provável', 'bom'], conferir: ['conferir', 'ruim'], serie: ['série: ignorado', ''],
-  duplicado: ['cópia repetida', '']};
+const ST_ORG = {certo: [T('org.st_certo'), 'bom'], provavel: [T('org.st_provavel'), 'bom'], conferir: [T('org.st_conferir'), 'ruim'], serie: [T('org.st_serie'), ''],
+  duplicado: [T('org.st_duplicado'), '']};
 async function carregarOrg(){ org = await api('/api/organizar'); return org; }
 function marcadoPadrao(it){ return ['certo', 'provavel'].includes(it.status) && !it.na_biblioteca && !it.ja_existe && !!it.destino; }
 function curto(c){ const raiz = (cfg && cfg.biblioteca) || ''; return raiz && c && c.toLowerCase().startsWith(raiz.toLowerCase()) ? c.slice(raiz.length).replace(/^[\\/]/, '') : c; }
@@ -688,22 +687,22 @@ function itemOrg(it){
   return `<div class="oitem ${marc ? 'on' : ''}" data-ov="${esc(it.video)}">
     <label class="ock"><input type="checkbox" data-om ${marc ? 'checked' : ''} ${it.destino && it.status !== 'serie' ? '' : 'disabled'}></label>
     ${it.poster_url ? `<img src="${esc(it.poster_url)}" alt="">` : '<div class="semimg"></div>'}
-    <div class="otx"><div class="n">${it.tipo === 'legenda' ? 'Legenda: ' : ''}<b>${esc(it.titulo || it.lido.titulo || it.nome)}</b> ${it.ano ? `<span style="color:var(--mute)">(${esc(it.ano)})</span>` : ''}
-        <span class="tag ${cls}">${esc(rot)}</span>${it.na_biblioteca ? '<span class="tag">já está na biblioteca</span>' : ''}${it.ja_existe ? '<span class="tag">já existe uma legenda nesse idioma (a atual vira .bak)</span>' : ''}</div>
-      <div class="d" title="${esc(it.video)}">Arquivo: ${esc(it.nome)}${it.diretor ? ' · ' + esc(it.diretor) : ''} · ${esc(it.como || '')}</div>
-      ${it.destino ? `<div class="d dest">${it.modo === 'link' ? 'Link (o torrent continua semeando) → ' : it.tipo === 'legenda' ? 'Vai para → ' : 'Move para → '}${esc(curto(it.destino))}</div>` : ''}
-      ${leg ? `<div class="d">Leva junto as legendas: ${leg}</div>` : ''}
+    <div class="otx"><div class="n">${it.tipo === 'legenda' ? T('org.legenda') : ''}<b>${esc(it.titulo || it.lido.titulo || it.nome)}</b> ${it.ano ? `<span style="color:var(--mute)">(${esc(it.ano)})</span>` : ''}
+        <span class="tag ${cls}">${esc(rot)}</span>${it.na_biblioteca ? `<span class="tag">${T('org.na_bib')}</span>` : ''}${it.ja_existe ? `<span class="tag">${T('org.ja_existe')}</span>` : ''}</div>
+      <div class="d" title="${esc(it.video)}">${T('org.arquivo', {nome: esc(it.nome)})}${it.diretor ? ' · ' + esc(it.diretor) : ''} · ${esc(it.como || '')}</div>
+      ${it.destino ? `<div class="d dest">${T(it.modo === 'link' ? 'org.link' : it.tipo === 'legenda' ? 'org.vai' : 'org.move')}${esc(curto(it.destino))}</div>` : ''}
+      ${leg ? `<div class="d">${T('org.leva', {legs: leg})}</div>` : ''}
       ${corr ? corrigirOrgHtml() : ''}</div>
-    <div class="obts">${it.tipo === 'legenda' || it.status === 'serie' ? '' : `<button class="mini" data-oa="corrigir">${it.tmdb ? 'Não é este' : 'Identificar'}</button>`}
-      <button class="mini" data-oa="pasta">Ver arquivo</button></div></div>`;
+    <div class="obts">${it.tipo === 'legenda' || it.status === 'serie' ? '' : `<button class="mini" data-oa="corrigir">${T(it.tmdb ? 'org.nao_e' : 'org.identificar')}</button>`}
+      <button class="mini" data-oa="pasta">${T('org.ver_arquivo')}</button></div></div>`;
 }
 function corrigirOrgHtml(){
   const c = orgCorrigir, rs = c.resultados;
-  return `<div class="bloco" style="margin:8px 0 0"><div class="filtros"><input type="search" id="oBusca" value="${esc(c.texto)}" placeholder="Título, código do TMDB ou do IMDb (tt...)" style="flex:1;min-width:200px">
-    <input type="text" id="oAno" value="${esc(c.ano || '')}" placeholder="Ano" style="width:70px"><button class="mini" data-oa="cbuscar">Buscar</button><button class="mini" data-oa="cfechar">Fechar</button></div>
-    <div class="cands">${rs == null ? '' : rs === 'carregando' ? '<div class="e">Buscando…</div>' : rs.length ? rs.map(r => `<div class="cand">${r.poster ? `<img src="${esc(r.poster)}" alt="">` : '<div class="semimg"></div>'}
+  return `<div class="bloco" style="margin:8px 0 0"><div class="filtros"><input type="search" id="oBusca" value="${esc(c.texto)}" placeholder="${T('ficha.c_busca')}" style="flex:1;min-width:200px">
+    <input type="text" id="oAno" value="${esc(c.ano || '')}" placeholder="${T('ficha.ano')}" style="width:70px"><button class="mini" data-oa="cbuscar">${T('ficha.buscar')}</button><button class="mini" data-oa="cfechar">${T('ficha.fechar')}</button></div>
+    <div class="cands">${rs == null ? '' : rs === 'carregando' ? `<div class="e">${T('ficha.buscando')}</div>` : rs.length ? rs.map(r => `<div class="cand">${r.poster ? `<img src="${esc(r.poster)}" alt="">` : '<div class="semimg"></div>'}
       <div><b>${esc(r.titulo)}</b> <span style="color:var(--mute)">(${esc(r.ano || '?')})</span>${r.original && r.original !== r.titulo ? `<div class="d">${esc(r.original)}</div>` : ''}<div class="d">${esc(r.sinopse || '')}</div></div>
-      <button class="mini" data-oa="cescolher" data-t="${r.id}">É este</button></div>`).join('') : '<div class="e">Nada encontrado. Tente o título original (em cirílico também funciona) ou o código do IMDb.</div>'}</div></div>`;
+      <button class="mini" data-oa="cescolher" data-t="${r.id}">${T('ficha.e_este')}</button></div>`).join('') : `<div class="e">${T('org.nada_cir')}</div>`}</div></div>`;
 }
 
 function desenharOrg(){
@@ -712,39 +711,39 @@ function desenharOrg(){
   const novos = org.itens.filter(x => !x.na_biblioteca && !['serie', 'duplicado'].includes(x.status));
   const outros = org.itens.filter(x => x.na_biblioteca || ['serie', 'duplicado'].includes(x.status));
   const n = orgMarcados.size;
-  const quando = t => new Date(t * 1000).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
-  el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="org.titulo">Organizar</h2>
-      <p class="sub">Identifica os filmes que chegaram, dá o nome certo e coloca cada um na pasta da biblioteca. Nada se move sem você confirmar, e tudo pode ser desfeito.</p></div>
-    <div class="acoes"><button class="btn2 forte" data-oa="identificar">Procurar filmes novos</button></div></div>
-    <div class="bloco" data-bloco="org-novos"><h3>Filmes novos (${novos.length})</h3>
+  const quando = t => new Date(t * 1000).toLocaleString(LOC, {dateStyle: 'short', timeStyle: 'short'});
+  el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="org.titulo">${T('org.titulo')}</h2>
+      <p class="sub">${T('org.sub')}</p></div>
+    <div class="acoes"><button class="btn2 forte" data-oa="identificar">${T('org.procurar')}</button></div></div>
+    <div class="bloco" data-bloco="org-novos"><h3>${T('org.novos', {n: novos.length})}</h3>
       ${novos.length ? `<div class="olista">${novos.map(itemOrg).join('')}</div>
-        <div class="lin" style="margin-top:10px"><button class="btn2 forte" data-oa="organizar" ${n ? '' : 'disabled'}>Organizar os ${n} marcados</button>
-        <span style="color:var(--mute);font-size:14px">“Conferir” vem desmarcado: confira o filme (ou clique em “Não é este”) e marque.</span></div>` :
-        `<p class="vazio2">Nada novo. Clique em <b>Procurar filmes novos</b> para olhar ${org.origens.map(o => esc(o.pasta)).join(' e ')}.</p>`}</div>
-    ${outros.length ? `<details class="bloco" data-bloco="org-outros"><summary><b>Ignorados (${outros.length})</b>: já estão na biblioteca, séries e cópias repetidas</summary>
+        <div class="lin" style="margin-top:10px"><button class="btn2 forte" data-oa="organizar" ${n ? '' : 'disabled'}>${T('org.organizar_n', {n})}</button>
+        <span style="color:var(--mute);font-size:14px">${T('org.conferir_dica')}</span></div>` :
+        `<p class="vazio2">${T('org.nada_novo', {pastas: org.origens.map(o => esc(o.pasta)).join(T('org.e'))})}</p>`}</div>
+    ${outros.length ? `<details class="bloco" data-bloco="org-outros"><summary>${T('org.ignorados', {n: outros.length})}</summary>
       <div class="olista" style="margin-top:8px">${outros.map(itemOrg).join('')}</div></details>` : ''}
-    <div class="bloco" data-bloco="org-estrutura"><h3>Estrutura de pastas</h3>
-      <p style="color:var(--mute);font-size:15px;margin:0 0 8px">Como a biblioteca é dividida em pastas. Dentro delas cada filme fica em <b>Título (Ano) {tmdb-código}</b>, o formato que o Plex reconhece. Use / para criar níveis.</p>
-      <div class="lin"><input type="text" id="oEstr" value="${esc(org.estrutura)}"><button class="btn2" data-oa="salvarEstr">Salvar</button></div>
+    <div class="bloco" data-bloco="org-estrutura"><h3>${T('org.estrutura')}</h3>
+      <p style="color:var(--mute);font-size:15px;margin:0 0 8px">${T('org.estrutura_txt')}</p>
+      <div class="lin"><input type="text" id="oEstr" value="${esc(org.estrutura)}"><button class="btn2" data-oa="salvarEstr">${T('cfg.salvar')}</button></div>
       <div class="chips" style="margin-top:8px">${Object.entries(org.tokens).map(([k, v]) => `<span class="chip" data-tok="${k}" title="${esc(v)}">{${k}} ${esc(v)}</span>`).join('')}
-        <span class="chip" data-omod="{pais}">Modelo: por país (o atual)</span><span class="chip" data-omod="{decada}/{pais}">Modelo: década / país</span><span class="chip" data-omod="{diretor}">Modelo: por diretor</span></div>
+        <span class="chip" data-omod="{pais}">${T('org.mod_pais')}</span><span class="chip" data-omod="{decada}/{pais}">${T('org.mod_decada')}</span><span class="chip" data-omod="{diretor}">${T('org.mod_diretor')}</span></div>
       <div class="previa" id="oPrev">${(orgPrevia || []).map(x => `<div>${esc(x)}</div>`).join('')}</div></div>
-    <div class="bloco" data-bloco="org-reorg"><h3>Reorganizar a biblioteca</h3>
-      <p style="color:var(--mute);font-size:15px;margin:0 0 8px">Move as pastas dos filmes que já estão na biblioteca para a estrutura acima. Também conserta pastas com código no lugar do país (como TR e XG) e o código do TMDB das correspondências que você corrigiu. Sincronias verificadas e correções vão junto.</p>
-      ${orgPlano ? (orgPlano.mudancas.length ? `<div class="lin"><b>${orgPlano.mudancas.length} pasta(s) mudariam de lugar.</b>
-          <button class="btn2 forte" data-oa="aplicarReorg">Mover as ${orgPlano.mudancas.filter(m => !m.existe).length}</button><button class="mini" data-oa="fecharReorg">Fechar</button></div>
-          <div class="reorg">${orgPlano.mudancas.map(m => `<div class="${m.existe ? 'conflito' : ''}"><span>${esc(curto(m.de))}</span><span>→ ${esc(curto(m.para))}${m.existe ? ' (já existe, fica de fora)' : ''}</span></div>`).join('')}</div>` :
-          '<p class="vazio2">A biblioteca já está nessa estrutura. Nada para mover.</p>') :
-        '<button class="btn2" data-oa="verReorg">Ver o que mudaria</button>'}</div>
-    <div class="bloco" data-bloco="org-origens"><h3>De onde vêm os filmes</h3>
+    <div class="bloco" data-bloco="org-reorg"><h3>${T('org.reorg')}</h3>
+      <p style="color:var(--mute);font-size:15px;margin:0 0 8px">${T('org.reorg_txt')}</p>
+      ${orgPlano ? (orgPlano.mudancas.length ? `<div class="lin"><b>${T('org.mudariam', {n: orgPlano.mudancas.length})}</b>
+          <button class="btn2 forte" data-oa="aplicarReorg">${T('org.mover_n', {n: orgPlano.mudancas.filter(m => !m.existe).length})}</button><button class="mini" data-oa="fecharReorg">${T('ficha.fechar')}</button></div>
+          <div class="reorg">${orgPlano.mudancas.map(m => `<div class="${m.existe ? 'conflito' : ''}"><span>${esc(curto(m.de))}</span><span>→ ${esc(curto(m.para))}${m.existe ? T('org.ja_existe_fora') : ''}</span></div>`).join('')}</div>` :
+          `<p class="vazio2">${T('org.ja_estrutura')}</p>`) :
+        `<button class="btn2" data-oa="verReorg">${T('org.ver_reorg')}</button>`}</div>
+    <div class="bloco" data-bloco="org-origens"><h3>${T('org.origens')}</h3>
       ${org.origens.map((o, i) => `<div class="lin" style="margin-bottom:8px"><input type="text" data-oorig="${i}" value="${esc(o.pasta)}">
-        <select data-omodo="${i}"><option value="mover" ${o.modo === 'mover' ? 'selected' : ''}>Mover</option><option value="link" ${o.modo === 'link' ? 'selected' : ''}>Criar link (para torrents que ainda semeiam)</option></select>
-        <button class="mini" data-oa="tirarOrig" data-i="${i}">Tirar</button></div>`).join('')}
-      <div class="lin" style="margin:12px 0"><button class="btn2" data-oa="addOrig">+ Adicionar pasta</button><button class="btn2 forte" data-oa="salvarOrig">Salvar</button></div>
-      <small style="color:var(--dim)">Legendas soltas em Entrada\\Legendas também entram: vão para junto do filme certo, novo ou da biblioteca.</small></div>
-    ${org.historico.length ? `<div class="bloco" data-bloco="org-hist"><h3>Histórico</h3><div class="movs">${org.historico.map(h => `<div class="linha">
-      <div><div>${esc(h.titulo)}</div><div class="d">${esc(quando(h.quando))} · ${h.n} operações</div></div>
-      ${h.desfeito ? '<span class="d">desfeito</span>' : `<button class="mini" data-oa="desfazer" data-l="${esc(h.id)}">Desfazer</button>`}</div>`).join('')}</div></div>` : ''}`;
+        <select data-omodo="${i}"><option value="mover" ${o.modo === 'mover' ? 'selected' : ''}>${T('org.mover')}</option><option value="link" ${o.modo === 'link' ? 'selected' : ''}>${T('org.criar_link')}</option></select>
+        <button class="mini" data-oa="tirarOrig" data-i="${i}">${T('org.tirar')}</button></div>`).join('')}
+      <div class="lin" style="margin:12px 0"><button class="btn2" data-oa="addOrig">${T('org.add')}</button><button class="btn2 forte" data-oa="salvarOrig">${T('cfg.salvar')}</button></div>
+      <small style="color:var(--dim)">${T('org.soltas')}</small></div>
+    ${org.historico.length ? `<div class="bloco" data-bloco="org-hist"><h3>${T('org.historico')}</h3><div class="movs">${org.historico.map(h => `<div class="linha">
+      <div><div>${esc(h.titulo)}</div><div class="d">${esc(quando(h.quando))} · ${T('org.operacoes', {n: h.n})}</div></div>
+      ${h.desfeito ? `<span class="d">${T('org.desfeito')}</span>` : `<button class="mini" data-oa="desfazer" data-l="${esc(h.id)}">${T('car.desfazer')}</button>`}</div>`).join('')}</div></div>` : ''}`;
   aplicarOrdens();
   if (!orgPrevia) atualizarPrevia();
 }
@@ -753,7 +752,7 @@ async function atualizarPrevia(){
   const i = $('#oEstr'); if (!i) return;
   const r = await api('/api/organizar/previa', {estrutura: i.value});
   orgPrevia = r.exemplos;
-  const p = $('#oPrev'); if (p) p.innerHTML = '<div style="color:var(--mute)">Exemplos com filmes seus:</div>' + orgPrevia.map(x => `<div>${esc(x)}</div>`).join('');
+  const p = $('#oPrev'); if (p) p.innerHTML = `<div style="color:var(--mute)">${T('org.exemplos')}</div>` + orgPrevia.map(x => `<div>${esc(x)}</div>`).join('');
 }
 el.addEventListener('input', e => {
   if (CC.vista !== 'organizar' || e.target.id !== 'oEstr') return;
@@ -772,7 +771,7 @@ el.addEventListener('click', async e => {
   const b = e.target.closest('[data-oa]'); if (!b) return;
   const a = b.dataset.oa, item = b.closest('[data-ov]'), video = item && item.dataset.ov;
   const it = video && org.itens.find(x => x.video === video);
-  if (a === 'identificar'){ await api('/api/organizar', {acao: 'identificar'}); CC.aviso && b.replaceWith(Object.assign(document.createElement('span'), {className: 'd', textContent: 'Procurando… (acompanhe na Fila)'})); vigiarFila(); return; }
+  if (a === 'identificar'){ await api('/api/organizar', {acao: 'identificar'}); CC.aviso && b.replaceWith(Object.assign(document.createElement('span'), {className: 'd', textContent: T('org.procurando')})); vigiarFila(); return; }
   if (a === 'pasta') return api('/api/abrir', {caminho: video});
   if (a === 'corrigir' || a === 'cbuscar'){
     const texto = a === 'cbuscar' ? $('#oBusca').value : (it.lido.titulo || it.nome), ano = a === 'cbuscar' ? $('#oAno').value : it.lido.ano;
@@ -781,29 +780,29 @@ el.addEventListener('click', async e => {
   }
   if (a === 'cfechar'){ orgCorrigir = null; return desenharOrg(); }
   if (a === 'cescolher'){
-    b.disabled = true; b.textContent = 'Aplicando…';
+    b.disabled = true; b.textContent = T('ficha.aplicando');
     const r = await api('/api/organizar/corrigir', {video, tmdb: b.dataset.t});
-    if (!r.ok) return avisar(r.erro || 'Não deu certo.');
+    if (!r.ok) return avisar(r.erro || T('comum.nao_deu'));
     orgCorrigir = null; await carregarOrg(); orgMarcados.add(video); return desenharOrg();
   }
   if (a === 'organizar'){
     const its = org.itens.filter(x => orgMarcados.has(x.video));
     const links = its.filter(x => x.modo === 'link').length;
-    if (!await perguntar(`Organizar ${its.length} item(ns) na biblioteca?` + (links ? `\n${links} vêm de torrents: ganham um link na biblioteca e continuam semeando.` : '') + '\nDá para desfazer no Histórico.')) return;
+    if (!await perguntar(T('org.perg', {n: its.length}) + (links ? '\n' + T('org.perg_links', {n: links}) : '') + '\n' + T('org.perg_desfazer'))) return;
     const r = await api('/api/organizar', {acao: 'organizar', videos: its.map(x => x.video)});
     if (r.erro) return avisar(r.erro);
     orgMarcados = null; vigiarFila(); return;
   }
   if (a === 'salvarEstr'){ await api('/api/organizar', {acao: 'estrutura', estrutura: $('#oEstr').value}); await carregarOrg(); orgPlano = null; orgPrevia = null; return desenharOrg(); }
-  if (a === 'verReorg'){ b.disabled = true; b.textContent = 'Calculando…'; orgPlano = await api('/api/organizar/reorganizar', {}); return desenharOrg(); }
+  if (a === 'verReorg'){ b.disabled = true; b.textContent = T('org.calculando'); orgPlano = await api('/api/organizar/reorganizar', {}); return desenharOrg(); }
   if (a === 'fecharReorg'){ orgPlano = null; return desenharOrg(); }
   if (a === 'aplicarReorg'){
     const n = orgPlano.mudancas.filter(m => !m.existe).length;
-    if (!await perguntar(`Mover ${n} pasta(s) de filmes para a nova estrutura?\nO Plex encontra os filmes no lugar novo na próxima varredura. Dá para desfazer no Histórico.`)) return;
+    if (!await perguntar(T('org.perg_reorg', {n}))) return;
     const r = await api('/api/organizar', {acao: 'reorganizar'}); if (r.erro) return avisar(r.erro);
     orgPlano = null; vigiarFila(); return;
   }
-  if (a === 'desfazer'){ if (!await perguntar('Desfazer esse lote? Os arquivos voltam para onde estavam.')) return; await api('/api/organizar', {acao: 'desfazer', lote: b.dataset.l}); vigiarFila(); return; }
+  if (a === 'desfazer'){ if (!await perguntar(T('org.perg_lote'))) return; await api('/api/organizar', {acao: 'desfazer', lote: b.dataset.l}); vigiarFila(); return; }
   if (a === 'addOrig'){ org.origens.push({pasta: '', modo: 'mover'}); return desenharOrg(); }
   if (a === 'tirarOrig'){ guardarOrigensTela(); org.origens.splice(+b.dataset.i, 1); return desenharOrg(); }
   if (a === 'salvarOrig'){ guardarOrigensTela(); await api('/api/organizar', {acao: 'origens', origens: org.origens}); await carregarOrg(); return desenharOrg(); }
@@ -814,76 +813,77 @@ function guardarOrigensTela(){
 }
 
 // ------------------------------------------------------------ Configurações
-const MOTORES = [['claude_cli', 'Claude (sua assinatura)'], ['codex_cli', 'ChatGPT (sua assinatura)'],
-  ['azure', 'Microsoft Azure Translator'], ['claude_api', 'Claude (API paga)'], ['openai_api', 'OpenAI (API paga)']];
+const MOTORES = ['claude_cli', 'codex_cli', 'azure', 'claude_api', 'openai_api'].map(v => [v, T('motor.' + v)]);
 function campoChave(id, rotulo, ajuda, servico){
   const tem = cfg.tem[id];
-  return `<div class="campo"><label>${rotulo} ${tem ? '<span class="guardada">✓ guardada</span>' : ''}</label>
-    <div class="lin"><input type="password" data-seg="${id}" class="${tem ? 'tem' : ''}" placeholder="${tem ? '••••••••••••••••' : 'Cole aqui'}" title="${tem ? 'Chave guardada. Para trocar, cole a nova aqui.' : ''}" autocomplete="off">
-    ${servico ? `<button class="mini" data-testar="${servico}">Testar</button>` : ''}${tem ? `<button class="mini" data-apagar="${id}">Apagar</button>` : ''}</div>
+  return `<div class="campo"><label>${rotulo} ${tem ? `<span class="guardada">${T('cfg.guardada')}</span>` : ''}</label>
+    <div class="lin"><input type="password" data-seg="${id}" class="${tem ? 'tem' : ''}" placeholder="${tem ? '••••••••••••••••' : T('cfg.cole')}" title="${tem ? T('cfg.guardada_dica') : ''}" autocomplete="off">
+    ${servico ? `<button class="mini" data-testar="${servico}">${T('cfg.testar')}</button>` : ''}${tem ? `<button class="mini" data-apagar="${id}">${T('cfg.apagar')}</button>` : ''}</div>
     <small>${ajuda}</small></div>`;
 }
 async function desenharConfig(){
   await carregarCfg();
   const aceitos = cfg.idiomas_aceitos;
-  const todos = Object.entries(cfg.nomes_idiomas).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
-  el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="cfg.titulo">Configurações</h2>
-    <p class="sub">As chaves ficam guardadas criptografadas, só para o seu usuário. Nada disso vai para o GitHub.</p></div>
-    <div class="acoes"><button class="btn2" id="cAssist">Assistente de configuração</button></div></div>
-    <div class="bloco" data-bloco="cfg-tema"><h3>Tema</h3><div class="temas">${TEMAS.map(([v, n]) =>
+  const todos = Object.entries(cfg.nomes_idiomas).sort((a, b) => a[1].localeCompare(b[1], LOC));
+  el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="cfg.titulo">${T('cfg.titulo')}</h2>
+    <p class="sub">${T('cfg.sub')}</p></div>
+    <div class="acoes"><button class="btn2" id="cAssist">${T('cfg.assistente')}</button></div></div>
+    <div class="bloco" data-bloco="cfg-tema"><h3>${T('cfg.tema')}</h3><div class="temas">${TEMAS.map(([v, n]) =>
       `<button class="tema ${(layout.tema || '') === v ? 'on' : ''}" data-escolher-tema="${v}"><span class="amostra" data-amostra="${v || 'cinema'}"><i></i><i></i><i></i></span>${n}</button>`).join('')}</div>
-      <div class="tema-ed"><div><b>Personalizar</b><small>Mudar cores e fonte, reescrever textos e trocar a ordem dos blocos de qualquer tela.</small></div>
-        <button class="btn2" data-lay="editar">${editando() ? 'Sair do modo de edição' : 'Editar layout'}</button></div></div>
+      <div class="tema-ed"><div><b>${T('cfg.personalizar')}</b><small>${T('cfg.personalizar_txt')}</small></div>
+        <button class="btn2" data-lay="editar">${T(editando() ? 'cfg.sair_edicao' : 'cfg.editar_layout')}</button></div></div>
     ${window.Ingrid ? window.Ingrid.blocoConfig() : ''}
-    <div class="bloco" data-bloco="cfg-pastas"><h3>Pastas</h3>
-      ${[['biblioteca', 'Biblioteca de filmes'], ['entrada', 'Entrada (onde a vigia junta os arquivos novos)'], ['vigiar', 'Pasta vigiada (Downloads)'], ['legendas', 'Legendas feitas pelo app (Whisper e traduções)']].map(([k, r]) =>
-        `<div class="campo"><label>${r}</label><div class="lin"><input type="text" data-cfg="${k}" value="${esc(cfg[k])}"><button class="mini" data-pasta="${k}">Escolher…</button></div></div>`).join('')}
-      ${cfg.windows ? '' : `<label class="liga" style="margin-top:6px"><input type="checkbox" id="cInicio" ${cfg.atalho_inicio ? 'checked' : ''}> Abrir em segundo plano quando o computador ligar (para a vigia da Entrada funcionar sem você abrir o painel)</label>`}</div>
+    <div class="bloco" data-bloco="cfg-pastas"><h3>${T('cfg.pastas')}</h3>
+      ${['biblioteca', 'entrada', 'vigiar', 'legendas'].map(k => [k, T('cfg.p_' + k)]).map(([k, r]) =>
+        `<div class="campo"><label>${r}</label><div class="lin"><input type="text" data-cfg="${k}" value="${esc(cfg[k])}"><button class="mini" data-pasta="${k}">${T('cfg.escolher')}</button></div></div>`).join('')}
+      ${cfg.windows ? '' : `<label class="liga" style="margin-top:6px"><input type="checkbox" id="cInicio" ${cfg.atalho_inicio ? 'checked' : ''}> ${T('cfg.inicio')}</label>`}</div>
     <div class="bloco hide" data-bloco="cfg-modelo" id="cModelo"></div>
-    <div class="bloco" data-bloco="cfg-idiomas"><h3>Idiomas de legenda aceitos</h3>
-      <p style="color:var(--mute);font-size:15px;margin:0 0 6px">Um filme com legenda num destes idiomas não aparece como pendência. O primeiro é o idioma para onde as traduções vão.</p>
+    <div class="bloco" data-bloco="cfg-idiomas"><div class="campo" style="margin-bottom:16px"><label>${T('cfg.idioma_app')}</label><div class="lin"><select id="cIdiomaApp">${['pt', 'en'].map(v => `<option value="${v}" ${(cfg.idioma_app || 'pt') === v ? 'selected' : ''}>${T('app_idioma.' + v)}</option>`).join('')}</select></div>
+      <small>${T('cfg.idioma_app_txt')}</small></div>
+      <h3>${T('cfg.idiomas')}</h3>
+      <p style="color:var(--mute);font-size:15px;margin:0 0 6px">${T('cfg.idiomas_txt')}</p>
       <div class="idiomas" id="cAceitos">${aceitos.map((c, i) => `<span class="chip on" data-tira="${c}"><b>${i + 1}</b>${esc(cfg.nomes_idiomas[c] || c)}<i>×</i></span>`).join('')}</div>
-      <select id="cAdd"><option value="">+ Adicionar idioma</option>${todos.filter(([c]) => !aceitos.includes(c)).map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select>
-      <div class="campo" style="margin-top:16px"><label>País dos filmes nacionais</label><div class="lin">${campoPais(cfg.pais_nacional, 'id="cPais"')}</div>
-        <small>Filmes deste país ficam em Nacionais e não entram nas checagens de legenda. Escolha “Nenhum” para conferir todos.</small></div></div>
-    <div class="bloco" data-bloco="cfg-chaves"><h3>Chaves</h3>
-      ${campoChave('tmdb', 'TMDB: chave de API ou token de leitura', 'Grátis em themoviedb.org → Configurações → API. Traz pôster, diretor, gênero e idioma original.', 'tmdb')}${window.CCGuia ? CCGuia('tmdb') : ''}
-      ${campoChave('os_chave', 'OpenSubtitles: chave de API (Api Key)', 'Grátis em opensubtitles.com → Perfil → API consumers → New consumer.', 'os')}${window.CCGuia ? CCGuia('os') : ''}
-      <div class="campo"><label>OpenSubtitles: usuário</label><div class="lin"><input type="text" data-cfg="os_usuario" value="${esc(cfg.os_usuario || '')}" autocomplete="off"></div>
-        <small>Com usuário e senha a cota diária de downloads é maior.</small></div>
-      ${campoChave('os_senha', 'OpenSubtitles: senha', 'Guardada criptografada, só usada para entrar na API.', '')}
+      <select id="cAdd"><option value="">${T('cfg.add_idioma')}</option>${todos.filter(([c]) => !aceitos.includes(c)).map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select>
+      <div class="campo" style="margin-top:16px"><label>${T('cfg.pais')}</label><div class="lin">${campoPais(cfg.pais_nacional, 'id="cPais"')}</div>
+        <small>${T('cfg.pais_txt')}</small></div></div>
+    <div class="bloco" data-bloco="cfg-chaves"><h3>${T('cfg.chaves')}</h3>
+      ${campoChave('tmdb', T('cfg.tmdb'), T('cfg.tmdb_txt'), 'tmdb')}${window.CCGuia ? CCGuia('tmdb') : ''}
+      ${campoChave('os_chave', T('cfg.os'), T('cfg.os_txt'), 'os')}${window.CCGuia ? CCGuia('os') : ''}
+      <div class="campo"><label>${T('cfg.os_usuario')}</label><div class="lin"><input type="text" data-cfg="os_usuario" value="${esc(cfg.os_usuario || '')}" autocomplete="off"></div>
+        <small>${T('cfg.os_usuario_txt')}</small></div>
+      ${campoChave('os_senha', T('cfg.os_senha'), T('cfg.os_senha_txt'), '')}
       <div class="msg" id="cTeste"></div></div>
-    <div class="bloco" data-bloco="cfg-titulos"><h3>Títulos e pôsteres</h3>
-      <div class="campo"><label>Idioma dos títulos na Biblioteca</label><div class="lin">
+    <div class="bloco" data-bloco="cfg-titulos"><h3>${T('cfg.titulos')}</h3>
+      <div class="campo"><label>${T('cfg.idioma_titulos')}</label><div class="lin">
         <select data-cfg="idioma_titulos" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:8px 10px">
-        ${[['en', 'Inglês'], ['pt', 'Português'], ['original', 'Título original']].map(([v, n]) => `<option value="${v}" ${(cfg.idioma_titulos || 'en') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-        <small>Vem do TMDB. Quando o filme não tem título nesse idioma, aparece o nome da pasta. A busca encontra o filme por qualquer um dos títulos.</small></div>
-      <div class="campo"><label>Idioma dos pôsteres</label><div class="lin">
+        ${[['en', T('cfg.ingles')], ['pt', T('cfg.portugues')], ['original', T('cfg.titulo_original')]].map(([v, n]) => `<option value="${v}" ${(cfg.idioma_titulos || 'en') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        <small>${T('cfg.titulos_txt')}</small></div>
+      <div class="campo"><label>${T('cfg.idioma_posters')}</label><div class="lin">
         <select data-cfg="idioma_posters" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:8px 10px">
-        ${[['original', 'Idioma original do filme'], ['en', 'Inglês'], ['pt', 'Português']].map(([v, n]) => `<option value="${v}" ${(cfg.idioma_posters || 'original') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-        <small>Quando não existir pôster nesse idioma, aparece o do idioma original. Ao trocar, os pôsteres são baixados de novo em segundo plano. Um pôster escolhido à mão no filme continua valendo.</small></div></div>
-    <div class="bloco" data-bloco="cfg-tradutor"><h3>Tradutor de legendas</h3>
-      <div class="campo"><label>Tradutor padrão (dá para trocar em cada tradução)</label><div class="lin">
+        ${[['original', T('cfg.idioma_original')], ['en', T('cfg.ingles')], ['pt', T('cfg.portugues')]].map(([v, n]) => `<option value="${v}" ${(cfg.idioma_posters || 'original') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        <small>${T('cfg.posters_txt')}</small></div></div>
+    <div class="bloco" data-bloco="cfg-tradutor"><h3>${T('cfg.tradutor')}</h3>
+      <div class="campo"><label>${T('cfg.tradutor_padrao')}</label><div class="lin">
         <select data-cfg="tradutor" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:8px 10px">
         ${MOTORES.map(([v, n]) => `<option value="${v}" ${cfg.tradutor === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-        <small>O Azure manda blocos de 80 falas. As IAs recebem blocos de 300 falas (quase meio filme) com o número de cada fala; os tempos ficam no PC e são remontados, então nunca saem do lugar.</small></div>
-      <div class="campo"><label>Claude pela sua assinatura</label><div class="lin"><button class="mini" data-testar="claude_cli">Testar</button></div>
-        <small>Usa o Claude Code que veio com o app do Claude. Se o teste pedir login, abra o Claude Code uma vez e entre com a sua conta.</small></div>
-      <div class="campo"><label>ChatGPT pela sua assinatura</label><div class="lin"><button class="mini" data-testar="codex_cli">Testar</button></div>
-        <small>Usa o Codex que veio com o app do ChatGPT/Codex, já logado na sua conta.</small></div>
-      ${campoChave('azure', 'Azure Translator: chave', 'Grátis até 2 milhões de caracteres por mês (plano F0). Portal do Azure → Criar recurso → Translator → Chaves e ponto de extremidade.', 'azure')}${window.CCGuia ? CCGuia('azure') : ''}
-      <div class="campo"><label>Azure Translator: região</label><div class="lin"><input type="text" data-cfg="azure_regiao" value="${esc(cfg.azure_regiao || '')}" placeholder="ex.: brazilsouth"></div>
-        <small>A mesma região que aparece ao lado da chave no portal.</small></div>
-      ${campoChave('anthropic', 'Claude (API paga): chave', 'Opcional, cobrado por uso. console.anthropic.com → API Keys.', 'claude_api')}
-      ${campoChave('openai', 'OpenAI (API paga): chave', 'Opcional, cobrado por uso. platform.openai.com → API keys.', 'openai_api')}
-      <details class="mais" open><summary>Modelo de cada tradutor</summary>
+        <small>${T('cfg.tradutor_txt')}</small></div>
+      <div class="campo"><label>${T('cfg.claude_cli')}</label><div class="lin"><button class="mini" data-testar="claude_cli">${T('cfg.testar')}</button></div>
+        <small>${T('cfg.claude_cli_txt')}</small></div>
+      <div class="campo"><label>${T('cfg.codex_cli')}</label><div class="lin"><button class="mini" data-testar="codex_cli">${T('cfg.testar')}</button></div>
+        <small>${T('cfg.codex_cli_txt')}</small></div>
+      ${campoChave('azure', T('cfg.azure'), T('cfg.azure_txt'), 'azure')}${window.CCGuia ? CCGuia('azure') : ''}
+      <div class="campo"><label>${T('cfg.azure_regiao')}</label><div class="lin"><input type="text" data-cfg="azure_regiao" value="${esc(cfg.azure_regiao || '')}" placeholder="${T('cfg.azure_regiao_ex')}"></div>
+        <small>${T('cfg.azure_regiao_txt')}</small></div>
+      ${campoChave('anthropic', T('cfg.anthropic'), T('cfg.anthropic_txt'), 'claude_api')}
+      ${campoChave('openai', T('cfg.openai'), T('cfg.openai_txt'), 'openai_api')}
+      <details class="mais" open><summary>${T('cfg.modelos')}</summary>
         ${MOTORES.filter(([v]) => v !== 'azure').map(([v, n]) => { const atual = (cfg.modelos || {})[v] || '', lista = (cfg.modelos_disponiveis || {})[v] || [];
           return `<div class="campo"><label>${n}</label><div class="lin">
-          <select data-modelo="${v}"><option value="">${v.endsWith('_cli') ? 'Padrão da sua conta' : 'Padrão do app'}</option>${lista.map(([id, nome]) => `<option value="${esc(id)}" ${id === atual ? 'selected' : ''}>${esc(nome)}</option>`).join('')}
+          <select data-modelo="${v}"><option value="">${T(v.endsWith('_cli') ? 'cfg.padrao_conta' : 'cfg.padrao_app')}</option>${lista.map(([id, nome]) => `<option value="${esc(id)}" ${id === atual ? 'selected' : ''}>${esc(nome)}</option>`).join('')}
           ${atual && !lista.some(([id]) => id === atual) ? `<option value="${esc(atual)}" selected>${esc(atual)}</option>` : ''}</select></div></div>`; }).join('')}
       </details>
       <div class="msg" id="cTeste2"></div></div>
-    <div style="display:flex;gap:8px;align-items:center"><button class="btn2 forte" id="cSalvar">Salvar</button><span class="msg" id="cMsg"></span></div>`;
+    <div style="display:flex;gap:8px;align-items:center"><button class="btn2 forte" id="cSalvar">${T('cfg.salvar')}</button><span class="msg" id="cMsg"></span></div>`;
   desenharModelo();
 }
 // App instalado: o modelo de transcrição é baixado na primeira vez que for usado, ou por aqui
@@ -894,15 +894,15 @@ async function desenharModelo(){
   if (!c || CC.vista !== 'config') return;
   let m; try{ m = await api('/api/complementos'); } catch(_){ return; }
   if (!m || !m.instalado) return;
-  const gb = mb => (mb / 1000).toFixed(1).replace('.', ',') + ' GB', tf = m.tarefa;
+  const gb = mb => T('ficha.gb', {n: (mb / 1000).toLocaleString(LOC, {minimumFractionDigits: 1, maximumFractionDigits: 1})}), tf = m.tarefa;
   c.classList.remove('hide');
-  c.innerHTML = `<h3>Modelo de transcrição</h3>` + (m.pronto
-    ? `<div class="modelo"><div><b>✓ Pronto para usar</b><small>Ocupa ${gb(m.ocupado_mb)} e funciona sem internet.</small></div></div>`
-    : tf ? `<div class="modelo"><div><b>${esc(tf.detalhe)}</b><small>Pode continuar usando o app. Se fechar no meio, ele continua de onde parou.</small></div>
-        <button class="btn2" data-modelo-cancelar="${esc(tf.id)}">Cancelar</button></div>
+  c.innerHTML = `<h3>${T('mod.titulo')}</h3>` + (m.pronto
+    ? `<div class="modelo"><div><b>${T('mod.pronto')}</b><small>${T('mod.ocupa', {gb: gb(m.ocupado_mb)})}</small></div></div>`
+    : tf ? `<div class="modelo"><div><b>${esc(tf.detalhe)}</b><small>${T('mod.continuar')}</small></div>
+        <button class="btn2" data-modelo-cancelar="${esc(tf.id)}">${T('mod.cancelar')}</button></div>
         <div class="modelo-barra" role="progressbar" aria-valuenow="${Math.round(tf.pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${tf.pct.toFixed(1)}%"></i></div>`
-    : `<div class="modelo"><div><b>Ainda não baixado (${gb(m.falta_mb)})</b><small>Só é preciso para transcrever filmes. O app baixa sozinho na primeira transcrição, ou você já deixa pronto agora.${m.nvidia ? ' Inclui o acelerador da sua placa NVIDIA.' : ''}</small></div>
-        <button class="btn2 forte" data-modelo-baixar>Baixar agora</button></div>`);
+    : `<div class="modelo"><div><b>${T('mod.falta', {gb: gb(m.falta_mb)})}</b><small>${T('mod.falta_txt')}${m.nvidia ? T('mod.nvidia') : ''}</small></div>
+        <button class="btn2 forte" data-modelo-baixar>${T('mod.baixar')}</button></div>`);
   if (tf) modeloT = setTimeout(desenharModelo, 1000);
 }
 el.addEventListener('click', async e => {
@@ -916,9 +916,9 @@ el.addEventListener('click', async e => {
   const p = t.closest('[data-pasta]');
   if (p){ const r = await api('/api/escolher', {tipo: 'pasta', inicial: cfg[p.dataset.pasta]}); if ((r.arquivos || r.caminhos || [])[0]) el.querySelector(`[data-cfg="${p.dataset.pasta}"]`).value = (r.arquivos || r.caminhos)[0]; return; }
   const ap = t.closest('[data-apagar]');
-  if (ap){ if (!await perguntar('Apagar esta chave guardada?')) return; await api('/api/config', {segredos: {[ap.dataset.apagar]: ''}}); carregarBib(); return desenharConfig(); }
+  if (ap){ if (!await perguntar(T('cfg.apagar_chave'))) return; await api('/api/config', {segredos: {[ap.dataset.apagar]: ''}}); carregarBib(); return desenharConfig(); }
   const ts = t.closest('[data-testar]');
-  if (ts){ await salvarConfig(true); const m = ts.closest('[data-bloco]').querySelector('.msg'); m.textContent = 'Testando…'; m.className = 'msg';
+  if (ts){ await salvarConfig(true); const m = ts.closest('[data-bloco]').querySelector('.msg'); m.textContent = T('cfg.testando'); m.className = 'msg';
     const r = await api('/api/testar', {servico: ts.dataset.testar}); m.textContent = r.msg; m.className = 'msg ' + (r.ok ? 'ok' : 'err'); return; }
   if (t.closest('#cSalvar')) return salvarConfig();
   if (t.closest('#cAssist') && window.CCAssistente) return window.CCAssistente();
@@ -930,9 +930,10 @@ el.addEventListener('change', async e => {
   if (e.target.id === 'cAdd' && e.target.value){ await api('/api/config', {idiomas_aceitos: cfg.idiomas_aceitos.concat([e.target.value])}); carregarBib(); desenharConfig(); }
   if (e.target.dataset.cfg === 'idioma_titulos'){ await api('/api/config', {idioma_titulos: e.target.value}); await carregarBib(); }
   if (e.target.dataset.cfg === 'idioma_posters'){ await api('/api/config', {idioma_posters: e.target.value}); await carregarBib(); await api('/api/biblioteca/ler', {}); CC.atualizar(); }
+  if (e.target.id === 'cIdiomaApp'){ await api('/api/config', {idioma_app: e.target.value}); const u = new URL(location.href); u.searchParams.set('vista', 'config'); location.href = u.href; return; }
   if (e.target.id === 'cPais'){
     const c = codigoPais(e.target.value);
-    if (c === null){ e.target.value = nomePais(cfg.pais_nacional) || 'Nenhum'; return; }
+    if (c === null){ e.target.value = nomePais(cfg.pais_nacional) || T('pais.nenhum'); return; }
     await api('/api/config', {pais_nacional: c}); await carregarCfg(); await carregarBib(); return;
   }
   if (e.target.id === 'cInicio'){ await api('/api/config', {iniciar_com_windows: e.target.checked}); }
@@ -944,19 +945,17 @@ async function salvarConfig(quieto){
   d.modelos = {}; el.querySelectorAll('[data-modelo]').forEach(i => d.modelos[i.dataset.modelo] = i.value.trim());
   cfg = await api('/api/config', d);
   await carregarBib();
-  if (!quieto){ await desenharConfig(); const m = $('#cMsg'); m.textContent = 'Salvo.'; m.className = 'msg ok'; }
+  if (!quieto){ await desenharConfig(); const m = $('#cMsg'); m.textContent = T('cfg.salvo'); m.className = 'msg ok'; }
   else el.querySelectorAll('[data-seg]').forEach(i => i.value = '');
 }
 
 // ------------------------------------------------------------ editor de layout (cores, textos, blocos e cards)
 let layout = {};
-const VARS = [['--bg', 'Fundo'], ['--side', 'Menu lateral'], ['--panel', 'Blocos'], ['--panel2', 'Campos e cards'], ['--line', 'Bordas'],
-  ['--ink', 'Texto'], ['--mute', 'Texto secundário'], ['--dim', 'Texto apagado'], ['--seat', 'Botão principal'], ['--lamp', 'Acento'],
-  ['--ok', 'Ok'], ['--bad', 'Alerta']];
-const FONTES = [['', 'Sofia Sans (padrão)'], ['"Segoe UI",system-ui,sans-serif', 'Segoe UI'], ['Bahnschrift,"Segoe UI",sans-serif', 'Bahnschrift'], ['Georgia,serif', 'Georgia'],
+const VARS = ['bg', 'side', 'panel', 'panel2', 'line', 'ink', 'mute', 'dim', 'seat', 'lamp', 'ok', 'bad'].map(v => ['--' + v, T('lay.cor_' + v)]);
+const FONTES = [['', T('lay.fonte_padrao')], ['"Segoe UI",system-ui,sans-serif', 'Segoe UI'], ['Bahnschrift,"Segoe UI",sans-serif', 'Bahnschrift'], ['Georgia,serif', 'Georgia'],
   ['"Cascadia Code",Consolas,monospace', 'Cascadia'], ['Verdana,sans-serif', 'Verdana'], ['"Trebuchet MS",sans-serif', 'Trebuchet'],
   ['"Segoe UI Variable Display","Segoe UI",sans-serif', 'Segoe UI Display'], ['Candara,"Segoe UI",sans-serif', 'Candara']];
-const MEDIDAS = [['tamanho', '--tam', 'Tamanho do texto', 13, 20, 1, 16, 'px'], ['poster', '--poster', 'Largura dos pôsteres', 100, 260, 10, 150, 'px']];
+const MEDIDAS = [['tamanho', '--tam', T('lay.tamanho'), 13, 20, 1, 16, 'px'], ['poster', '--poster', T('lay.poster'), 100, 260, 10, 150, 'px']];
 let salvarT = null;
 function salvarLayout(){ clearTimeout(salvarT); salvarT = setTimeout(() => api('/api/layout', layout), 400); }
 const editando = () => document.body.classList.contains('editando');
@@ -976,7 +975,7 @@ function migrarLayout(){
   }
 }
 
-const TEMAS = [['', 'Cinema (Escuro)'], ['cinemateca', 'Cinema (Claro)'], ['escuro', 'Escuro'], ['papel', 'Claro'],
+const TEMAS = [['', T('tema.cinema')], ['cinemateca', T('tema.cinemateca')], ['escuro', T('tema.escuro')], ['papel', T('tema.papel')],
   ['mosfilm', 'Mosfilm'], ['technicolor', 'Technicolor'], ['noir', 'Noir'], ['giallo', 'Giallo'], ['neon', 'Neon'],
   ['budapeste', 'O Grande Hotel Budapeste'], ['twinpeaks', 'The Black Lodge'], ['swan', 'The Swan']];
 function aplicarLayout(){
@@ -1045,13 +1044,13 @@ function aplicarOrdens(){
         n.querySelectorAll(':scope > h3').forEach(h => { if (!h.dataset.txt) h.dataset.txt = g.id + '.' + g.chave(n); });
         let a = n.querySelector(':scope > .alca');
         if (!a){ a = document.createElement('div'); a.className = 'alca'; n.prepend(a); }
-        a.innerHTML = `<button class="arrasta" title="Arraste para mudar a ordem">⠿ mover</button><button data-sobe title="Subir">↑</button><button data-desce title="Descer">↓</button>
-          <button data-olho>${ocultos.includes(g.chave(n)) ? 'mostrar' : 'esconder'}</button>`;
+        a.innerHTML = `<button class="arrasta" title="${T('lay.arraste')}">${T('lay.mover')}</button><button data-sobe title="${T('lay.subir')}">↑</button><button data-desce title="${T('lay.descer')}">↓</button>
+          <button data-olho>${T(ocultos.includes(g.chave(n)) ? 'lay.mostrar' : 'lay.esconder')}</button>`;
       } else {
         let x = n.querySelector(':scope > .tira-card');
         if (!x){ x = document.createElement('i'); x.className = 'tira-card'; n.appendChild(x); }
         x.textContent = ocultos.includes(g.chave(n)) ? '+' : '×';
-        x.title = ocultos.includes(g.chave(n)) ? 'Mostrar' : 'Esconder';
+        x.title = T(ocultos.includes(g.chave(n)) ? 'lay.mostrar_t' : 'lay.esconder_t');
       }
       n.draggable = editando();
     }
@@ -1078,7 +1077,7 @@ document.querySelectorAll('#nav button[data-v], #nav #abrirLeg').forEach(b => {
   if (!no) return;
   const s = document.createElement('span'); s.textContent = no.textContent.trim(); s.dataset.txt = 'nav.' + (b.dataset.v || b.id);
   b.replaceChild(s, no);
-  if (b.dataset.v){ const x = document.createElement('span'); x.className = 'tira'; x.textContent = '×'; x.title = 'Esconder do menu'; x.dataset.tiraNav = b.dataset.v; b.appendChild(x); }
+  if (b.dataset.v){ const x = document.createElement('span'); x.className = 'tira'; x.textContent = '×'; x.title = T('lay.esconder_menu'); x.dataset.tiraNav = b.dataset.v; b.appendChild(x); }
 });
 document.querySelectorAll('.form h2, .form p.sub, .fila .top h2, header .brand b, header h1').forEach((n, i) => { if (!n.id && !n.dataset.txt) n.dataset.txt = 'fixo.' + i; });
 
@@ -1102,7 +1101,7 @@ $('#nav').addEventListener('click', e => {
   if (x){
     layout.nav = layout.nav || {}; const oc = layout.nav.ocultos = layout.nav.ocultos || [];
     const i = oc.indexOf(x.dataset.tiraNav); if (i >= 0) oc.splice(i, 1); else oc.push(x.dataset.tiraNav);
-    x.textContent = i >= 0 ? '×' : '+'; x.title = i >= 0 ? 'Esconder do menu' : 'Mostrar no menu';
+    x.textContent = i >= 0 ? '×' : '+'; x.title = T(i >= 0 ? 'lay.esconder_menu' : 'lay.mostrar_menu');
     aplicarLayout(); salvarLayout();
   }
 }, true);
@@ -1159,26 +1158,26 @@ function corAtual(v){
   return '#000000';
 }
 function controlesAparencia(){
-  return `<div class="pe-sec"><span class="pe-tit">Tema</span><select data-tema>${TEMAS.map(([v, n]) => `<option value="${v}" ${(layout.tema || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-    <div class="pe-sec"><span class="pe-tit">Cores</span><div class="cores">${VARS.map(([v, n]) => `<label title="${n}"><input type="color" data-cor="${v}" value="${corAtual(v)}"><span>${n}</span></label>`).join('')}</div></div>
-    <div class="pe-sec"><span class="pe-tit">Texto e tamanhos</span>
-      <label class="pe-campo"><span>Fonte</span><select data-fonte>${FONTES.map(([v, n]) => `<option value='${v}' ${(layout.fonte || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+  return `<div class="pe-sec"><span class="pe-tit">${T('lay.tema')}</span><select data-tema>${TEMAS.map(([v, n]) => `<option value="${v}" ${(layout.tema || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <div class="pe-sec"><span class="pe-tit">${T('lay.cores')}</span><div class="cores">${VARS.map(([v, n]) => `<label title="${n}"><input type="color" data-cor="${v}" value="${corAtual(v)}"><span>${n}</span></label>`).join('')}</div></div>
+    <div class="pe-sec"><span class="pe-tit">${T('lay.texto_tam')}</span>
+      <label class="pe-campo"><span>${T('lay.fonte')}</span><select data-fonte>${FONTES.map(([v, n]) => `<option value='${v}' ${(layout.fonte || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       ${MEDIDAS.map(([k, , n, mi, ma, pa, pd]) => `<label class="pe-campo"><span>${n}</span><input type="range" data-medida="${k}" min="${mi}" max="${ma}" step="${pa}" value="${layout[k] || pd}"></label>`).join('')}</div>
-    <div class="lin pe-acoes"><button class="mini" data-lay="export">Exportar</button><button class="mini" data-lay="import">Importar</button><button class="mini" data-lay="reset">Voltar ao padrão</button></div>`;
+    <div class="lin pe-acoes"><button class="mini" data-lay="export">${T('lay.exportar')}</button><button class="mini" data-lay="import">${T('lay.importar')}</button><button class="mini" data-lay="reset">${T('lay.reset')}</button></div>`;
 }
 function blocoAparencia(){
-  return `<div class="bloco" data-bloco="cfg-aparencia"><h3>Aparência e layout</h3><div class="painel-edicao embutido" id="painelAparencia">
-    <p style="margin:0 0 10px">Cores, fonte e tamanhos mudam na hora. Para reescrever textos e mudar a posição dos blocos e cards de qualquer tela, use o modo de edição.</p>
+  return `<div class="bloco" data-bloco="cfg-aparencia"><h3>${T('lay.aparencia')}</h3><div class="painel-edicao embutido" id="painelAparencia">
+    <p style="margin:0 0 10px">${T('lay.aparencia_txt')}</p>
     ${controlesAparencia()}
-    <div class="lin"><button class="btn2 forte" data-lay="editar">${editando() ? 'Sair do modo de edição' : 'Editar textos, blocos e cards'}</button></div></div></div>`;
+    <div class="lin"><button class="btn2 forte" data-lay="editar">${T(editando() ? 'cfg.sair_edicao' : 'lay.editar_tudo')}</button></div></div></div>`;
 }
 function painelEdicao(){
   let p = $('#painelEdicao');
   if (!editando()){ if (p) p.remove(); return; }
   if (!p){ p = document.createElement('div'); p.id = 'painelEdicao'; p.className = 'painel-edicao'; document.body.appendChild(p); }
-  p.innerHTML = `<h4>Modo de edição</h4>${controlesAparencia()}
-    <div class="lin"><button class="btn2 forte" data-lay="editar">Concluir</button></div>
-    <p>Clique num texto tracejado para reescrever. Use ⠿, ↑ e ↓ para mudar a ordem dos blocos de cada tela, arraste os cards e os itens do menu, e “esconder” ou × para tirar algo da tela. Tudo é salvo na hora.</p>`;
+  p.innerHTML = `<h4>${T('lay.modo')}</h4>${controlesAparencia()}
+    <div class="lin"><button class="btn2 forte" data-lay="editar">${T('lay.concluir')}</button></div>
+    <p>${T('lay.modo_txt')}</p>`;
 }
 function sincronizarControles(){
   document.querySelectorAll('[data-cor]').forEach(i => i.value = corAtual(i.dataset.cor));
@@ -1197,7 +1196,7 @@ document.addEventListener('click', async e => {
   const a = t.id === 'editarLayout' ? 'editar' : t.dataset.lay;
   if (a === 'editar') return alternarEdicao();
   if (a === 'reset'){
-    if (!await perguntar('Voltar cores, fonte, textos e a ordem dos blocos ao padrão?')) return;
+    if (!await perguntar(T('lay.perg_reset'))) return;
     layout = {}; await api('/api/layout', {}); location.reload();
   }
   if (a === 'export'){
@@ -1207,7 +1206,7 @@ document.addEventListener('click', async e => {
   }
   if (a === 'import'){
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-    i.onchange = async () => { try{ layout = JSON.parse(await i.files[0].text()); await api('/api/layout', layout); location.reload(); } catch(_){ avisar('Esse arquivo não é um layout válido.'); } };
+    i.onchange = async () => { try{ layout = JSON.parse(await i.files[0].text()); await api('/api/layout', layout); location.reload(); } catch(_){ avisar(T('lay.invalido')); } };
     i.click();
   }
 }, true);
@@ -1328,7 +1327,7 @@ const portaSwan = (() => {
       sair(false);
     }
     async function acerto(){
-      f.classList.add('ok'); i.disabled = true; f.querySelector('#spMsg').textContent = 'Executado.';
+      f.classList.add('ok'); i.disabled = true; f.querySelector('#spMsg').textContent = T('swan.executado');
       await espera(700); sair(true);
     }
 

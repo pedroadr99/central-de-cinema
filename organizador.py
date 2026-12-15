@@ -15,6 +15,7 @@ from collections import Counter
 from pathlib import Path
 
 import biblioteca as b
+from textos import t
 
 IDENT = b.DADOS / "identificacoes.json"
 HIST = b.DADOS / "organizador.json"
@@ -220,11 +221,11 @@ def identificar_um(video: Path, origem: Path, usa_os=True):
     out = {"video": str(video), "origem": str(origem), "nome": rel.parts[0] if len(rel.parts) > 1 else video.name,
            "lido": melhor, "tamanho": video.stat().st_size, "status": "conferir", "como": "", "tmdb": ""}
     if any(x["serie"] for x in lidos):
-        out.update(status="serie", como="parece episódio de série")
+        out.update(status="serie", como=t("orgp.parece_episodio_serie"))
         return out
     tid, como = next((x["tmdb"] for x in lidos if x["tmdb"]), ""), ""
     if tid:
-        como, status = "código do TMDB no nome", "certo"
+        como, status = t("orgp.codigo_tmdb_nome"), "certo"
     if not tid and usa_os and b.segredo("os_chave"):
         try:
             d = b.os_req("GET", "/subtitles", {"moviehash": b.hash_os(video)})
@@ -232,7 +233,7 @@ def identificar_um(video: Path, origem: Path, usa_os=True):
                 a = item.get("attributes") or {}
                 fd = a.get("feature_details") or {}
                 if a.get("moviehash_match") and fd.get("tmdb_id") and (fd.get("feature_type") or "Movie") == "Movie":
-                    tid, como, status = str(fd["tmdb_id"]), "impressão digital do arquivo (OpenSubtitles)", "certo"
+                    tid, como, status = str(fd["tmdb_id"]), t("orgp.impressao_digital_arquivo_opensubtitles"), "certo"
                     break
         except Exception:
             pass
@@ -247,11 +248,11 @@ def identificar_um(video: Path, origem: Path, usa_os=True):
             outro = next((n for n, r in cands[1:] if r["id"] != r0["id"]), 0)
             tid = str(r0["id"])
             if n0 >= 0.9 and outro < n0 - 0.05:
-                status, como = "provavel", "nome e ano batem com o TMDB"
+                status, como = "provavel", t("orgp.nome_ano_batem_tmdb")
             else:
-                status, como = "conferir", "a busca pelo nome não teve certeza"
+                status, como = "conferir", t("orgp.busca_pelo_nome_teve")
         else:
-            status, como = "conferir", "o TMDB não achou pelo nome"
+            status, como = "conferir", t("orgp.tmdb_achou_pelo_nome")
     out.update(status=status, como=como, tmdb=tid)
     return out
 
@@ -289,7 +290,7 @@ def chave_ident(v: Path):
 def tarefa_identificar(j):
     c = b.config()
     if not b.segredo("tmdb"):
-        raise RuntimeError("Coloque a chave do TMDB em Configurações para identificar os filmes.")
+        raise RuntimeError(t("orgp.coloque_chave_tmdb_configuracoes"))
     cache = b.ler_json(IDENT, {})
     achados = []
     for o in origens():
@@ -324,7 +325,7 @@ def tarefa_identificar(j):
     for ks in grupos.values():
         ks.sort(key=lambda k: (pref.get(Path(novos[k]["video"]).suffix.lower(), 5), -novos[k]["tamanho"]))
         for k in ks[1:]:
-            novos[k]["status"], novos[k]["como"] = "duplicado", "outra cópia do mesmo filme nesta lista"
+            novos[k]["status"], novos[k]["como"] = "duplicado", t("orgp.outra_copia_mesmo_filme")
     # legendas soltas em Entrada\Legendas: vão para junto do filme (novo ou da biblioteca)
     pasta_leg = Path(c["entrada"]) / "Legendas"
     bib = b.cache_biblioteca()["filmes"]
@@ -356,7 +357,7 @@ def tarefa_identificar(j):
     b.gravar_json(IDENT, novos)
     certos = sum(1 for x in novos.values() if x["status"] in ("certo", "provavel") and not x.get("na_biblioteca"))
     conferir = sum(1 for x in novos.values() if x["status"] == "conferir")
-    j["resumo"] = f"{len(novos)} vídeos: {certos} prontos para organizar, {conferir} para conferir"
+    j["resumo"] = t("orgp.v1_videos_certos_prontos", v1=len(novos), certos=certos, conferir=conferir)
 
 
 def lista_publica():
@@ -366,7 +367,7 @@ def lista_publica():
     itens = [x for x in itens if x["existe"]]
     ordem = {"conferir": 0, "provavel": 1, "certo": 2, "serie": 4}
     itens.sort(key=lambda x: (bool(x.get("na_biblioteca")), ordem.get(x["status"], 3), x.get("titulo") or x["nome"]))
-    return {"itens": itens, "origens": origens(), "estrutura": b.config().get("estrutura", "{pais}"), "tokens": TOKENS,
+    return {"itens": itens, "origens": origens(), "estrutura": b.config().get("estrutura", "{pais}"), "tokens": {k: t(f"org.tok_{k}") for k in TOKENS},
             "historico": historico_publico()}
 
 
@@ -374,9 +375,9 @@ def corrigir_item(video, tmdb):
     cache = b.ler_json(IDENT, {})
     k = next((k for k, x in cache.items() if x["video"] == video), None)
     if not k:
-        return {"ok": False, "erro": "Esse arquivo não está mais na lista."}
+        return {"ok": False, "erro": t("orgp.esse_arquivo_esta_mais")}
     it = cache[k]
-    it.update(tmdb=str(tmdb), status="certo", como="escolhido por você")
+    it.update(tmdb=str(tmdb), status="certo", como=t("orgp.escolhido_voce"))
     it.pop("na_biblioteca", None)
     ja = {f["tmdb"]: f["pasta"] for f in b.cache_biblioteca()["filmes"] if f.get("tmdb")}
     completar(it, mapa_paises(), ja, b.config()["idiomas_aceitos"], None)
@@ -497,7 +498,7 @@ def troca_inversa(caminho, de_s, para_s):
 def mover_ou_linkar(de: Path, para: Path, modo):
     para.parent.mkdir(parents=True, exist_ok=True)
     if para.exists():
-        raise FileExistsError(f"Já existe: {para}")
+        raise FileExistsError(t("orgp.existe", para=para))
     if modo == "link":
         try:
             os.link(de, para)
@@ -544,10 +545,10 @@ def tarefa_organizar(j):
             de, para = Path(m["de"]), Path(m["para"])
             b.srv.atualiza(j, pct=100 * i / len(plano), detalhe=f"{i} de {len(plano)}: {para.name}")
             if not de.is_dir():
-                erros.append(f"Não achei {de}")
+                erros.append(t("orgp.achei", de=de))
                 continue
             if para.exists():
-                erros.append(f"Já existe {para}")
+                erros.append(t("orgp.existe_2", para=para))
                 continue
             try:
                 para.parent.mkdir(parents=True, exist_ok=True)
@@ -590,7 +591,7 @@ def tarefa_organizar(j):
                 sd, sp = Path(s["de"]), Path(s["para"])
                 try:
                     if sp.exists():
-                        b.srv.anota(j, f"Já existe {sp.name}; deixei a legenda nova onde estava.")
+                        b.srv.anota(j, t("orgp.existe_name_deixei_legenda", name=sp.name))
                         continue
                     sp.write_bytes(b.ler_texto(sd, 10 ** 9).encode("utf-8"))  # sempre UTF-8, como o Plex prefere
                     ops.append({"de": str(sd), "para": str(sp), "modo": "copia"})
@@ -615,7 +616,7 @@ def tarefa_organizar(j):
         except OSError:
             pass
     if p.get("tipo") == "reorganizar" and ops:
-        b.srv.novo_job("ler_biblioteca", "Ler biblioteca", ["Ler arquivos", "TMDB"], {}, "biblioteca")
+        b.srv.novo_job("ler_biblioteca", t("orgp.ler_biblioteca"), [t("orgp.ler_arquivos"), t("orgp.tmdb")], {}, "biblioteca")
     cache = b.ler_json(IDENT, {})
     b.gravar_json(IDENT, {k: x for k, x in cache.items() if Path(x["video"]).exists() and x["video"] not in {o["de"] for o in ops if o["modo"] == "mover"}})
     n = len([o for o in ops if not o["de"].lower().endswith(".srt")])
@@ -626,7 +627,7 @@ def tarefa_desfazer(j):
     h = b.ler_json(HIST, [])
     lote = next((x for x in h if x["id"] == j["params"]["lote"]), None)
     if not lote or lote.get("desfeito"):
-        raise RuntimeError("Esse lote já foi desfeito ou não existe.")
+        raise RuntimeError(t("orgp.esse_lote_foi_desfeito"))
     raiz = Path(b.config()["biblioteca"])
     erros = 0
     for op in reversed(lote["ops"]):
@@ -657,8 +658,8 @@ def tarefa_desfazer(j):
             b.srv.anota(j, f"{para.name}: {e}")
     lote["desfeito"] = True
     b.gravar_json(HIST, h)
-    b.srv.novo_job("ler_biblioteca", "Ler biblioteca", ["Ler arquivos", "TMDB"], {}, "biblioteca")
-    j["resumo"] = "Desfeito" + (f" ({erros} itens não voltaram)" if erros else "")
+    b.srv.novo_job("ler_biblioteca", t("orgp.ler_biblioteca"), [t("orgp.ler_arquivos"), t("orgp.tmdb")], {}, "biblioteca")
+    j["resumo"] = t("orgp.desfeito") + (t("orgp.erros_itens_voltaram", erros=erros) if erros else "")
 
 
 def executar(j):
@@ -673,25 +674,25 @@ def executar(j):
 def criar(d):
     acao = d.get("acao")
     if acao == "identificar":
-        return {"ids": [b.srv.novo_job("identificar", "Identificar filmes novos", ["Identificar"], {"refazer": bool(d.get("refazer"))}, "biblioteca")["id"]]}
+        return {"ids": [b.srv.novo_job("identificar", t("orgp.identificar_filmes_novos"), [t("orgp.identificar")], {"refazer": bool(d.get("refazer"))}, "biblioteca")["id"]]}
     if acao == "organizar":
         cache = b.ler_json(IDENT, {})
         por_video = {x["video"]: x for x in cache.values()}
         itens = [por_video[v] for v in d.get("videos") or [] if v in por_video and por_video[v].get("destino")]
         if not itens:
-            return {"erro": "Nenhum filme marcado."}
-        return {"ids": [b.srv.novo_job("organizar", f"Organizar {len(itens)} filme(s)", ["Organizar"],
+            return {"erro": t("orgp.nenhum_filme_marcado")}
+        return {"ids": [b.srv.novo_job("organizar", t("orgp.organizar_v1_filme_s", v1=len(itens)), [t("orgp.organizar")],
                                        {"itens": itens, "titulo": f"{len(itens)} filme(s) novos"}, "biblioteca")["id"]]}
     if acao == "reorganizar":
         plano = plano_reorganizar()
         escolhidos = set(d.get("pastas") or [m["de"] for m in plano["mudancas"]])
         mud = [m for m in plano["mudancas"] if m["de"] in escolhidos and not m["existe"]]
         if not mud:
-            return {"erro": "Nada para mudar."}
-        return {"ids": [b.srv.novo_job("organizar", f"Reorganizar {len(mud)} pasta(s)", ["Mover"],
+            return {"erro": t("orgp.nada_mudar")}
+        return {"ids": [b.srv.novo_job("organizar", t("orgp.reorganizar_v1_pasta_s", v1=len(mud)), [t("orgp.mover")],
                                        {"tipo": "reorganizar", "mudancas": mud, "titulo": f"Reorganizar {len(mud)} pastas"}, "biblioteca")["id"]]}
     if acao == "desfazer":
-        return {"ids": [b.srv.novo_job("desfazer_organizar", "Desfazer organização", ["Desfazer"], {"lote": d.get("lote")}, "biblioteca")["id"]]}
+        return {"ids": [b.srv.novo_job("desfazer_organizar", t("orgp.desfazer_organizacao"), [t("orgp.desfazer")], {"lote": d.get("lote")}, "biblioteca")["id"]]}
     if acao == "estrutura":
         c = b.config()
         c["estrutura"] = str(d.get("estrutura") or "").strip().strip("/\\")
@@ -703,4 +704,4 @@ def criar(d):
                                   for o in d.get("origens") or [] if str(o.get("pasta") or "").strip()]
         b.salvar_config(c)
         return {"ok": True}
-    return {"erro": "Ação desconhecida."}
+    return {"erro": t("orgp.acao_desconhecida")}

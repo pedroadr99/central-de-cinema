@@ -12,6 +12,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from textos import t  # noqa: E402
+
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 
@@ -35,7 +38,7 @@ def codigo_idioma(nome):
         return nomes[nome]
     if len(nome) <= 3 and nome.isalpha():
         return nome  # já é o código
-    raise SystemExit(f"Idioma desconhecido: {nome}")
+    raise SystemExit(t("transc.idioma_desconhecido_nome", nome=nome))
 
 
 def audio_16k(ffmpeg, video):
@@ -45,7 +48,7 @@ def audio_16k(ffmpeg, video):
                         "-ac", "1", "-acodec", "pcm_s16le", "-ar", "16000", "-"],
                        capture_output=True, creationflags=NO_WINDOW)
     if r.returncode != 0 or not r.stdout:
-        raise SystemExit("O FFmpeg não conseguiu ler o áudio: " + r.stderr.decode("utf-8", "replace")[-300:])
+        raise SystemExit(t("transc.ffmpeg_conseguiu_ler_audio") + r.stderr.decode("utf-8", "replace")[-300:])
     return np.frombuffer(r.stdout, np.int16).astype(np.float32) / 32768.0
 
 
@@ -70,9 +73,9 @@ def carregar(modelo, cuda=""):
     if tem_dll and ctranslate2.get_cuda_device_count() > 0:
         tipos = ctranslate2.get_supported_compute_types("cuda")
         tipo = next((t for t in ("float16", "int8_float16", "float32") if t in tipos), "default")
-        print(f"Usando a placa de vídeo ({tipo})", flush=True)
+        print(t("transc.usando_placa_video_tipo", tipo=tipo), flush=True)
         return WhisperModel(str(modelo), device="cuda", compute_type=tipo)
-    print("Usando o processador (mais lento)", flush=True)
+    print(t("transc.usando_processador_mais_lento"), flush=True)
     return WhisperModel(str(modelo), device="cpu", compute_type="int8")
 
 
@@ -84,9 +87,9 @@ class MotorMLX:
         self.pasta = str(pasta)
         if os.environ.get("CENTRAL_SEM_GPU") or not mx.metal.is_available():  # máquinas virtuais, por exemplo
             mx.set_default_device(mx.cpu)
-            print("Usando o processador (mais lento)", flush=True)
+            print(t("transc.usando_processador_mais_lento"), flush=True)
         else:
-            print("Usando a placa de vídeo do chip Apple", flush=True)
+            print(t("transc.usando_placa_video_chip"), flush=True)
 
     def transcribe(self, som, language=None, condition_on_previous_text=True, mostrar=False, **_):
         from types import SimpleNamespace as N
@@ -139,7 +142,7 @@ def corrigir_repeticoes(modelo, som, falas, idioma):
         ate = falas[f + 1][0] if f + 1 < len(falas) else len(som) / 16000
         trecho = som[int(de * 16000):int(ate * 16000)]
         if len(trecho) >= 16000:
-            print(f"Ouvindo de novo um trecho com frase repetida ({tempo(de)} a {tempo(ate)})", flush=True)
+            print(t("transc.ouvindo_novo_trecho_frase", v1=tempo(de), v2=tempo(ate)), flush=True)
             segs, _ = modelo.transcribe(trecho, language=idioma, condition_on_previous_text=False, **OPCOES)
             refeitas = [x for x in falas_de(segs, de) if x[0] < ate]
             novas += refeitas or falas[i:f + 1]

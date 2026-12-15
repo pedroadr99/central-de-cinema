@@ -14,6 +14,7 @@ import zipfile
 from pathlib import Path
 
 from caminhos import COMPLEMENTOS, MAC
+from textos import t
 
 MODELO = COMPLEMENTOS / "modelo-medium"
 CUDA = COMPLEMENTOS / "nvidia"
@@ -111,17 +112,17 @@ def _baixar(url, destino: Path, tamanho, soma, avisa, cancelado):
             if isinstance(e, InterruptedError):
                 raise
             if tentativa == 4:
-                raise RuntimeError(f"A internet falhou no meio do download ({e}). O que já baixou fica guardado: é só tentar de novo.")
+                raise RuntimeError(t("comp.internet_falhou_meio_download", e=e))
             time.sleep(3 * (tentativa + 1))
     if parte.stat().st_size != tamanho:
-        raise RuntimeError("O download veio incompleto. O que já baixou fica guardado: é só tentar de novo.")
+        raise RuntimeError(t("comp.download_veio_incompleto_baixou"))
     h = hashlib.sha256()
     with open(parte, "rb") as f:
         while bloco := f.read(1 << 20):
             h.update(bloco)
     if h.hexdigest() != soma:
         parte.unlink()
-        raise RuntimeError("O arquivo baixado não confere com o original. Tente de novo.")
+        raise RuntimeError(t("comp.arquivo_baixado_confere_original"))
     os.replace(parte, destino)
 
 
@@ -130,7 +131,7 @@ def baixar(avisa, cancelado=lambda: False):
     while not trava.acquire(timeout=1):
         if cancelado():
             raise InterruptedError
-        avisa(0, 0, "Esperando o download do modelo que já está em andamento")
+        avisa(0, 0, t("comp.esperando_download_modelo_esta"))
     try:
         pacotes = [p for p, _ in faltando()]
         total = sum(t for _, t in faltando())
@@ -139,7 +140,7 @@ def baixar(avisa, cancelado=lambda: False):
         COMPLEMENTOS.mkdir(parents=True, exist_ok=True)
         livre = shutil.disk_usage(COMPLEMENTOS).free
         if livre < total * 2.2:  # os pacotes da NVIDIA abrem em quase o dobro
-            raise RuntimeError(f"Falta espaço em disco: são precisos uns {total * 2.2 / 1e9:.0f} GB livres e há {livre / 1e9:.1f} GB.")
+            raise RuntimeError(t("comp.falta_espaco_disco_sao", v1=format(total * 2.2 / 1e9, '.0f'), v2=format(livre / 1e9, '.1f')))
         base = 0
 
         def parcial(texto):
@@ -147,14 +148,14 @@ def baixar(avisa, cancelado=lambda: False):
 
         if "modelo" in pacotes:
             for nome, tam, soma in ARQ_MODELO:
-                _baixar(HF + nome, MODELO / nome, tam, soma, parcial("Baixando o modelo de transcrição"), cancelado)
+                _baixar(HF + nome, MODELO / nome, tam, soma, parcial(t("comp.baixando_modelo_transcricao")), cancelado)
                 base += tam
             (MODELO / "pronto.txt").write_text("medium", encoding="utf-8")
         if "nvidia" in pacotes:
             for nome, tam, soma, url in ARQ_CUDA:
-                _baixar(url, CUDA / nome, tam, soma, parcial("Baixando o acelerador da placa NVIDIA"), cancelado)
+                _baixar(url, CUDA / nome, tam, soma, parcial(t("comp.baixando_acelerador_placa_nvidia")), cancelado)
                 base += tam
-            avisa(total, total, "Instalando o acelerador da placa NVIDIA")
+            avisa(total, total, t("comp.instalando_acelerador_placa_nvidia"))
             for nome, *_ in ARQ_CUDA:
                 with zipfile.ZipFile(CUDA / nome) as z:
                     for i in z.infolist():

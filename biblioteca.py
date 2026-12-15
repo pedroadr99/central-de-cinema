@@ -22,7 +22,9 @@ from pathlib import Path
 
 srv = None  # módulo do servidor, preenchido por init()
 
+import textos  # noqa: E402
 from caminhos import CENTRAL, DADOS, EXE_JANELA, EXE_MOTOR, INSTALADO  # noqa: E402
+from textos import t  # noqa: E402
 
 CONFIG = DADOS / "config.json"
 CACHE_BIB = DADOS / "biblioteca.json"
@@ -69,6 +71,15 @@ NOMES = {"por": "Português", "eng": "Inglês", "spa": "Espanhol", "fra": "Franc
          "uzb": "Uzbeque", "kaz": "Cazaque", "est": "Estoniano", "lav": "Letão", "lit": "Lituano",
          "isl": "Islandês", "cat": "Catalão", "tha": "Tailandês", "vie": "Vietnamita", "ind": "Indonésio",
          "wol": "Wolof", "gle": "Irlandês", "mkd": "Macedônio", "und": "Não identificado"}
+# os nomes acima são os das pastas do Organizar ({idioma}); na tela aparece o nome no idioma do app
+
+
+def nome_idioma(c):
+    return t(f"idioma.{c}") if c in NOMES else c
+
+
+def nomes_idiomas():
+    return {k: nome_idioma(k) for k in NOMES if k != "und"}
 DEEPL_ALVO = {"por": "PT-BR", "eng": "EN-US", "spa": "ES", "fra": "FR", "ita": "IT", "deu": "DE", "rus": "RU",
               "pol": "PL", "jpn": "JA", "nld": "NL", "ces": "CS", "hun": "HU", "ron": "RO", "swe": "SV",
               "dan": "DA", "fin": "FI", "tur": "TR", "ell": "EL", "ukr": "UK", "bul": "BG", "kor": "KO",
@@ -277,6 +288,7 @@ PADRAO = {
     "iniciar_com_windows": False,
     "vigia_sempre": True,
     "idiomas_aceitos": ["por", "eng"],
+    "idioma_app": "pt",  # idioma da interface (web/i18n/<idioma>.json)
     "pais_nacional": "BR",  # filmes deste país não entram nas checagens ("" = nenhum)
     "os_usuario": "",
     "tradutor": "codex_cli",
@@ -323,7 +335,7 @@ def config_publica():
     pub = {k: v for k, v in c.items() if k != "segredos"}
     pub["tem"] = {s: bool(c["segredos"].get(s)) for s in SEGREDOS}
     pub["tem"]["deepl_env"] = bool(os.environ.get("DEEPL_AUTH_KEY"))
-    pub["nomes_idiomas"] = {k: v for k, v in NOMES.items() if k != "und"}
+    pub["nomes_idiomas"] = nomes_idiomas()
     pub["windows"] = os.name == "nt" and INSTALADO  # Windows instalado: a vigia é à parte e o app não abre com o sistema
     pub["vigia_externa"] = vigia_externa_viva()
     pub["atalho_inicio"] = atalho_inicio().exists() or atalho_inicio_antigo().exists() or bool(c.get("inicio_pendente"))
@@ -337,8 +349,9 @@ def config_publica():
     return pub
 
 
-CLAUDE_MODELOS = [["claude-opus-5-5", "Claude Opus 5.5"], ["claude-sonnet-5-5", "Claude Sonnet 5.5"],
-                  ["claude-haiku-5-5", "Claude Haiku 5.5 (mais rápido)"], ["claude-fable-5-2", "Claude Fable 5.2"]]
+def claude_modelos():
+    return [["claude-opus-5-5", "Claude Opus 5.5"], ["claude-sonnet-5-5", "Claude Sonnet 5.5"],
+            ["claude-haiku-5-5", t("bib.claude_haiku_5_5")], ["claude-fable-5-2", "Claude Fable 5.2"]]
 
 
 def modelos_disponiveis():
@@ -351,7 +364,7 @@ def modelos_disponiveis():
     except (OSError, ValueError, KeyError):
         pass
     gpt = gpt or [["gpt-6.2-sol", "GPT-6.2-Sol"], ["gpt-6.1-sol", "GPT-6.1-Sol"]]
-    return {"claude_cli": CLAUDE_MODELOS, "claude_api": CLAUDE_MODELOS, "codex_cli": gpt, "openai_api": gpt}
+    return {"claude_cli": claude_modelos(), "claude_api": claude_modelos(), "codex_cli": gpt, "openai_api": gpt}
 
 
 def atualizar_config(d):
@@ -361,6 +374,8 @@ def atualizar_config(d):
             c[k] = str(d[k]).strip().strip('"')
     if "configurado" in d:
         c["configurado"] = bool(d["configurado"])
+    if d.get("idioma_app") in textos.IDIOMAS:
+        c["idioma_app"] = d["idioma_app"]
     if "pais_nacional" in d:
         cod = str(d["pais_nacional"] or "").strip().upper()
         c["pais_nacional"] = cod if re.fullmatch(r"[A-Z]{2}", cod) else ""
@@ -497,7 +512,7 @@ def salvar_layout(d):
 def tmdb_get(caminho, params=None):
     chave = segredo("tmdb")
     if not chave:
-        raise RuntimeError("Falta a chave do TMDB (Configurações).")
+        raise RuntimeError(t("bib.falta_chave_tmdb_configuracoes"))
     params = dict(params or {})
     headers = {"User-Agent": UA, "Accept": "application/json"}
     if chave.startswith("eyJ"):
@@ -514,11 +529,11 @@ def tmdb_get(caminho, params=None):
                 time.sleep(2 + tentativa * 2)
                 continue
             if e.code == 401:
-                raise RuntimeError("O TMDB recusou a chave. Confira em Configurações.")
+                raise RuntimeError(t("bib.tmdb_recusou_chave_confira"))
             if e.code == 404:
                 return None
-            raise RuntimeError(f"O TMDB respondeu com erro {e.code}.")
-    raise RuntimeError("O TMDB pediu para esperar várias vezes. Tente de novo em alguns minutos.")
+            raise RuntimeError(t("bib.tmdb_respondeu_erro_code", code=e.code))
+    raise RuntimeError(t("bib.tmdb_pediu_esperar_varias"))
 
 
 def tmdb_filme(tmdb_id, forcar=False):
@@ -623,7 +638,7 @@ _os_token = {"t": "", "base": "", "quando": 0}
 def os_req(metodo, caminho, params=None, corpo=None, auth=False, base=None, repetir=True):
     chave = segredo("os_chave")
     if not chave:
-        raise RuntimeError("Falta a chave de API do OpenSubtitles (Configurações).")
+        raise RuntimeError(t("bib.falta_chave_api_opensubtitles"))
     url = (base or OS_API) + caminho
     if params:
         url += "?" + urllib.parse.urlencode(sorted((k, str(v).lower()) for k, v in params.items() if v not in (None, "")))
@@ -646,10 +661,10 @@ def os_req(metodo, caminho, params=None, corpo=None, auth=False, base=None, repe
             if os_login():
                 return os_req(metodo, caminho, params, corpo, auth, base, repetir=False)
         if e.code in (401, 403) and not msg:
-            msg = "chave ou login recusados"
+            msg = t("bib.chave_ou_login_recusados")
         if e.code == 406 and not msg:
-            msg = "limite diário de downloads atingido"
-        raise RuntimeError(f"OpenSubtitles: {msg or 'erro ' + str(e.code)}")
+            msg = t("bib.limite_diario_downloads_atingido")
+        raise RuntimeError(f"OpenSubtitles: {msg or t('bib.erro_codigo', codigo=e.code)}")
 
 
 def os_login():
@@ -741,7 +756,7 @@ def os_baixar(file_id, video: Path, idioma: str):
     d = os_req("POST", "/download", corpo={"file_id": int(file_id)}, auth=logado, base=base)
     link = d.get("link")
     if not link:
-        raise RuntimeError("O OpenSubtitles não devolveu o arquivo.")
+        raise RuntimeError(t("bib.opensubtitles_devolveu_arquivo"))
     with urllib.request.urlopen(urllib.request.Request(link, headers={"User-Agent": UA}), timeout=60) as r:
         conteudo = r.read()
     ext = Path(d.get("file_name") or "x.srt").suffix.lower() or ".srt"
@@ -1002,7 +1017,7 @@ def biblioteca_publica():
         f = dict(f, legendas=[dict(s) for s in f["legendas"]])
         q = (corr.get(f.get("id")) or {}).get("queimada")
         if q:  # legenda gravada na imagem, marcada à mão na ficha
-            f["legendas"].insert(0, {"tipo": "queimada", "idioma": q, "nome": "gravada na imagem", "caminho": "", "formato": ""})
+            f["legendas"].insert(0, {"tipo": "queimada", "idioma": q, "nome": t("bib.gravada_imagem"), "caminho": "", "formato": ""})
             f["queimada"] = q
         f["status"] = avaliar(f, aceitos, c.get("pais_nacional") or "")
         if f["status"] in PENDENTES and (corr.get(f.get("id")) or {}).get("ignorada"):
@@ -1019,7 +1034,7 @@ def biblioteca_publica():
         filmes.append(f)
     filmes.sort(key=lambda x: (x["titulo_exibir"].lower(), x["ano"]))
     return {"filmes": filmes, "lido_em": cache.get("lido_em", 0), "raiz": c["biblioteca"],
-            "aceitos": aceitos, "nomes_idiomas": NOMES, "tem_tmdb": bool(segredo("tmdb")),
+            "aceitos": aceitos, "nomes_idiomas": dict(nomes_idiomas(), und=nome_idioma("und")), "tem_tmdb": bool(segredo("tmdb")),
             "tem_os": bool(segredo("os_chave"))}
 
 
@@ -1118,10 +1133,10 @@ def buscar_correspondencia(texto, ano=""):
 def aplicar_correspondencia(fid, tmdb_id):
     f = filme_por_id(fid)
     if not f:
-        return {"ok": False, "erro": "Filme não encontrado."}
+        return {"ok": False, "erro": t("bib.filme_encontrado")}
     meta = tmdb_filme(str(tmdb_id), forcar=True)
     if not meta:
-        return {"ok": False, "erro": "O TMDB não tem esse filme."}
+        return {"ok": False, "erro": t("bib.tmdb_tem_esse_filme")}
     baixar_poster(str(tmdb_id), meta.get("poster"))
     salvar_correcao(fid, tmdb=str(tmdb_id), poster="")
     atualizar_um(Path(f["video"]))
@@ -1131,7 +1146,7 @@ def aplicar_correspondencia(fid, tmdb_id):
 def posters_do_filme(fid):
     f = filme_por_id(fid)
     if not f or not f.get("tmdb"):
-        return {"erro": "Esse filme ainda não está ligado a um filme do TMDB."}
+        return {"erro": t("bib.esse_filme_ainda_esta")}
     d = tmdb_get(f"/movie/{f['tmdb']}/images", {"include_image_language": "en,pt,null," + (ISO3_2.get(f.get("idioma_original") or "", "") or "en")}) or {}
     lista = sorted(d.get("posters") or [], key=lambda p: -(p.get("vote_count") or 0))
     return {"posters": [{"caminho": p["file_path"], "idioma": p.get("iso_639_1") or "",
@@ -1141,10 +1156,10 @@ def posters_do_filme(fid):
 def escolher_poster(fid, caminho):
     f = filme_por_id(fid)
     if not f or not caminho:
-        return {"ok": False, "erro": "Filme não encontrado."}
+        return {"ok": False, "erro": t("bib.filme_encontrado")}
     nome = f"{f['tmdb']}-" + re.sub(r"[^\w]", "", Path(caminho).stem)[:40]
     if not baixar_poster(f["tmdb"], caminho, nome=nome):
-        return {"ok": False, "erro": "Não consegui baixar esse pôster."}
+        return {"ok": False, "erro": t("bib.consegui_baixar_esse_poster")}
     salvar_correcao(fid, poster=nome)
     atualizar_um(Path(f["video"]))
     return {"ok": True}
@@ -1153,12 +1168,12 @@ def escolher_poster(fid, caminho):
 def enviar_poster(fid, dados_b64):
     f = filme_por_id(fid)
     if not f:
-        return {"ok": False, "erro": "Filme não encontrado."}
+        return {"ok": False, "erro": t("bib.filme_encontrado")}
     bruto = base64.b64decode(dados_b64.split(",", 1)[-1])
     if not (bruto[:3] == b"\xff\xd8\xff" or bruto[:8] == b"\x89PNG\r\n\x1a\n" or bruto[8:12] == b"WEBP"):
-        return {"ok": False, "erro": "Use uma imagem JPG, PNG ou WEBP."}
+        return {"ok": False, "erro": t("bib.use_imagem_jpg_png")}
     if len(bruto) > 15 * 1024 * 1024:
-        return {"ok": False, "erro": "Imagem grande demais (máximo 15 MB)."}
+        return {"ok": False, "erro": t("bib.imagem_grande_demais_maximo")}
     nome = f"meu-{fid}-{int(time.time())}"
     (POSTERS / f"{nome}.jpg").write_bytes(bruto)
     salvar_correcao(fid, poster=nome)
@@ -1168,14 +1183,14 @@ def enviar_poster(fid, dados_b64):
 
 def marcar_queimada(fid, idioma):
     if not filme_por_id(fid):
-        return {"ok": False, "erro": "Filme não encontrado."}
+        return {"ok": False, "erro": t("bib.filme_encontrado")}
     salvar_correcao(fid, queimada=norm_idioma(idioma or "") or (idioma or ""))
     return {"ok": True}
 
 
 def ignorar_pendencia(fid, ignorar):
     if not filme_por_id(fid):
-        return {"ok": False, "erro": "Filme não encontrado."}
+        return {"ok": False, "erro": t("bib.filme_encontrado")}
     salvar_correcao(fid, ignorada=True if ignorar else None)
     return {"ok": True}
 
@@ -1208,45 +1223,45 @@ TIPOS = {"ler_biblioteca", "verificar", "traduzir_filme", "transcrever_filme", "
 
 
 def executar(j):
-    t = j["tipo"]
-    if t == "ler_biblioteca":
+    tipo = j["tipo"]
+    if tipo == "ler_biblioteca":
         return tarefa_ler(j)
-    if t == "verificar":
+    if tipo == "verificar":
         return tarefa_verificar(j)
-    if t == "traduzir_filme":
+    if tipo == "traduzir_filme":
         return tarefa_traduzir(j)
-    if t == "transcrever_filme":
+    if tipo == "transcrever_filme":
         return tarefa_transcrever(j)
-    if t == "buscar_auto":
+    if tipo == "buscar_auto":
         return tarefa_buscar_auto(j)
-    raise RuntimeError("Tarefa desconhecida.")
+    raise RuntimeError(t("bib.tarefa_desconhecida"))
 
 
 def tarefa_ler(j):
     c = config()
     raiz = Path(c["biblioteca"])
     if not raiz.exists():
-        raise RuntimeError(f"Não encontrei a pasta da biblioteca: {raiz}")
-    srv.atualiza(j, detalhe="Procurando os filmes")
+        raise RuntimeError(t("bib.encontrei_pasta_biblioteca_raiz", raiz=raiz))
+    srv.atualiza(j, detalhe=t("bib.procurando_filmes"))
     videos = list(videos_da_biblioteca(raiz))
     filmes, avisos = [], 0
     for i, v in enumerate(videos, 1):
         if j["status"] == "cancelando":
             raise srv.Cancelado()
-        srv.atualiza(j, etapa=0, pct=60 * i / max(1, len(videos)), detalhe=f"Lendo {i} de {len(videos)}: {v.parent.name}")
+        srv.atualiza(j, etapa=0, pct=60 * i / max(1, len(videos)), detalhe=t("bib.lendo_i_v1_name", i=i, v1=len(videos), name=v.parent.name))
         try:
             filmes.append(ler_filme(v, raiz))
         except OSError as e:
             avisos += 1
-            srv.anota(j, f"Não consegui ler {v}: {e}")
+            srv.anota(j, t("bib.consegui_ler_v", v=v, e=e))
         if i % 20 == 0:
             salvar_sondas()
     salvar_sondas()
     with lock:
         gravar_json(CACHE_BIB, {"filmes": filmes, "lido_em": time.time(), "raiz": str(raiz)})
     if not segredo("tmdb"):
-        srv.anota(j, "Sem chave do TMDB: pôsteres, diretor e gênero ficam para quando a chave for colocada.")
-        j["resumo"] = f"{len(filmes)} filmes lidos. Coloque a chave do TMDB para ver pôsteres e diretores."
+        srv.anota(j, t("bib.sem_chave_tmdb_posteres"))
+        j["resumo"] = t("bib.v1_filmes_lidos_coloque", v1=len(filmes))
         return
     srv.atualiza(j, etapa=1)
     pref = c.get("idioma_posters") or "original"
@@ -1260,13 +1275,13 @@ def tarefa_ler(j):
     for i, f in enumerate(faltam, 1):
         if j["status"] == "cancelando":
             raise srv.Cancelado()
-        srv.atualiza(j, pct=60 + 40 * i / max(1, len(faltam)), detalhe=f"TMDB {i} de {len(faltam)}: {f['titulo']}")
+        srv.atualiza(j, pct=60 + 40 * i / max(1, len(faltam)), detalhe=t("bib.tmdb_i_v1_titulo", i=i, v1=len(faltam), titulo=f['titulo']))
         try:
             tid = f["tmdb"]
             if not tid:
                 achados = tmdb_buscar(f["titulo"], f["ano"])
                 if not achados:
-                    srv.anota(j, f"TMDB não achou: {f['titulo']} ({f['ano']})")
+                    srv.anota(j, t("bib.tmdb_achou_titulo_ano", titulo=f['titulo'], ano=f['ano']))
                     continue
                 tid = str(achados[0]["id"])
                 f["tmdb"] = tid
@@ -1279,7 +1294,7 @@ def tarefa_ler(j):
         except RuntimeError as e:
             erros += 1
             srv.anota(j, f"{f['titulo']}: {e}")
-            if "recusou a chave" in str(e):
+            if str(e) == t("bib.tmdb_recusou_chave_confira"):
                 raise
         time.sleep(0.05)
     with lock:
@@ -1309,10 +1324,10 @@ def tarefa_verificar(j):
     p = j["params"]
     video, sub = Path(p["video"]), Path(p["legenda"])
     if not sub.is_file() or not video.is_file():
-        raise RuntimeError("Não encontrei o filme ou a legenda.")
+        raise RuntimeError(t("bib.encontrei_filme_ou_legenda"))
     ext = sub.suffix.lower()
     if ext not in (".srt", ".ass", ".ssa"):
-        raise RuntimeError("Só dá para verificar legendas .srt ou .ass.")
+        raise RuntimeError(t("bib.so_verificar_legendas_srt"))
     srv.exigir_audio(j, video)
     pasta = srv.TMP / (j["id"] + "-verif")
     pasta.mkdir(parents=True, exist_ok=True)
@@ -1322,23 +1337,23 @@ def tarefa_verificar(j):
     resultado = None
     try:
         for i, metodo in enumerate(("ffsubsync", "alass")):
-            srv.atualiza(j, etapa=0, pct=0.0, detalhe=f"Comparando com o áudio ({metodo})", inicio_etapa=time.time())
+            srv.atualiza(j, etapa=0, pct=0.0, detalhe=t("bib.comparando_audio_metodo", metodo=metodo), inicio_etapa=time.time())
             saida = pasta / f"{metodo}{ext}"
             try:
                 srv.rodar_metodo(j, {}, metodo, video, entrada, saida)
             except srv.Cancelado:
                 raise
             except Exception as e:
-                srv.anota(j, f"{metodo} falhou: {e}")
+                srv.anota(j, t("bib.metodo_falhou", metodo=metodo, e=e))
                 continue
             m = medir(entrada, saida)
             if not m:
-                srv.anota(j, f"{metodo}: não consegui comparar os horários")
+                srv.anota(j, t("bib.metodo_consegui_comparar_horarios", metodo=metodo))
                 continue
             resultado = (metodo, saida, m)
             break
         if not resultado:
-            raise RuntimeError("Nenhum método conseguiu comparar a legenda com o áudio.")
+            raise RuntimeError(t("bib.nenhum_metodo_conseguiu_comparar"))
         metodo, saida, m = resultado
         ok = m["k"] == 1.0 and abs(m["c"]) < 0.3 and m["fora"] < 0.08
         ajuste = srv.resumo_ajuste(entrada, saida) or f"deslocou {srv.fmt_seg(m['c'])}"
@@ -1349,9 +1364,9 @@ def tarefa_verificar(j):
             # verificar e corrigir custam o mesmo: a legenda já fica corrigida (a anterior vira .bak)
             bak = guardar_bak(sub)
             shutil.copyfile(saida, sub)
-            marcar_sync(sub, {"status": "ok", "ajuste": f"corrigida pelo app ({ajuste})", "metodo": metodo})
+            marcar_sync(sub, {"status": "ok", "ajuste": t("bib.corrigida_pelo_app_ajuste", ajuste=ajuste), "metodo": metodo})
             j["saidas"].append(str(sub))
-            j["resumo"] = f"Estava fora de sincronia ({ajuste}). Corrigida" + (f"; a anterior virou {bak.name}" if bak else "")
+            j["resumo"] = t("bib.estava_fora_sincronia_ajuste", ajuste=ajuste) + (t("bib.anterior_virou_name", name=bak.name) if bak else "")
     finally:
         shutil.rmtree(pasta, ignore_errors=True)
     atualizar_um(video)
@@ -1362,7 +1377,7 @@ def usar_corrigida(legenda):
     src = Path(e.get("corrigida") or "")
     alvo = Path(legenda)
     if not src.is_file():
-        return {"ok": False, "erro": "A versão corrigida não existe mais. Verifique de novo."}
+        return {"ok": False, "erro": t("bib.versao_corrigida_existe_mais")}
     bak = guardar_bak(alvo)
     shutil.copy2(src, alvo)
     marcar_sync(alvo, {"status": "ok", "ajuste": "corrigida pelo app", "metodo": e.get("metodo")})
@@ -1373,7 +1388,7 @@ def extrair_embutida(j, video: Path, indice, destino: Path):
     code = srv.rodar(j, [srv.FFMPEG, "-v", "error", "-y", "-i", video,
                          "-map", f"0:{indice}", destino])
     if code != 0 or not destino.exists():
-        raise RuntimeError("Não consegui extrair a legenda embutida (pode ser legenda em imagem).")
+        raise RuntimeError(t("bib.consegui_extrair_legenda_embutida"))
     return destino
 
 
@@ -1388,12 +1403,12 @@ def tarefa_traduzir(j):
     try:
         if "#" in leg and not Path(leg).exists():
             v, idx = leg.rsplit("#", 1)
-            srv.atualiza(j, detalhe="Extraindo a legenda embutida")
+            srv.atualiza(j, detalhe=t("bib.extraindo_legenda_embutida"))
             sub = extrair_embutida(j, Path(v), idx, pasta / f"{video.stem}.{origem_lang}.srt")
         else:
             sub = Path(leg)
             if sub.suffix.lower() != ".srt":
-                raise RuntimeError("A tradução precisa de uma legenda .srt.")
+                raise RuntimeError(t("bib.traducao_precisa_legenda_srt"))
             copia = pasta / f"{video.stem}.{origem_lang}.srt"
             shutil.copy2(sub, copia)
             sub = copia
@@ -1404,7 +1419,7 @@ def tarefa_traduzir(j):
         bak = guardar_bak(final)
         shutil.move(str(trad), final)
         j["saidas"] = [str(final)]
-        j["resumo"] = f"Traduzida para {NOMES.get(alvo_lang, alvo_lang)}" + (" (a anterior virou .bak)" if bak else "")
+        j["resumo"] = t("bib.traduzida_v1", v1=nome_idioma(alvo_lang)) + (t("bib.anterior_virou_bak") if bak else "")
     finally:
         shutil.rmtree(pasta, ignore_errors=True)
     atualizar_um(video)
@@ -1422,9 +1437,9 @@ def tarefa_transcrever(j):
             novo = srv.nome_livre(video.with_name(f"{video.stem}.{detectado}.srt"))
             os.replace(destino, novo)
             destino = novo
-    marcar_sync(destino, {"status": "ok", "ajuste": "feita pelo Whisper a partir do áudio"})
+    marcar_sync(destino, {"status": "ok", "ajuste": t("bib.feita_pelo_whisper_partir")})
     j["saidas"] = [str(destino)]
-    j["resumo"] = f"Legenda criada: {destino.name}"
+    j["resumo"] = t("bib.legenda_criada_name", name=destino.name)
     atualizar_um(video)
 
 
@@ -1439,7 +1454,7 @@ def tarefa_buscar_auto(j):
         f = bib.get(fid)
         if not f:
             continue
-        srv.atualiza(j, pct=100 * (i - 1) / len(ids), detalhe=f"{i} de {len(ids)}: {f['titulo']}")
+        srv.atualiza(j, pct=100 * (i - 1) / len(ids), detalhe=t("bib.i_v1_titulo", i=i, v1=len(ids), titulo=f['titulo']))
         idiomas = list(aceitos)
         if f.get("idioma_original") and f["idioma_original"] not in idiomas and "sem_legenda" in (f["status"], f.get("pendencia")):
             idiomas.append(f["idioma_original"])
@@ -1451,7 +1466,7 @@ def tarefa_buscar_auto(j):
         res = [r for r in res if r["idioma"] in idiomas and not r["ia"]]
         if not res:
             sem += 1
-            srv.anota(j, f"{f['titulo']}: nada encontrado")
+            srv.anota(j, t("bib.titulo_nada_encontrado", titulo=f['titulo']))
             continue
         r = res[0]
         try:
@@ -1462,18 +1477,18 @@ def tarefa_buscar_auto(j):
                 break
             continue
         baixadas += 1
-        srv.anota(j, f"{f['titulo']}: {Path(info['alvo']).name}" + (" (a anterior virou .bak)" if info["bak"] else ""))
+        srv.anota(j, f"{f['titulo']}: {Path(info['alvo']).name}" + (t("bib.anterior_virou_bak") if info["bak"] else ""))
         criar_verificacao(f["video"], info["alvo"], r["idioma"])
         atualizar_um(Path(f["video"]))
         if info.get("restantes") == 0:
-            srv.anota(j, "Acabaram os downloads de hoje no OpenSubtitles.")
+            srv.anota(j, t("bib.acabaram_downloads_hoje_opensubtitles"))
             break
         time.sleep(1)
     j["resumo"] = f"{baixadas} legendas baixadas, {sem} sem resultado"
 
 
 def criar_verificacao(video, legenda, idioma=""):
-    return srv.novo_job("verificar", f"Verificar {Path(legenda).name}", ["Verificar"],
+    return srv.novo_job("verificar", t("bib.verificar_name", name=Path(legenda).name), [t("bib.verificar")],
                         {"video": video, "legenda": legenda, "idioma": idioma}, "sincronia")["id"]
 
 
@@ -1486,8 +1501,8 @@ def acao(d):
     criadas, erros = [], []
     if tipo == "buscar_auto":
         if not segredo("os_chave"):
-            return {"erro": "Coloque a chave do OpenSubtitles em Configurações."}
-        return {"ids": [srv.novo_job("buscar_auto", f"Buscar legendas ({len(ids)} filmes)", ["Buscar"],
+            return {"erro": t("bib.coloque_chave_opensubtitles_configuracoes")}
+        return {"ids": [srv.novo_job("buscar_auto", t("bib.buscar_legendas_v1_filmes", v1=len(ids)), [t("bib.buscar")],
                                      {"ids": ids}, "biblioteca")["id"]]}
     for fid in ids:
         f = bib.get(fid)
@@ -1501,25 +1516,25 @@ def acao(d):
                 for s in subs:
                     criadas.append(criar_verificacao(f["video"], s["caminho"], s["idioma"]))
                 if not subs:
-                    erros.append(f"{f['titulo']}: nenhuma legenda para verificar")
+                    erros.append(t("bib.titulo_nenhuma_legenda_verificar", titulo=f['titulo']))
             elif tipo == "traduzir":
                 orig = f.get("idioma_original")
                 fonte = next((s for s in f["legendas"] if s["caminho"] == d.get("legenda")), None) or next(
                     (s for s in f["legendas"] if s["idioma"] == orig and s["tipo"] == "arquivo" and s["formato"] == "srt"), None) or next(
                     (s for s in f["legendas"] if s["idioma"] == orig and s["formato"] in ("subrip", "ass", "mov_text")), None)
                 if not fonte:
-                    erros.append(f"{f['titulo']}: não há legenda de texto no idioma original")
+                    erros.append(t("bib.titulo_ha_legenda_texto", titulo=f['titulo']))
                     continue
                 alvo = d.get("idioma_alvo") or next((a for a in aceitos if a in DEEPL_ALVO), "por")
-                criadas.append(srv.novo_job("traduzir_filme", f"Traduzir {f['titulo']}", ["Traduzir"],
+                criadas.append(srv.novo_job("traduzir_filme", t("bib.traduzir_titulo", titulo=f['titulo']), [t("bib.traduzir")],
                                             {"video": f["video"], "legenda": fonte["caminho"],
                                              "idioma_origem": fonte["idioma"], "idioma_alvo": alvo}, "legendas")["id"])
             elif tipo == "transcrever":
-                criadas.append(srv.novo_job("transcrever_filme", f"Transcrever {f['titulo']}", ["Transcrever"],
+                criadas.append(srv.novo_job("transcrever_filme", t("bib.transcrever_titulo", titulo=f['titulo']), [t("bib.transcrever")],
                                             {"video": f["video"], "idioma": d.get("idioma") or f.get("idioma_original") or ""},
                                             "legendas")["id"])
             else:
-                return {"erro": "Ação desconhecida."}
+                return {"erro": t("bib.acao_desconhecida")}
         except Exception as e:
             erros.append(f"{f['titulo']}: {e}")
     return {"ids": criadas, "erros": erros}
@@ -1737,7 +1752,7 @@ def desfazer(para):
     lista = ler_json(ENTRADA_LOG, [])
     m = next((x for x in reversed(lista) if x["para"] == para), None)
     if not m or not Path(para).exists():
-        return {"ok": False, "erro": "Esse arquivo não está mais na Entrada."}
+        return {"ok": False, "erro": t("bib.esse_arquivo_esta_mais")}
     volta = srv.nome_livre(Path(m["de"]))
     shutil.move(para, volta)
     with lock:
@@ -1778,14 +1793,14 @@ def idioma_falado(caminho):
         return {"idioma": "", "como": ""}
     f = next((x for x in cache_biblioteca()["filmes"] if x["video"].lower() == str(v).lower()), None)
     if f and f.get("idioma_original") and not f.get("idioma_estimado"):
-        return {"idioma": WHISPER_NOME.get(f["idioma_original"], ""), "como": "pelo TMDB"}
+        return {"idioma": WHISPER_NOME.get(f["idioma_original"], ""), "como": t("bib.pelo_tmdb")}
     try:
         out = subprocess.run([str(srv.FFPROBE), "-v", "error", "-select_streams", "a", "-show_entries", "stream_tags=language",
                               "-of", "json", str(v)], capture_output=True, timeout=30, creationflags=NO_WINDOW).stdout
         langs = [norm_idioma((s.get("tags") or {}).get("language") or "") for s in json.loads(out or b"{}").get("streams") or []]
         langs = [x for x in langs if x and x != "und"]
         if len(set(langs)) == 1 and langs[0] in WHISPER_NOME:
-            return {"idioma": WHISPER_NOME[langs[0]], "como": "pela faixa de áudio"}
+            return {"idioma": WHISPER_NOME[langs[0]], "como": t("bib.pela_faixa_audio")}
     except Exception:
         pass
     if segredo("tmdb"):
@@ -1796,7 +1811,7 @@ def idioma_falado(caminho):
             if r:
                 lang = norm_idioma(r[0].get("original_language") or "")
                 if lang in WHISPER_NOME:
-                    return {"idioma": WHISPER_NOME[lang], "como": f"pelo TMDB ({r[0].get('title')})"}
+                    return {"idioma": WHISPER_NOME[lang], "como": t("bib.pelo_tmdb_v1", v1=r[0].get('title'))}
         except Exception:
             pass
     return {"idioma": "", "como": ""}

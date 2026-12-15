@@ -1,6 +1,8 @@
 """Conversa com a Ingrid: usa o ChatGPT (Codex) ou o Claude (Claude Code) da assinatura da pessoa."""
 
 import biblioteca
+import textos
+from textos import t
 
 AQUI = biblioteca.CENTRAL
 
@@ -50,7 +52,7 @@ def conversar(mensagens):
     import tradutor
     c = biblioteca.config()
     ia = c.get("ingrid_ia") or "codex_cli"
-    sistema = PERSONA.format(assuntos=LIVRE if c.get("ingrid_assuntos") == "livre" else FOCO) + "\n\n# Manual do app\n" + manual() + "\n\n# Biblioteca da pessoa\n" + resumo_biblioteca()
+    sistema = ("Responda sempre em inglês (English), não em português.\n\n" if textos.idioma() == "en" else "") + PERSONA.format(assuntos=LIVRE if c.get("ingrid_assuntos") == "livre" else FOCO) + "\n\n# Manual do app\n" + manual() + "\n\n# Biblioteca da pessoa\n" + resumo_biblioteca()
     conversa = "\n\n".join(("Pessoa: " if m.get("de") != "ingrid" else "Ingrid: ") + str(m.get("texto") or "")[:4000]
                            for m in (mensagens or [])[-12:])
     entrada = "Conversa até agora (responda só a última fala da pessoa, como a Ingrid, sem prefixo):\n\n" + conversa
@@ -63,13 +65,13 @@ def conversar(mensagens):
         msg = str(e)
         nome = "Claude" if ia == "claude_cli" else "ChatGPT"
         if "login" in msg.lower():
-            msg = (f"Não consegui falar com o {nome}: o login da sua assinatura venceu. Abra o "
-                   f"{'Claude Code' if ia == 'claude_cli' else 'app do Codex'} uma vez, entre com a sua conta e tente de novo.")
-        elif "Não achei" in msg:
-            msg = f"Não achei o {nome} neste computador. Em Configurações > Ingrid dá para trocar a IA."
+            msg = (t("ingc.consegui_falar_nome_login", nome=nome) +
+                   t("ingc.v1_vez_entre_sua", v1='Claude Code' if ia == 'claude_cli' else t("ingc.app_codex")))
+        elif msg in (t("trad.sem_claude"), t("trad.sem_codex")):
+            msg = t("ingc.achei_nome_neste_computador", nome=nome)
         return {"ok": False, "erro": msg}
     except Exception as e:  # tempo esgotado etc.
-        return {"ok": False, "erro": f"A IA não respondeu a tempo ({type(e).__name__}). Tente de novo."}
+        return {"ok": False, "erro": t("ingc.ia_respondeu_tempo_name", __name__=type(e).__name__)}
     resp = (resp or "").strip()
     if resp.lower().startswith("ingrid:"):
         resp = resp[7:].strip()

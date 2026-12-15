@@ -21,33 +21,33 @@ const olharNome = () => marca.classList.toggle('padrao', nomePadrao(h1.textConte
 olharNome();
 new MutationObserver(olharNome).observe(h1, {childList: true, characterData: true, subtree: true});
 const programas = document.createElement('div');
-programas.className = 'nav-apps'; programas.innerHTML = '<span>Abrir</span>'; programas.appendChild($('#apps'));
+programas.className = 'nav-apps'; programas.innerHTML = `<span>${window.t('nav.abrir_apps')}</span>`; programas.appendChild($('#apps'));
 nav.before(Object.assign(document.createElement('div'), {className: 'lado'}));
 const lado = $('.lado');
 lado.append(marca, nav, programas);
 
 // ---------------------------------------------------------------- botões do topo
 const bTema = document.createElement('button');
-bTema.className = 'topo-bt'; bTema.id = 'bTema'; bTema.title = 'Trocar o tema';
-bTema.innerHTML = `<span class="bola"></span><span class="rot">Tema</span>`;
+bTema.className = 'topo-bt'; bTema.id = 'bTema'; bTema.title = window.t('topo.tema_t');
+bTema.innerHTML = `<span class="bola"></span><span class="rot">${window.t('topo.tema')}</span>`;
 const bFila = document.createElement('button');
-bFila.className = 'topo-bt'; bFila.id = 'bFila'; bFila.title = 'Mostrar a fila de tarefas';
-bFila.innerHTML = `${ICO.fila}<span>Fila</span><span class="ponto"></span><span class="n"></span>`;
+bFila.className = 'topo-bt'; bFila.id = 'bFila'; bFila.title = window.t('topo.fila_t');
+bFila.innerHTML = `${ICO.fila}<span>${window.t('topo.fila')}</span><span class="ponto"></span><span class="n"></span>`;
 const tut = $('#tutorial');
 header.insertBefore(bTema, tut); header.insertBefore(bFila, tut);
 
 // ---------------------------------------------------------------- tema
 const nomeTema = () => { const T = window.CCTema; const v = document.documentElement.dataset.tema || '';
-  const t = T && T.lista.find(x => x[0] === v); return t ? t[1] : 'Cinema (Escuro)'; };
+  const t = T && T.lista.find(x => x[0] === v); return t ? t[1] : window.t('tema.cinema'); };
 const rotuloTema = () => { bTema.querySelector('.rot').textContent = nomeTema(); };
 function fecharTemas(){ const p = $('#temaPop'); if (p) p.remove(); bTema.classList.remove('on'); }
 function abrirTemas(){
   const T = window.CCTema; if (!T) return;
   const atual = document.documentElement.dataset.tema || '';
   const p = document.createElement('div'); p.id = 'temaPop';
-  p.innerHTML = `<div class="tp-tit">Tema</div>${T.lista.map(([v, n]) =>
+  p.innerHTML = `<div class="tp-tit">${window.t('topo.tema')}</div>${T.lista.map(([v, n]) =>
     `<button data-tp="${v}" class="${v === atual ? 'on' : ''}"><span class="amostra" data-amostra="${v || 'cinema'}"><i></i><i></i><i></i></span><span>${n}</span></button>`).join('')}
-    <div class="tp-pe">Cores e fonte sob medida em <a data-tp-cfg>Configurações</a>.</div>`;
+    <div class="tp-pe">${window.t('topo.tp_pe')}</div>`;
   document.body.appendChild(p);
   const r = bTema.getBoundingClientRect();
   p.style.top = (r.bottom + 8) + 'px';
@@ -77,7 +77,7 @@ main.addEventListener('scroll', e => {
 new MutationObserver(() => { if (document.body.dataset.vista === window.CC.vista) return; document.body.classList.remove('topo-fora'); document.body.dataset.vista = window.CC.vista; ultimo = 0; main.scrollTop = 0; $('#largo').scrollTop = 0; }).observe(nav, {attributes: true, subtree: true, attributeFilter: ['class']});
 document.body.dataset.vista = window.CC.vista;
 const x = document.createElement('button');
-x.className = 'ghost fila-x'; x.title = 'Fechar a fila'; x.textContent = '×';
+x.className = 'ghost fila-x'; x.title = window.t('topo.fechar_fila'); x.textContent = '×';
 fila.querySelector('.top').appendChild(x);
 const largo = () => main.classList.contains('largo');
 function abrirFila(on){ document.body.classList.toggle('fila-aberta', on); bFila.classList.toggle('on', on && largo()); }
@@ -101,7 +101,7 @@ let antes = 0;
 function contar(){
   const jobs = $('#jobs');
   let n = jobs.querySelectorAll('.job.fila, .job.rodando, .job.cancelando').length;
-  const m = jobs.textContent.match(/E mais (\d+)/); if (m) n += +m[1];
+  const m = jobs.querySelector('[data-mais]'); if (m) n += +m.dataset.mais;
   bFila.querySelector('.n').textContent = n ? n : '';
   bFila.classList.toggle('rodando', !!jobs.querySelector('.job.rodando'));
   if (n > antes && largo() && !document.body.classList.contains('fila-aberta')){
@@ -112,8 +112,9 @@ new MutationObserver(contar).observe($('#jobs'), {childList: true, subtree: true
 contar();
 
 // ---------------------------------------------------------------- menu: Acervo e Oficina
-const GRUPO = {biblioteca: 'Acervo', entrada: 'Acervo', organizar: 'Acervo',
-  legendar: 'Oficina', traduzir: 'Oficina', sincronizar: 'Oficina', baixar: 'Oficina', ferramentas: 'Oficina'};
+const ACERVO = window.t('nav.g_acervo'), OFICINA = window.t('nav.g_oficina');
+const GRUPO = {biblioteca: ACERVO, entrada: ACERVO, organizar: ACERVO,
+  legendar: OFICINA, traduzir: OFICINA, sincronizar: OFICINA, baixar: OFICINA, ferramentas: OFICINA};
 const obsNav = new MutationObserver(() => rotular());
 function rotular(){
   obsNav.disconnect();

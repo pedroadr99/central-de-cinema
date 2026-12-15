@@ -26,9 +26,11 @@ import biblioteca
 import cena
 import complementos
 import organizador
+import textos
 from caminhos import (CENTRAL, DADOS, EXE_JANELA, EXE_MOTOR, INSTALADO, PROGRAMA, pasta_antiga, preparar_ferramentas,
                       versao)
 from caminhos import FERRAMENTAS as PASTA_FERRAMENTAS
+from textos import t
 
 APP_ID = "central-cinema"
 CINEMA = CENTRAL.parent
@@ -68,7 +70,7 @@ else:
     DENO = BASE / "deno" / "deno.exe"
 FFMPEG = FFMPEG_BIN / f"ffmpeg{EXE}"
 FFPROBE = FFMPEG_BIN / f"ffprobe{EXE}"
-LEGENDAS_PADRAO = Path(r"D:\Legendas") if not MAC and Path("D:/").exists() else Path.home() / ("Movies" if MAC else "Videos") / "Legendas"
+LEGENDAS_PADRAO = Path(r"D:\Legendas") if not MAC and Path("D:/").exists() else Path.home() / ("Movies" if MAC else "Videos") / "Legendas"  # nome de pasta: fica igual em qualquer idioma
 
 
 def pasta_legendas() -> Path:
@@ -161,10 +163,10 @@ def carregar_historico():
     for j in dados:
         if j.get("status") in ("fila", "rodando", "cancelando"):
             if j.get("status") == "cancelando":
-                j["status"], j["detalhe"] = "cancelado", "Cancelado por você"
+                j["status"], j["detalhe"] = "cancelado", t("srv.cancelado_voce")
             else:
                 # o painel foi fechado no meio: a tarefa volta para a fila e recomeça sozinha
-                j.update(status="fila", detalhe="Na fila (retomada)", pct=0.0, etapa=0, inicio=None)
+                j.update(status="fila", detalhe=t("srv.fila_retomada"), pct=0.0, etapa=0, inicio=None)
                 retomar.append(j["id"])
         jobs[j["id"]] = j
         ordem.append(j["id"])
@@ -179,7 +181,7 @@ def retomar_fila():
         if j and j.get("fila") in filas:
             filas[j["fila"]].put(jid)
         elif j:
-            j.update(status="interrompido", detalhe="O painel foi fechado antes de terminar.")
+            j.update(status="interrompido", detalhe=t("srv.painel_foi_fechado_antes"))
 
 
 def novo_job(tipo, titulo, etapas, params, fila):
@@ -224,6 +226,7 @@ def rodar(j, cmd, ao_ler=None, env=None, cwd=None):
     e["PYTHONIOENCODING"] = "utf-8"
     e["PYTHONUNBUFFERED"] = "1"
     e["PATH"] = os.pathsep.join([str(DENO.parent), str(FFMPEG_BIN), str(YTDLP.parent), e.get("PATH", "")])
+    e["KINOGLAZ_IDIOMA"] = textos.idioma()  # mensagens do tradutor e do motor no idioma do app
     if env:
         e.update(env)
     anota(j, "> " + " ".join(f'"{c}"' if " " in str(c) else str(c) for c in cmd))
@@ -295,8 +298,7 @@ def exigir_audio(j, video):
     tipos = [f.get("codec_type") for f in faixas]
     if "video" in tipos and "audio" not in tipos:
         anota(j, f"Faixas em {video}: " + ", ".join(f"{f.get('codec_type')} ({f.get('codec_name')})" for f in faixas))
-        raise RuntimeError("O arquivo deste filme não tem som, só imagem. Sem áudio não dá para transcrever nem conferir a "
-                           "sincronia. O problema é do arquivo: troque por outra cópia do filme.")
+        raise RuntimeError(t("srv.sem_som"))
 
 
 def texto_do_erro(j):
@@ -304,11 +306,11 @@ def texto_do_erro(j):
     import platform
     quando = time.strftime("%d/%m/%Y %H:%M", time.localtime(j.get("fim") or j.get("criado") or time.time()))
     partes = [f"Kinoglaz {versao()} · {platform.system()} {platform.release()} · {quando}",
-              f"Tarefa: {j['titulo']} ({j['tipo']})", f"Situação: {j['status']} · {j.get('detalhe') or ''}"]
+              t("srv.tarefa_titulo_tipo", titulo=j['titulo'], tipo=j['tipo']), t("srv.situacao_status_v1", status=j['status'], v1=j.get('detalhe') or '')]
     if j["params"].get("arquivo") or j["params"].get("video"):
-        partes.append(f"Arquivo: {j['params'].get('arquivo') or j['params'].get('video')}")
+        partes.append(t("srv.arquivo_v1", v1=j['params'].get('arquivo') or j['params'].get('video')))
     partes += [f"{r['nome']}: {r['erro']}" for r in j.get("resultados") or [] if r.get("erro")]
-    return "\n".join(partes + ["", "Registro:"] + (j.get("log") or ["(vazio)"]))
+    return "\n".join(partes + ["", t("srv.registro")] + (j.get("log") or [t("srv.vazio")]))
 
 
 def copiar_texto(texto):
@@ -341,13 +343,13 @@ def garantir_modelo(j, barra=False):
         resta = ""
         if total and feito - ultimo[3] > 20e6 and feito < total:
             falta = (total - feito) * (agora - ultimo[2]) / (feito - ultimo[3])
-            resta = f" · falta menos de 1 min" if falta < 60 else f" · faltam ~{round(falta / 60)} min"
+            resta = t("srv.falta_menos_1_min") if falta < 60 else t("srv.faltam_v1_min", v1=round(falta / 60))
         atualiza(j, detalhe=f"{texto}: {feito / 1e9:.2f} de {total / 1e9:.2f} GB{resta}".replace(".", ",") if total else texto,
                  **({"pct": 100 * feito / total} if barra and total else {}))
 
     if not complementos.faltando():
         return
-    anota(j, "Primeira transcrição neste computador: baixando o modelo (só desta vez)")
+    anota(j, t("srv.primeira_transcricao_neste_computador"))
     try:
         complementos.baixar(avisa, lambda: j["status"] == "cancelando")
     except InterruptedError:
@@ -373,21 +375,21 @@ def etapa_whisper(j, video: Path, idioma: str, peso=(0, 100), destino: Path = No
             if j["inicio_etapa"] and frac > 0.02:
                 gasto = time.time() - j["inicio_etapa"]
                 falta = gasto / frac - gasto
-                restante = f" · faltam ~{max(1, round(falta / 60))} min"
+                restante = t("srv.faltam_v1_min", v1=max(1, round(falta / 60)))
             atualiza(j, pct=base + faixa * frac,
-                     detalhe=f"Transcrevendo {round(frac * 100)}%{restante}")
+                     detalhe=t("srv.transcrevendo_v1_restante", v1=round(frac * 100), restante=restante))
             return False if len(j["log"]) > 250 else None
         if linha.startswith("Detected language"):
-            atualiza(j, detalhe=linha.replace("Detected language", "Idioma detectado"))
+            atualiza(j, detalhe=linha.replace("Detected language", t("srv.idioma_detectado")))
         elif "%|" in linha:
-            atualiza(j, detalhe="Baixando o modelo do Whisper (só na primeira vez)")
+            atualiza(j, detalhe=t("srv.baixando_modelo_whisper_so"))
             return False
         return None
 
     exigir_audio(j, video)
     pasta = TMP / j["id"]
     pasta.mkdir(parents=True, exist_ok=True)
-    atualiza(j, detalhe="Carregando o Whisper", inicio_etapa=time.time())
+    atualiza(j, detalhe=t("srv.carregando_whisper"), inicio_etapa=time.time())
     if MAC and not INSTALADO:  # mlx-whisper: mesma saída do Whisper original, mas usando a GPU do Apple Silicon
         cmd = [PYTHON.parent / "mlx_whisper", video, "--task", "transcribe", "--model", f"mlx-community/whisper-{MODELO}-mlx",
                "--output-format", "srt", "--word-timestamps", "True", "--output-dir", pasta,
@@ -407,15 +409,15 @@ def etapa_whisper(j, video: Path, idioma: str, peso=(0, 100), destino: Path = No
     while not gpu_lock.acquire(timeout=2):
         if j["status"] == "cancelando":
             raise Cancelado()
-        atualiza(j, detalhe="Esperando a placa de vídeo (outro Whisper está rodando)")
+        atualiza(j, detalhe=t("srv.esperando_placa_video_outro"))
     try:
-        atualiza(j, detalhe="Carregando o Whisper", inicio_etapa=time.time())
+        atualiza(j, detalhe=t("srv.carregando_whisper"), inicio_etapa=time.time())
         code = rodar(j, cmd, ao_ler)
     finally:
         gpu_lock.release()
     gerado = pasta / (video.stem + ".srt")
     if code != 0 or not gerado.exists():
-        raise RuntimeError(f"O Whisper terminou com erro (código {code}). Veja o registro.")
+        raise RuntimeError(t("srv.whisper_terminou_erro_codigo", code=code))
     # guarda também como referência de sincronia: a mesma transcrição serve depois para sincronizar
     # qualquer legenda deste filme sem rodar o Whisper de novo
     try:
@@ -434,14 +436,17 @@ def etapa_whisper(j, video: Path, idioma: str, peso=(0, 100), destino: Path = No
     shutil.move(str(gerado), destino)
     shutil.rmtree(pasta, ignore_errors=True)
     j["saidas"].append(str(destino))
-    anota(j, f"Legenda original: {destino}")
+    anota(j, t("srv.legenda_original_destino", destino=destino))
     return destino
 
 
 TRADUTOR_PY = CENTRAL / "tradutor.py"
 IA_PYTHON = TOOLS / "ia-venv" / VENV_BIN / f"python{EXE}"
-MOTORES = {"claude_cli": "Claude (assinatura)", "codex_cli": "ChatGPT (assinatura)",
-           "claude_api": "Claude (API)", "openai_api": "OpenAI (API)", "azure": "Azure Translator"}
+MOTORES = ("claude_cli", "codex_cli", "claude_api", "openai_api", "azure")
+
+
+def nome_motor(motor):
+    return t(f"srv.motor.{motor}")
 
 
 def etapa_deepl(j, srt: Path, origem: str, destino_lang: str, formalidade: str = "", chunk: int = 0,
@@ -459,16 +464,16 @@ def etapa_tradutor(j, srt: Path, origem: str, destino_lang: str, teste: bool, pe
     sufixo = f"{tag}-simulacao" if teste else tag
     saida = nome_livre(srt.with_name(f"{srt.stem}.{sufixo}.srt"))
     chunk_re = re.compile(r"^Chunk (\d+)/(\d+)")
-    nome = MOTORES[motor]
+    nome = nome_motor(motor)
 
     def ao_ler(linha):
         m = chunk_re.match(linha)
         if m:
             i, n = int(m.group(1)), int(m.group(2))
-            atualiza(j, pct=base + faixa * (i - 1) / max(n, 1), detalhe=f"{nome}: bloco {i} de {n}")
+            atualiza(j, pct=base + faixa * (i - 1) / max(n, 1), detalhe=t("srv.nome_bloco_i_n", nome=nome, i=i, n=n))
         return None
 
-    atualiza(j, detalhe=f"Enviando para {nome}", inicio_etapa=time.time())
+    atualiza(j, detalhe=t("srv.enviando_nome", nome=nome), inicio_etapa=time.time())
     py = IA_PYTHON if IA_PYTHON.exists() else PYTHON
     cmd = [*programa_interno("--tradutor", TRADUTOR_PY, py), srt, destino_lang, saida, "--motor", motor]
     modelo = (biblioteca.config().get("modelos") or {}).get(motor)
@@ -481,7 +486,7 @@ def etapa_tradutor(j, srt: Path, origem: str, destino_lang: str, teste: bool, pe
     code = rodar(j, cmd, ao_ler)
     if code != 0 or not saida.exists():
         detalhe = next((l for l in reversed(j["log"]) if l and not l.startswith(">") and not l.startswith("  ")), "")
-        raise RuntimeError(f"A tradução ({nome}) não foi concluída" + (f": {detalhe[-200:]}" if detalhe else ". Veja o registro."))
+        raise RuntimeError(t("srv.traducao_nome_foi_concluida", nome=nome) + (f": {detalhe[-200:]}" if detalhe else t("srv.veja_registro")))
     j["saidas"].append(str(saida))
     return saida
 
@@ -504,11 +509,11 @@ def executar_legendas(j):
             lang = iso3.get(lang2, lang2)
             alvo = video.with_name(f"{video.stem}.{lang}.srt")
             if alvo.exists():
-                anota(j, f"Já existe {alvo.name} na pasta do filme. Não sobrescrevi.")
+                anota(j, t("srv.existe_name_pasta_filme", name=alvo.name))
             else:
                 shutil.copy2(trad, alvo)
                 j["saidas"].append(str(alvo))
-                anota(j, f"Copiada para a pasta do filme: {alvo}")
+                anota(j, t("srv.copiada_pasta_filme_alvo", alvo=alvo))
     elif j["tipo"] == "transcrever":
         etapa_whisper(j, Path(p["arquivo"]), p.get("idioma", ""))
     elif j["tipo"] == "traduzir":
@@ -527,11 +532,11 @@ def executar_download(j):
     def ao_ler(linha):
         m = prog.match(linha)
         if m:
-            txt = f"Baixando {m.group(1)}% de {m.group(2)}"
+            txt = t("srv.baixando_v1_v2", v1=m.group(1), v2=m.group(2))
             if m.group(3) and "Unknown" not in m.group(3):
                 txt += f" · {m.group(3)}"
             if m.group(4) and "Unknown" not in m.group(4):
-                txt += f" · faltam {m.group(4)}"
+                txt += t("srv.faltam_v1", v1=m.group(4))
             atualiza(j, pct=float(m.group(1)), detalhe=txt)
             return False
         for r in (dest, ja):
@@ -539,7 +544,7 @@ def executar_download(j):
             if m2:
                 j["arquivo_final"] = m2.group(1).strip()
         if linha.startswith("[youtube]") or linha.startswith("[info]"):
-            atualiza(j, detalhe="Lendo informações do vídeo")
+            atualiza(j, detalhe=t("srv.lendo_informacoes_video"))
         return None
 
     cmd = [YTDLP, "--newline", "--no-colors", "--encoding", "utf-8", "--no-update",
@@ -561,10 +566,10 @@ def executar_download(j):
     else:
         cmd += ["--no-playlist"]
     cmd += [p["url"]]
-    atualiza(j, detalhe="Iniciando o yt-dlp", inicio_etapa=time.time())
+    atualiza(j, detalhe=t("srv.iniciando_yt_dlp"), inicio_etapa=time.time())
     code = rodar(j, cmd, ao_ler)
     if code != 0:
-        raise RuntimeError(f"O yt-dlp terminou com erro (código {code}). Veja o registro.")
+        raise RuntimeError(t("srv.yt_dlp_terminou_erro", code=code))
     final = j.get("arquivo_final")
     j["saidas"].append(final if final and Path(final).exists() else str(pasta))
 
@@ -575,10 +580,10 @@ DENO_ZIP = ("https://github.com/denoland/deno/releases/latest/download/deno-"
             + ("aarch64-apple-darwin" if MAC else "x86_64-pc-windows-msvc") + ".zip")
 YTDLP_SITE = "https://github.com/yt-dlp/yt-dlp/releases/latest/download"
 FERRAMENTAS = [
-    ("yt-dlp", "yt-dlp", "Baixa vídeos do YouTube e de outros sites"),
-    ("deno", "Deno", "Resolve os desafios do YouTube para o yt-dlp"),
-    ("ffmpeg", "FFmpeg", "Áudio, vídeo e legendas (usado pelo Whisper e pelo yt-dlp)"),
-    ("whisper", "Whisper", "Transcrição (só o pacote do Whisper, sem mexer na placa de vídeo)"),
+    ("yt-dlp", "yt-dlp", "srv.f.yt-dlp"),  # a descrição é a chave do texto (web/i18n)
+    ("deno", "Deno", "srv.f.deno"),
+    ("ffmpeg", "FFmpeg", "srv.f.ffmpeg"),
+    ("whisper", "Whisper", "srv.f.whisper"),
 ]
 if INSTALADO:  # o motor de transcrição vem com o app e é atualizado junto com ele
     FERRAMENTAS = [f for f in FERRAMENTAS if f[0] != "whisper"]
@@ -654,7 +659,7 @@ def ffmpeg_mac(programa="ffmpeg"):
     except urllib.error.HTTPError as e:
         if e.headers.get("Location"):
             return e.headers["Location"]
-    raise RuntimeError("Não achei a versão nova do FFmpeg.")
+    raise RuntimeError(t("srv.achei_versao_nova_ffmpeg"))
 
 
 def em_dia(fid, inst, nova):
@@ -671,7 +676,7 @@ def estado_ferramentas(forcar=False):
     lista = []
     for fid, nome, desc in FERRAMENTAS:
         inst = versao_instalada(fid)
-        lista.append({"id": fid, "nome": nome, "desc": desc, "instalada": inst,
+        lista.append({"id": fid, "nome": nome, "desc": t(desc), "instalada": inst,
                       "nova": novas.get(fid, ""), "em_dia": em_dia(fid, inst, novas.get(fid, ""))})
     if INSTALADO:  # o motor do Whisper vem com o app e muda junto com ele; aqui aparece o modelo, que é baixado à parte
         m = complementos.estado()
@@ -680,10 +685,10 @@ def estado_ferramentas(forcar=False):
                            and x["status"] in ("fila", "rodando", "cancelando") for x in jobs.values())
         gb = f"{(m['ocupado_mb'] if m['pronto'] else m['falta_mb']) / 1000:.1f} GB".replace(".", ",")
         lista.append({"id": "modelo", "nome": "Whisper", "instalada": versao(), "nova": "", "em_dia": True if m["pronto"] else None,
-                      "desc": "Transcreve a fala dos filmes. O motor vem com o Kinoglaz e é atualizado junto com ela",
-                      "texto": f"Modelo medium pronto · {gb}" if m["pronto"] else "Baixando o modelo. Acompanhe na Fila" if baixando
-                      else f"Falta baixar o modelo medium ({gb})",
-                      "botao": "" if m["pronto"] or baixando else "Baixar"})
+                      "desc": t("srv.transcreve_fala_filmes_motor"),
+                      "texto": t("srv.modelo_medium_pronto_gb", gb=gb) if m["pronto"] else t("srv.baixando_modelo_acompanhe_fila") if baixando
+                      else t("srv.falta_baixar_modelo_medium", gb=gb),
+                      "botao": "" if m["pronto"] or baixando else t("srv.baixar")})
     return lista
 
 
@@ -703,9 +708,9 @@ def baixar_arquivo(j, url, destino: Path, base, faixa):
             mb = feito / 1048576
             if total:
                 atualiza(j, pct=base + faixa * feito / total,
-                         detalhe=f"Baixando {mb:.0f} de {total / 1048576:.0f} MB")
+                         detalhe=t("srv.baixando_mb_v1_mb", mb=format(mb, '.0f'), v1=format(total / 1048576, '.0f')))
             else:
-                atualiza(j, detalhe=f"Baixando {mb:.0f} MB")
+                atualiza(j, detalhe=t("srv.baixando_mb_mb", mb=format(mb, '.0f')))
 
 
 def ocupado_fora(j):
@@ -723,7 +728,7 @@ def instalar_ytdlp(j):
     soma = re.search(rf"^([0-9a-f]{{64}}) [ *]{re.escape(nome)}$", ler_url(f"{YTDLP_SITE}/SHA2-256SUMS"), re.M)
     if not soma or hashlib.sha256(tmp.read_bytes()).hexdigest() != soma[1]:
         tmp.unlink(missing_ok=True)
-        raise RuntimeError("O yt-dlp baixado não confere com o original. Tente de novo.")
+        raise RuntimeError(t("srv.yt_dlp_baixado_confere"))
     YTDLP.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(tmp, YTDLP)
     YTDLP.chmod(0o755)
@@ -738,7 +743,7 @@ def repor_ferramentas():
     for fid, nome in faltam:
         if fid not in ja:
             log(f"{nome} não está no computador: baixando de novo")
-            novo_job("atualizar", f"Instalar {nome}", ["Instalar"], {"ferramenta": fid}, "ferramentas")
+            novo_job("atualizar", t("srv.instalar_nome", nome=nome), [t("srv.instalar")], {"ferramenta": fid}, "ferramentas")
 
 
 def executar_atualizacao(j):
@@ -746,30 +751,30 @@ def executar_atualizacao(j):
     fid = j["params"]["ferramenta"]
     if fid == "modelo":
         garantir_modelo(j, barra=True)
-        return atualiza(j, resumo="Modelo de transcrição pronto. Já funciona sem internet.")
+        return atualiza(j, resumo=t("srv.modelo_transcricao_pronto_funciona"))
     antes = versao_instalada(fid)
-    anota(j, f"Versão instalada: {antes or 'nenhuma'}")
+    anota(j, t("srv.versao_instalada_v1", v1=antes or 'nenhuma'))
     if MAC and not INSTALADO and fid in ("yt-dlp", "deno", "ffmpeg"):
         while ocupado_fora(j):
-            atualiza(j, detalhe="Esperando a fila terminar")
+            atualiza(j, detalhe=t("srv.esperando_fila_terminar"))
             time.sleep(3)
-        atualiza(j, detalhe=f"Atualizando pelo Homebrew: {fid}")
+        atualiza(j, detalhe=t("srv.atualizando_pelo_homebrew_fid", fid=fid))
         if rodar(j, [_brew("brew"), "upgrade", fid]) != 0:
-            raise RuntimeError("O Homebrew não conseguiu atualizar. Veja o registro.")
+            raise RuntimeError(t("srv.homebrew_conseguiu_atualizar_veja"))
     elif fid == "yt-dlp":
         while ocupado_fora(j):
-            atualiza(j, detalhe="Esperando os downloads terminarem")
+            atualiza(j, detalhe=t("srv.esperando_downloads_terminarem"))
             time.sleep(3)
-        atualiza(j, detalhe="Atualizando o yt-dlp")
+        atualiza(j, detalhe=t("srv.atualizando_yt_dlp"))
         if not antes:
             instalar_ytdlp(j)
         elif rodar(j, [YTDLP, "-U"]) != 0:
-            raise RuntimeError("O yt-dlp não conseguiu se atualizar. Veja o registro.")
+            raise RuntimeError(t("srv.yt_dlp_conseguiu_atualizar"))
     elif fid == "deno":
         if antes:
-            atualiza(j, detalhe="Atualizando o Deno")
+            atualiza(j, detalhe=t("srv.atualizando_deno"))
             if rodar(j, [DENO, "upgrade"]) != 0:
-                raise RuntimeError("O Deno não conseguiu se atualizar. Veja o registro.")
+                raise RuntimeError(t("srv.deno_conseguiu_atualizar_veja"))
         else:
             DENO.parent.mkdir(parents=True, exist_ok=True)
             z = TMP / "deno.zip"
@@ -781,13 +786,13 @@ def executar_atualizacao(j):
     elif fid == "ffmpeg" and MAC:
         import hashlib
         while ocupado_fora(j):
-            atualiza(j, detalhe="Esperando a fila terminar (o FFmpeg está em uso)")
+            atualiza(j, detalhe=t("srv.esperando_fila_terminar_ffmpeg"))
             time.sleep(3)
         for n, nome in enumerate(("ffmpeg", "ffprobe")):
             z, url = TMP / f"{nome}.zip", ffmpeg_mac(nome)
             baixar_arquivo(j, url, z, n * 48, 48)
             if hashlib.sha256(z.read_bytes()).hexdigest() != ler_url(url + ".sha256").split()[0].lower():
-                raise RuntimeError("O FFmpeg baixado não confere com o original. Tente de novo.")
+                raise RuntimeError(t("srv.ffmpeg_baixado_confere_original"))
             FFMPEG_BIN.mkdir(parents=True, exist_ok=True)
             novo = FFMPEG_BIN / f"{nome}.novo"
             with zipfile.ZipFile(z) as arq:
@@ -797,11 +802,11 @@ def executar_atualizacao(j):
             z.unlink(missing_ok=True)
     elif fid == "ffmpeg":
         while ocupado_fora(j):
-            atualiza(j, detalhe="Esperando a fila terminar (o FFmpeg está em uso)")
+            atualiza(j, detalhe=t("srv.esperando_fila_terminar_ffmpeg"))
             time.sleep(3)
         z = TMP / "ffmpeg.zip"
         baixar_arquivo(j, FFMPEG_ZIP, z, 0, 85)
-        atualiza(j, pct=88, detalhe="Instalando")
+        atualiza(j, pct=88, detalhe=t("srv.instalando"))
         novo = TMP / "ffmpeg-novo"
         shutil.rmtree(novo, ignore_errors=True)
         novo.mkdir(parents=True)
@@ -810,7 +815,7 @@ def executar_atualizacao(j):
                 if re.search(r"/bin/[^/]+\.exe$", nome):
                     (novo / Path(nome).name).write_bytes(arq.read(nome))
         if not (novo / "ffmpeg.exe").exists():
-            raise RuntimeError("O pacote baixado não tem o ffmpeg.exe.")
+            raise RuntimeError(t("srv.pacote_baixado_tem_ffmpeg"))
         anterior = FFMPEG_BIN.parent / "bin-anterior"
         FFMPEG_BIN.mkdir(parents=True, exist_ok=True)
         if antes:  # uma instalação incompleta não serve de cópia de segurança
@@ -821,24 +826,24 @@ def executar_atualizacao(j):
         shutil.rmtree(novo, ignore_errors=True)
         z.unlink(missing_ok=True)
         if antes:
-            anota(j, f"Versão anterior guardada em {anterior}")
+            anota(j, t("srv.versao_anterior_guardada_anterior", anterior=anterior))
     elif fid == "whisper":
         while ocupado_fora(j):
-            atualiza(j, detalhe="Esperando a fila terminar (o Whisper está em uso)")
+            atualiza(j, detalhe=t("srv.esperando_fila_terminar_whisper"))
             time.sleep(3)
-        atualiza(j, detalhe="Atualizando o pacote do Whisper")
+        atualiza(j, detalhe=t("srv.atualizando_pacote_whisper"))
         # --no-deps: não mexe no PyTorch/CUDA, que já funciona com a placa de vídeo
         if rodar(j, [PYTHON, "-m", "pip", "install", "--upgrade", "--no-deps", WHISPER_PKG]) != 0:
-            raise RuntimeError("O pip não conseguiu atualizar o Whisper. Veja o registro.")
+            raise RuntimeError(t("srv.pip_conseguiu_atualizar_whisper"))
     else:
-        raise RuntimeError("Ferramenta desconhecida.")
+        raise RuntimeError(t("srv.ferramenta_desconhecida"))
     depois = versao_instalada(fid)
     if not depois:
-        raise RuntimeError("O programa foi baixado, mas não abriu. O antivírus pode ter bloqueado: veja a quarentena dele.")
-    anota(j, f"Versão agora: {depois}")
+        raise RuntimeError(t("srv.programa_foi_baixado_mas"))
+    anota(j, t("srv.versao_agora_depois", depois=depois))
     cache_ultimas["t"] = 0
-    atualiza(j, resumo=f"Atualizado: {antes or 'nenhuma'} → {depois}" if antes != depois
-             else f"Já estava na versão mais nova ({depois})")
+    atualiza(j, resumo=t("srv.atualizado_v1_depois", v1=antes or 'nenhuma', depois=depois) if antes != depois
+             else t("srv.estava_versao_mais_nova", depois=depois))
 
 
 # ------------------------------------------------------------- sincronizar legenda
@@ -929,13 +934,13 @@ def resumo_ajuste(original: Path, nova: Path, blocos=0) -> str:
     partes = []
     if k != 1.0:
         nome = next((v for r, v in FPS_CONHECIDOS.items() if abs(k - r) < 0.0015), None)
-        partes.append(f"framerate {nome}" if nome else f"velocidade ×{k:.4f}".replace(".", ","))
-    partes.append("sem deslocamento" if abs(c) < 0.05 and k == 1.0 else f"deslocou {fmt_seg(c)}")
+        partes.append(t("srv.framerate_nome", nome=nome) if nome else t("srv.velocidade_k", k=format(k, '.4f')).replace(".", ","))
+    partes.append(t("srv.sem_deslocamento") if abs(c) < 0.05 and k == 1.0 else t("srv.deslocou_v1", v1=fmt_seg(c)))
     fora = sum(1 for x in d if abs(x - c) > 0.3)
     if blocos > 1:
-        partes.append(f"em {blocos} trechos, com ajuste próprio cada")
+        partes.append(t("srv.blocos_trechos_ajuste_proprio", blocos=blocos))
     elif fora > n * 0.05:
-        partes.append("o ajuste muda ao longo do filme")
+        partes.append(t("srv.ajuste_muda_ao_longo"))
     return " · ".join(partes)
 
 
@@ -968,7 +973,7 @@ def referencia_whisper(j, video: Path, idioma: str) -> Path:
     for idi in (idioma, ""):
         cache = cache_whisper(video, idi)
         if cache.exists() and cache.stat().st_size > 0:
-            anota(j, f"Usando a transcrição guardada: {cache}")
+            anota(j, t("srv.usando_transcricao_guardada_cache", cache=cache))
             return cache
     return etapa_whisper(j, video, idioma, (0, 100), destino=cache_whisper(video, idioma))
 
@@ -976,12 +981,12 @@ def referencia_whisper(j, video: Path, idioma: str) -> Path:
 def rodar_metodo(j, res, ferramenta, ref: Path, sub: Path, saida_tmp: Path):
     if ferramenta == "ffsubsync":
         if not FFSUBSYNC.exists():
-            raise RuntimeError("O ffsubsync não está instalado (tools\\ffsubsync-venv).")
+            raise RuntimeError(t("srv.ffsubsync_esta_instalado_tools"))
         cmd = [FFSUBSYNC, *(["--ffsubsync"] if INSTALADO else []), ref, "-i", sub, "-o", saida_tmp, "--ffmpeg-path", FFMPEG_BIN]
         env = {"COLUMNS": "250"}  # o ffsubsync quebra linhas longas do registro
     else:
         if not ALASS.exists():
-            raise RuntimeError("O alass não está instalado (tools\\alass).")
+            raise RuntimeError(t("srv.alass_esta_instalado_tools"))
         cmd = [ALASS, ref, sub, saida_tmp]
         env = {"ALASS_FFMPEG_PATH": str(FFMPEG), "ALASS_FFPROBE_PATH": str(FFPROBE)}
     pct_re = re.compile(r"(\d{1,3}(?:\.\d+)?) ?%( ?\||\s+[\d.]+/s)")
@@ -1008,7 +1013,7 @@ def rodar_metodo(j, res, ferramenta, ref: Path, sub: Path, saida_tmp: Path):
     code = rodar(j, cmd, ao_ler, env=env)
     if code != 0 or not saida_tmp.exists() or saida_tmp.stat().st_size == 0:
         detalhe = ultima_linha_util(j)
-        raise RuntimeError(f"{ferramenta} terminou com erro (código {code})" + (f": {detalhe}" if detalhe else ". Veja o registro."))
+        raise RuntimeError(t("srv.ferramenta_terminou_erro_codigo", ferramenta=ferramenta, code=code) + (f": {detalhe}" if detalhe else t("srv.veja_registro")))
     return info
 
 
@@ -1016,9 +1021,9 @@ def executar_sincronia(j):
     p = j["params"]
     video, sub = Path(p["arquivo"]), Path(p["legenda"])
     if not video.is_file():
-        raise RuntimeError(f"Não encontrei o filme: {video}")
+        raise RuntimeError(t("srv.encontrei_filme_video", video=video))
     if not sub.is_file():
-        raise RuntimeError(f"Não encontrei a legenda: {sub}")
+        raise RuntimeError(t("srv.encontrei_legenda_sub", sub=sub))
     exigir_audio(j, video)
     lang = idioma_legenda(sub)
     ext = sub.suffix.lower()
@@ -1031,11 +1036,11 @@ def executar_sincronia(j):
     if "alass" in p["metodos"]:
         passos.append(("alass", "alass", "alass", "video"))
     if "whisper" in p["metodos"]:
-        passos.append(("Whisper (referência)", None, "whisper", None))
+        passos.append((t("srv.whisper_ref"), None, "whisper", None))
         passos.append(("Whisper + alass", "whisper-alass", "alass", "whisper"))
         passos.append(("Whisper + ffsubsync", "whisper-ffsubsync", "ffsubsync", "whisper"))
     ref_whisper, erro_whisper = None, None
-    anota(j, f"Idioma da legenda: {lang}")
+    anota(j, t("srv.idioma_legenda_lang", lang=lang))
     # o alass não lê legendas em ANSI (Windows-1252): todos os métodos recebem uma cópia em UTF-8
     entrada = pasta_tmp / f"entrada{ext}"
     entrada.write_bytes(ler_legenda(sub).encode("utf-8"))
@@ -1059,7 +1064,7 @@ def executar_sincronia(j):
             try:
                 if refde == "whisper":
                     if not ref_whisper:
-                        raise RuntimeError("Sem a transcrição do Whisper: " + (erro_whisper or "falhou."))
+                        raise RuntimeError(t("srv.sem_transcricao_whisper") + (erro_whisper or t("srv.falhou")))
                     ref = ref_whisper
                 else:
                     ref = video
@@ -1075,35 +1080,35 @@ def executar_sincronia(j):
                 res.update(status="ok", saida=str(final),
                            ajuste=" · ".join(x for x in [ajuste] + extra if x))
                 j["saidas"].append(str(final))
-                anota(j, f"{etapa}: {res['ajuste'] or 'pronto'} → {final.name}")
+                anota(j, t("srv.etapa_v1_name", etapa=etapa, v1=res['ajuste'] or 'pronto', name=final.name))
             except Cancelado:
                 res.update(status="cancelado")
                 raise
             except Exception as e:
                 res.update(status="erro", erro=str(e))
-                anota(j, f"{etapa} falhou: {e}")
+                anota(j, t("srv.etapa_falhou", etapa=etapa, e=e))
             finally:
                 res["segundos"] = round(time.time() - t0, 1)
     finally:
         shutil.rmtree(pasta_tmp, ignore_errors=True)
     oks = [r for r in j["resultados"] if r["status"] == "ok"]
     if not oks:
-        raise RuntimeError("Nenhum método conseguiu sincronizar. Veja os erros abaixo.")
-    atualiza(j, resumo=f"{len(oks)} de {len([x for x in passos if x[1]])} métodos geraram legenda")
+        raise RuntimeError(t("srv.nenhum_metodo_conseguiu_sincronizar"))
+    atualiza(j, resumo=t("srv.v1_v2_metodos_geraram", v1=len(oks), v2=len([x for x in passos if x[1]])))
 
 
 def usar_resultado(jid, i):
     """Coloca um resultado como Filme.<lang>.srt, guardando o atual como .bak."""
     j = jobs.get(jid)
     if not j or j["tipo"] != "sincronizar":
-        return {"ok": False, "erro": "Tarefa não encontrada."}
+        return {"ok": False, "erro": t("srv.tarefa_encontrada")}
     try:
         r = j["resultados"][int(i)]
     except (IndexError, ValueError, KeyError):
-        return {"ok": False, "erro": "Resultado não encontrado."}
+        return {"ok": False, "erro": t("srv.resultado_encontrado")}
     src = Path(r.get("saida") or "")
     if r.get("status") != "ok" or not src.is_file():
-        return {"ok": False, "erro": "O arquivo desse resultado não existe mais."}
+        return {"ok": False, "erro": t("srv.arquivo_desse_resultado_existe")}
     video = Path(j["params"]["arquivo"])
     alvo = video.with_name(f"{video.stem}.{r.get('lang') or 'por'}{src.suffix}")
     bak = None
@@ -1120,7 +1125,7 @@ def usar_resultado(jid, i):
             x.pop("escolhido", None)
         r["escolhido"] = str(alvo)
     salvar_historico()
-    anota(j, f"Escolhido: {src.name} → {alvo.name}" + (f" (anterior guardado como {bak.name})" if bak else ""))
+    anota(j, t("srv.escolhido_name_name", name=src.name, name_=alvo.name) + (t("srv.anterior_guardado_como_name", name=bak.name) if bak else ""))
     return {"ok": True, "alvo": str(alvo), "bak": str(bak) if bak else ""}
 
 
@@ -1140,7 +1145,7 @@ def trabalhador(nome):
         j = jobs.get(jid)
         if not j or j["status"] != "fila":
             continue
-        atualiza(j, status="rodando", inicio=time.time(), detalhe="Começando")
+        atualiza(j, status="rodando", inicio=time.time(), detalhe=t("srv.comecando"))
         salvar_historico()
         try:
             if j["tipo"] in organizador.TIPOS:
@@ -1155,9 +1160,9 @@ def trabalhador(nome):
                 executar_sincronia(j)
             else:
                 executar_legendas(j)
-            atualiza(j, status="ok", pct=100.0, etapa=len(j["etapas"]) - 1, detalhe=j.get("resumo") or "Pronto")
+            atualiza(j, status="ok", pct=100.0, etapa=len(j["etapas"]) - 1, detalhe=j.get("resumo") or t("srv.pronto"))
         except Cancelado:
-            atualiza(j, status="cancelado", detalhe="Cancelado por você")
+            atualiza(j, status="cancelado", detalhe=t("srv.cancelado_voce"))
         except Exception as e:
             anota(j, traceback.format_exc(limit=2))
             atualiza(j, status="erro", detalhe=str(e))
@@ -1182,18 +1187,18 @@ def estado_programas():
         claude = codex = None
     mac = sys.platform == "darwin"
     return [
-        {"id": "whisper", "nome": "Whisper (transcrição)", "ok": INSTALADO or PYTHON.exists(), "via": "instalador"},
+        {"id": "whisper", "nome": t("srv.whisper_transcricao"), "ok": INSTALADO or PYTHON.exists(), "via": "instalador"},
         {"id": "ffmpeg", "nome": "FFmpeg", "ok": FFPROBE.exists(), "via": "instalador"},
-        {"id": "ytdlp", "nome": "yt-dlp (baixar vídeos)", "ok": YTDLP.exists(), "via": "instalador"},
-        {"id": "sync", "nome": "ffsubsync e alass (sincronia)", "ok": FFSUBSYNC.exists() and ALASS.exists(), "via": "instalador"},
-        {"id": "claude", "nome": "Claude (app do Claude, para traduzir pela assinatura)", "ok": bool(claude), "via": "link",
+        {"id": "ytdlp", "nome": t("srv.yt_dlp_baixar_videos"), "ok": YTDLP.exists(), "via": "instalador"},
+        {"id": "sync", "nome": t("srv.ffsubsync_alass_sincronia"), "ok": FFSUBSYNC.exists() and ALASS.exists(), "via": "instalador"},
+        {"id": "claude", "nome": t("srv.claude_app_claude_traduzir"), "ok": bool(claude), "via": "link",
          "link": "https://claude.ai/download"},
-        {"id": "codex", "nome": "ChatGPT Codex (para traduzir pela assinatura)", "ok": bool(codex), "via": "link",
+        {"id": "codex", "nome": t("srv.chatgpt_codex_traduzir_pela"), "ok": bool(codex), "via": "link",
          "link": "https://chatgpt.com/codex"},
-        {"id": "qbittorrent", "nome": "qBittorrent (torrents)", "via": "link", "link": "https://www.qbittorrent.org/download",
+        {"id": "qbittorrent", "nome": t("srv.qbittorrent_torrents"), "via": "link", "link": "https://www.qbittorrent.org/download",
          "ok": programa("/Applications/qBittorrent.app") if mac else programa(r"%ProgramFiles%\qBittorrent\qbittorrent.exe",
                                                                              CINEMA / "Abrir qBittorrent.lnk")},
-        {"id": "plex", "nome": "Plex Media Server (assistir na TV)", "via": "link", "link": "https://www.plex.tv/media-server-downloads/",
+        {"id": "plex", "nome": t("srv.plex_media_server_assistir"), "via": "link", "link": "https://www.plex.tv/media-server-downloads/",
          "ok": programa("/Applications/Plex Media Server.app") if mac else programa(
              r"%ProgramFiles%\Plex\Plex Media Server\Plex Media Server.exe", r"%ProgramFiles(x86)%\Plex\Plex Media Server\Plex Media Server.exe",
              CINEMA / "Abrir Plex Media Server.lnk")},
@@ -1215,9 +1220,9 @@ def cancelar(jid):
     if not j:
         return False
     if j["status"] == "fila":
-        atualiza(j, status="cancelado", detalhe="Removido da fila", fim=time.time())
+        atualiza(j, status="cancelado", detalhe=t("srv.removido_fila"), fim=time.time())
     elif j["status"] == "rodando":
-        atualiza(j, status="cancelando", detalhe="Cancelando")
+        atualiza(j, status="cancelando", detalhe=t("srv.cancelando"))
         p = procs.get(jid)
         if p:
             if MAC:
@@ -1240,10 +1245,10 @@ def escolher_mac(tipo, inicial=""):
     """Janela de escolha do próprio macOS (o tkinter não pode abrir fora da thread principal no Mac)."""
     onde = f' default location POSIX file "{inicial}"' if inicial and Path(inicial).exists() else ""
     if tipo == "pasta":
-        s = f'POSIX path of (choose folder with prompt "Escolha a pasta"{onde})'
+        s = f'POSIX path of (choose folder with prompt "{t("srv.escolha_pasta")}"{onde})'
     else:
         tipos = '{"mkv","mp4","avi","mpg","mpeg","mov","webm","m4v","ts"}' if tipo == "video" else '{"srt","ass","ssa"}'
-        s = (f'set l to choose file with prompt "Escolha os arquivos" of type {tipos} with multiple selections allowed{onde}\n'
+        s = (f'set l to choose file with prompt "{t("srv.escolha_arquivos")}" of type {tipos} with multiple selections allowed{onde}\n'
              'set r to ""\nrepeat with f in l\nset r to r & POSIX path of f & linefeed\nend repeat\nreturn r')
     r = subprocess.run(["osascript", "-e", 'try\ntell application "System Events" to activate\nend try', "-e", s],
                        capture_output=True, text=True, timeout=600)
@@ -1262,18 +1267,18 @@ def escolher(tipo, inicial=""):
         try:
             if tipo == "pasta":
                 r = filedialog.askdirectory(parent=root, initialdir=inicial or None,
-                                            title="Escolha a pasta")
+                                            title=t("srv.escolha_pasta"))
                 return [r] if r else []
             if tipo == "video":
-                tipos = [("Vídeos", "*.mkv *.mp4 *.avi *.mpg *.mpeg *.mov *.webm *.m4v *.ts"),
-                         ("Todos os arquivos", "*.*")]
-                titulo = "Escolha um ou mais filmes"
+                tipos = [(t("srv.videos"), "*.mkv *.mp4 *.avi *.mpg *.mpeg *.mov *.webm *.m4v *.ts"),
+                         (t("srv.todos_arquivos"), "*.*")]
+                titulo = t("srv.escolha_ou_mais_filmes")
             elif tipo == "legenda":
-                tipos = [("Legendas", "*.srt *.ass *.ssa"), ("Todos os arquivos", "*.*")]
-                titulo = "Escolha uma ou mais legendas"
+                tipos = [(t("srv.legendas"), "*.srt *.ass *.ssa"), (t("srv.todos_arquivos"), "*.*")]
+                titulo = t("srv.escolha_ou_mais_legendas")
             else:
-                tipos = [("Legendas SubRip", "*.srt"), ("Todos os arquivos", "*.*")]
-                titulo = "Escolha uma ou mais legendas"
+                tipos = [(t("srv.legendas_subrip"), "*.srt"), (t("srv.todos_arquivos"), "*.*")]
+                titulo = t("srv.escolha_ou_mais_legendas")
                 inicial = inicial or (str(pasta_legendas()) if pasta_legendas().exists() else "")
             r = filedialog.askopenfilenames(parent=root, filetypes=tipos, title=titulo,
                                             initialdir=inicial or None)
@@ -1285,7 +1290,7 @@ def escolher(tipo, inicial=""):
 def deepl_uso():
     chave = biblioteca.segredo("deepl")
     if not chave:
-        return {"ok": False, "erro": "sem chave. Coloque em Configurações."}
+        return {"ok": False, "erro": t("srv.sem_chave_coloque_configuracoes")}
     host = "api-free.deepl.com" if chave.endswith(":fx") else "api.deepl.com"
     req = urllib.request.Request(f"https://{host}/v2/usage",
                                  headers={"Authorization": f"DeepL-Auth-Key {chave}"})
@@ -1295,10 +1300,10 @@ def deepl_uso():
         return {"ok": True, "usado": d.get("character_count", 0), "limite": d.get("character_limit", 0)}
     except urllib.error.HTTPError as e:
         if e.code == 403:
-            return {"ok": False, "erro": "chave recusada. Confira a chave na sua conta DeepL."}
-        return {"ok": False, "erro": f"o DeepL respondeu com erro {e.code}."}
+            return {"ok": False, "erro": t("srv.chave_recusada_confira_chave")}
+        return {"ok": False, "erro": t("srv.deepl_respondeu_erro_code", code=e.code)}
     except Exception:
-        return {"ok": False, "erro": "sem conexão com o DeepL."}
+        return {"ok": False, "erro": t("srv.sem_conexao_deepl")}
 
 
 def pasta_downloads():
@@ -1313,24 +1318,24 @@ def testar_chave(servico):
     try:
         if servico == "tmdb":
             d = biblioteca.tmdb_get("/configuration")
-            return {"ok": bool(d), "msg": "TMDB conectado."}
+            return {"ok": bool(d), "msg": t("srv.tmdb_conectado")}
         if servico == "os":
             biblioteca.os_req("GET", "/infos/formats")
-            msg = "Chave do OpenSubtitles aceita."
+            msg = t("srv.chave_opensubtitles_aceita")
             if biblioteca.config().get("os_usuario"):
                 biblioteca._os_token["t"] = ""
                 biblioteca.os_login()
                 info = biblioteca.os_req("GET", "/infos/user", auth=True)
                 u = (info or {}).get("data") or {}
-                msg += f" Login ok: {u.get('remaining_downloads', '?')} downloads restantes hoje."
+                msg += t("srv.login_ok_v1_downloads", v1=u.get('remaining_downloads', '?'))
             return {"ok": True, "msg": msg}
         if servico in ("claude_cli", "codex_cli", "claude_api", "openai_api", "azure"):
             return testar_motor(servico)
     except RuntimeError as e:
         return {"ok": False, "msg": str(e)}
     except Exception as e:
-        return {"ok": False, "msg": f"Falhou: {e}"}
-    return {"ok": False, "msg": "Serviço desconhecido."}
+        return {"ok": False, "msg": t("srv.falhou_2", e=e)}
+    return {"ok": False, "msg": t("srv.servico_desconhecido")}
 
 
 def testar_motor(motor):
@@ -1351,9 +1356,9 @@ def testar_motor(motor):
                        env=dict(os.environ, PYTHONIOENCODING="utf-8"))
     if r.returncode != 0 or not sai.exists():
         erro = (r.stderr.decode("utf-8", "replace") or r.stdout.decode("utf-8", "replace")).strip().splitlines()
-        return {"ok": False, "msg": f"{MOTORES[motor]}: " + (erro[-1] if erro else "falhou")}
+        return {"ok": False, "msg": f"{nome_motor(motor)}: " + (erro[-1] if erro else t("srv.falhou_3"))}
     falas = [b.split("\n", 2)[-1].replace("\n", " ") for b in sai.read_text(encoding="utf-8").strip().split("\n\n")]
-    return {"ok": True, "msg": f"{MOTORES[motor]} funcionando ({time.time() - inicio:.0f} s): " + " / ".join(falas)}
+    return {"ok": True, "msg": t("srv.v1_funcionando_v2_s", v1=nome_motor(motor), v2=format(time.time() - inicio, '.0f')) + " / ".join(falas)}
 
 
 def trazer_para_frente(nome_pasta, antes):
@@ -1452,6 +1457,18 @@ def publico(j, com_log):
     return d
 
 
+def pagina():
+    """interface.html com os textos no idioma do app: {{chave}} vira o texto, {{@chave}} o texto pronto para atributo,
+    e <!--i18n--> leva os textos para o JavaScript (web/i18n.js)."""
+    import html
+    idi = textos.idioma()
+    base = {} if idi == textos.PADRAO else textos.textos(textos.PADRAO)
+    dados = json.dumps({"idioma": idi, "textos": textos.textos(idi), "base": base}, ensure_ascii=False).replace("</", "<\\/")
+    s = (CENTRAL / "interface.html").read_text(encoding="utf-8")
+    s = re.sub(r"\{\{(@?)([\w.-]+)\}\}", lambda m: html.escape(t(m[2]), quote=True) if m[1] else t(m[2]), s)
+    return s.replace("<!--i18n-->", f"<script>window.I18N={dados}</script>", 1)
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -1474,7 +1491,7 @@ class Handler(BaseHTTPRequestHandler):
         ultimo_ping = time.time()
         rota = self.path.split("?")[0]
         if rota in ("/", "/index.html"):
-            return self.enviar((CENTRAL / "interface.html").read_bytes(), tipo="text/html; charset=utf-8")
+            return self.enviar(pagina().encode("utf-8"), tipo="text/html; charset=utf-8")
         if rota == "/icone.ico" and (CENTRAL / "icone.ico").exists():
             return self.enviar((CENTRAL / "icone.ico").read_bytes(), tipo="image/x-icon")
         if rota == "/api/ping":
@@ -1584,7 +1601,7 @@ class Handler(BaseHTTPRequestHandler):
                     pendentes = {x["params"].get("ferramenta") for x in jobs.values()
                                  if x["tipo"] == "atualizar" and x["status"] in ("fila", "rodando")}
                 nomes = {f: n for f, n, _ in FERRAMENTAS}
-                ids = [novo_job("atualizar", f"Atualizar {nomes[a]}", ["Atualizar"], {"ferramenta": a},
+                ids = [novo_job("atualizar", t("srv.atualizar_v1", v1=nomes[a]), [t("srv.atualizar")], {"ferramenta": a},
                                 "ferramentas")["id"] for a in alvos if a not in pendentes]
                 return self.enviar({"ids": ids})
             if rota == "/api/complementos" and INSTALADO:
@@ -1592,7 +1609,7 @@ class Handler(BaseHTTPRequestHandler):
                     ja = any(x["tipo"] == "atualizar" and x["params"].get("ferramenta") == "modelo"
                              and x["status"] in ("fila", "rodando") for x in jobs.values())
                 if not ja and complementos.faltando():
-                    novo_job("atualizar", "Baixar o modelo de transcrição", ["Baixar"], {"ferramenta": "modelo"}, "ferramentas")
+                    novo_job("atualizar", t("srv.baixar_modelo_transcricao"), [t("srv.baixar")], {"ferramenta": "modelo"}, "ferramentas")
                 return self.enviar({"ok": True})
             if rota == "/api/config":
                 return self.enviar(biblioteca.atualizar_config(d))
@@ -1606,7 +1623,7 @@ class Handler(BaseHTTPRequestHandler):
                     rodando = any(x["tipo"] == "ler_biblioteca" and x["status"] in ("fila", "rodando") for x in jobs.values())
                 if rodando:
                     return self.enviar({"ids": []})
-                return self.enviar({"ids": [novo_job("ler_biblioteca", "Ler a biblioteca", ["Arquivos", "TMDB"], {},
+                return self.enviar({"ids": [novo_job("ler_biblioteca", t("srv.ler_biblioteca"), [t("srv.arquivos"), t("srv.tmdb")], {},
                                                      "biblioteca")["id"]]})
             if rota == "/api/organizar":
                 return self.enviar(organizador.criar(d))
@@ -1625,7 +1642,7 @@ class Handler(BaseHTTPRequestHandler):
             if rota == "/api/legendas/buscar":
                 f = next((x for x in biblioteca.biblioteca_publica()["filmes"] if x["id"] == d.get("id")), None)
                 if not f:
-                    return self.enviar({"erro": "Filme não encontrado."})
+                    return self.enviar({"erro": t("srv.filme_encontrado")})
                 idiomas = d.get("idiomas") or biblioteca.config()["idiomas_aceitos"]
                 try:
                     return self.enviar({"resultados": biblioteca.os_buscar(f, idiomas)})
@@ -1634,7 +1651,7 @@ class Handler(BaseHTTPRequestHandler):
             if rota == "/api/legendas/baixar":
                 f = next((x for x in biblioteca.biblioteca_publica()["filmes"] if x["id"] == d.get("id")), None)
                 if not f:
-                    return self.enviar({"erro": "Filme não encontrado."})
+                    return self.enviar({"erro": t("srv.filme_encontrado")})
                 try:
                     info = biblioteca.os_baixar(d.get("file_id"), Path(f["video"]), d.get("idioma") or "und")
                 except RuntimeError as e:
@@ -1683,7 +1700,7 @@ class Handler(BaseHTTPRequestHandler):
             if rota == "/api/copiar_erro":
                 j = jobs.get(d.get("id"))
                 if not j:
-                    return self.enviar({"ok": False, "erro": "Esta tarefa não está mais na Fila."})
+                    return self.enviar({"ok": False, "erro": t("srv.esta_tarefa_esta_mais")})
                 copiar_texto(texto_do_erro(j))
                 return self.enviar({"ok": True})
             if rota == "/api/limpar":
@@ -1704,7 +1721,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self.enviar({"ok": webbrowser.open(lnk)})
                     alvo_app = caminho_app(d["app"], lnk) if lnk else None
                     if not alvo_app:
-                        return self.enviar({"ok": False, "erro": "Atalho do aplicativo não encontrado."})
+                        return self.enviar({"ok": False, "erro": t("srv.atalho_aplicativo_encontrado")})
                     (subprocess.Popen(["open", str(alvo_app)]) if MAC else os.startfile(str(alvo_app)))
                     return self.enviar({"ok": True})
                 if d.get("editor"):
@@ -1725,18 +1742,18 @@ def criar_tarefas(d):
         urls = [u.strip() for u in re.split(r"\s+", d.get("url", "")) if u.strip().startswith("http")]
         pasta = limpa_caminho(d.get("pasta")) or str(Path.home() / "Downloads")
         if not urls:
-            return {"erro": "Cole pelo menos um link começando com http."}
+            return {"erro": t("srv.cole_pelo_menos_link")}
         for u in urls:
             params = {"url": u, "pasta": pasta, "formato": d.get("formato", "melhor"),
                       "legendas": bool(d.get("legendas")), "playlist": bool(d.get("playlist"))}
-            criadas.append(novo_job("baixar", u, ["Baixar"], params, "downloads")["id"])
+            criadas.append(novo_job("baixar", u, [t("srv.baixar")], params, "downloads")["id"])
         return {"ids": criadas}
     if tipo == "sincronizar":
         return criar_sincronias(d)
-    etapas = {"legendar": ["Transcrever", "Traduzir", "Pronto"],
-              "transcrever": ["Transcrever"], "traduzir": ["Traduzir"]}.get(tipo)
+    etapas = {"legendar": [t("srv.transcrever"), t("srv.traduzir"), t("srv.pronto")],
+              "transcrever": [t("srv.transcrever")], "traduzir": [t("srv.traduzir")]}.get(tipo)
     if not etapas:
-        return {"erro": "Tipo de tarefa desconhecido."}
+        return {"erro": t("srv.tipo_tarefa_desconhecido")}
     arquivos = d.get("arquivos") or []
     if isinstance(arquivos, str):
         arquivos = [a for a in arquivos.splitlines()]
@@ -1745,7 +1762,7 @@ def criar_tarefas(d):
         if not a:
             continue
         if not Path(a).is_file():
-            erros.append(f"Não encontrei: {a}")
+            erros.append(t("srv.encontrei", a=a))
             continue
         params = {k: d.get(k) for k in ("idioma", "origem", "destino", "formalidade", "chunk",
                                         "teste", "copiar_para_filme", "motor")}
@@ -1765,12 +1782,12 @@ def criar_tarefas(d):
 def criar_sincronias(d):
     video = limpa_caminho(d.get("video"))
     if not video:
-        return {"erro": "Escolha o arquivo do filme."}
+        return {"erro": t("srv.escolha_arquivo_filme")}
     if not Path(video).is_file():
-        return {"erro": f"Não encontrei o filme: {video}"}
+        return {"erro": t("srv.encontrei_filme_video", video=video)}
     metodos = [m for m in ("ffsubsync", "alass", "whisper") if m in (d.get("metodos") or [])]
     if not metodos:
-        return {"erro": "Marque pelo menos um método."}
+        return {"erro": t("srv.marque_pelo_menos_metodo")}
     legendas = d.get("legendas") or []
     if isinstance(legendas, str):
         legendas = legendas.splitlines()
@@ -1780,10 +1797,10 @@ def criar_sincronias(d):
         if not a:
             continue
         if not Path(a).is_file():
-            erros.append(f"Não encontrei: {a}")
+            erros.append(t("srv.encontrei", a=a))
             continue
         if Path(a).suffix.lower() not in EXT_LEG:
-            erros.append(f"Formato não suportado (use .srt ou .ass): {Path(a).name}")
+            erros.append(t("srv.formato_suportado_use_srt", name=Path(a).name))
             continue
         etapas = []
         if "ffsubsync" in metodos:
