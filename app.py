@@ -10,7 +10,26 @@ No Mac é igual, sem o ".exe", com uma diferença: o processo que o Finder abre 
 app com o painel já em segundo plano não faria nada), e o servidor roda à parte, por CentralMotor --servidor.
 """
 import multiprocessing
+import os
 import sys
+
+
+def usar_certificados():
+    """No Mac, o Python dentro do app não acha os certificados do sistema e todo download por https falha
+    (CERTIFICATE_VERIFY_FAILED). Aponta para o cacert.pem do certifi, que vai junto no app; os programas que o app
+    abre (yt-dlp, motor) herdam as variáveis."""
+    try:
+        import certifi
+        ca = certifi.where()
+        if os.path.isfile(ca):
+            os.environ.setdefault("SSL_CERT_FILE", ca)
+            os.environ.setdefault("REQUESTS_CA_BUNDLE", ca)
+    except Exception:
+        pass
+
+
+if sys.platform == "darwin":
+    usar_certificados()
 
 
 def painel_aberto():

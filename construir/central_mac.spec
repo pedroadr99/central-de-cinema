@@ -7,7 +7,7 @@ VERSAO = (RAIZ / "VERSAO").read_text(encoding="utf-8").strip()
 dados = [(str(RAIZ / n), ".") for n in ("interface.html", "icone.ico", "README.md", "VERSAO")]
 dados += [(str(RAIZ / "web"), "web"), (str(RAIZ / "tools" / "ferramentas.zip"), ".")]
 binarios, ocultos = [], ["servidor", "janela", "transcrever", "tradutor", "ingrid_chat"]
-for pacote in ("ffsubsync", "webview", "mlx", "mlx_whisper", "tiktoken"):
+for pacote in ("ffsubsync", "webview", "mlx", "mlx_whisper", "tiktoken", "certifi"):  # certifi: cacert.pem para o https
     d, b, h = collect_all(pacote)
     dados += d; binarios += b; ocultos += h
 ocultos = [h for h in ocultos if "torch" not in h and not h.startswith(("mlx.distributed", "mlx._distributed"))]
