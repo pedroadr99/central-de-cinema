@@ -5,7 +5,7 @@ import biblioteca
 AQUI = biblioteca.CENTRAL
 
 SITUACAO = {"ok": "legenda ok", "verificar": "legenda a verificar", "traduzir": "precisa traduzir",
-            "sem_legenda": "só o filme, sem legenda", "brasileiro": "filme brasileiro",
+            "sem_legenda": "só o filme, sem legenda", "nacional": "filme nacional (do país da pessoa, fora das checagens)",
             "ignorado": "pendência de legenda ignorada pela pessoa"}
 
 PERSONA = """Você é a Ingrid, a lanterninha do Kinoglaz, um app que organiza a biblioteca de filmes da pessoa no computador dela.

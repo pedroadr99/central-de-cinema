@@ -84,7 +84,9 @@ const PASSOS = [
       <small>Um filme com legenda num destes idiomas não aparece como pendência. O primeiro é o idioma para onde as traduções vão.</small></div>
     <div class="campo"><label>Idioma dos títulos dos filmes</label><div class="lin"><select data-k="idioma_titulos">${TITULOS.map(([v, n]) => `<option value="${v}" ${s.idioma_titulos === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
     <div class="campo"><label>Idioma dos pôsteres</label><div class="lin"><select data-k="idioma_posters">${POSTERS.map(([v, n]) => `<option value="${v}" ${s.idioma_posters === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-      <small>Quando não existir pôster nesse idioma, aparece o do idioma original.</small></div>`},
+      <small>Quando não existir pôster nesse idioma, aparece o do idioma original.</small></div>
+    <div class="campo"><label>De que país são os seus filmes nacionais?</label><div class="lin">${window.CCPaises ? window.CCPaises.campo(s.pais_nacional, 'data-pais') : ''}</div>
+      <small>Os filmes desse país ficam em Nacionais e não entram nas checagens de legenda. Escolha “Nenhum” para conferir todos.</small></div>`},
   {t: 'Chaves dos serviços', h: () => `<p>As duas são grátis e ficam guardadas criptografadas ${mac ? 'no Keychain do Mac' : 'pelo Windows'}, só para o seu usuário.</p>
     ${chave('tmdb', 'TMDB', 'Pôster, diretor, país e identificação dos filmes. Crie a conta em themoviedb.org > Configurações > API e copie a “chave da API”.', 'tmdb')}${guia('tmdb')}
     ${chave('os_chave', 'OpenSubtitles: chave da API', 'Para buscar legendas. Crie a conta em opensubtitles.com > Perfil > API consumers > New consumer.', 'os')}${guia('os')}
@@ -116,7 +118,7 @@ const FALAS = [
   ['explicando', 'Agora, onde mora cada coisa. Já deixei sugestões. A Entrada é a sala de espera: os arquivos passam por ela e seguem para a biblioteca.'],
   ['pensando', 'Você baixa por torrent? Se sim, me diz onde o qBittorrent salva os filmes. Eu mostro o que ajustar lá, e o torrent continua semeando.'],
   ['pensando', 'Como você gosta de achar os seus filmes? Por país, por década, por diretor... Embaixo eu mostro como fica o caminho de um filme.'],
-  ['explicando', 'Em que idiomas você aceita legenda? O primeiro da lista é o favorito: é para ele que eu traduzo quando faltar.'],
+  ['explicando', 'Em que idiomas você aceita legenda? O primeiro da lista é o favorito: é para ele que eu traduzo quando faltar. E me diga de que país são os seus filmes nacionais: esses eu não confiro.'],
   ['atenta', 'Hora das chaves. As duas são grátis, e eu mostro o caminho para criar cada uma. Aperte Testar, que eu confiro na hora.'],
   ['explicando', 'Quem vai traduzir as suas legendas? Se você já assina o Claude ou o ChatGPT, dá para usar a assinatura. Se não, o Azure tem um plano grátis.'],
   ['feliz', 'Tem Plex na TV? Então vale um minutinho: o filme organizado aparece sozinho no sofá. Se não usa, pode pular sem culpa.'],
@@ -141,6 +143,7 @@ function lerTela(){
   j.querySelectorAll('[data-k]').forEach(i => s[i.dataset.k] = i.value.trim());
   j.querySelectorAll('[data-seg]').forEach(i => { if (i.value.trim()) s.segredos[i.dataset.seg] = i.value.trim(); });
   const r = j.querySelector('input[name=asMotor]:checked'); if (r) s.tradutor = r.value;
+  const pa = j.querySelector('[data-pais]'); if (pa && window.CCPaises){ const c = window.CCPaises.codigo(pa.value); if (c !== null) s.pais_nacional = c; }
   const t = $('#asTor'); if (t) s.usaTorrent = t.checked;
   [['asVigia', 'vigia_ativo'], ['asInicio', 'iniciar_com_windows'], ['asSempre', 'vigia_sempre']].forEach(([id, k]) => { const c = $('#' + id); if (c) s[k] = c.checked; });
 }
@@ -148,7 +151,7 @@ async function salvar(fim){
   lerTela();
   const d = {biblioteca: s.biblioteca, entrada: s.entrada, vigiar: s.vigiar, legendas: s.legendas, os_usuario: s.os_usuario || '',
     tradutor: s.tradutor, azure_regiao: s.azure_regiao || '', idioma_titulos: s.idioma_titulos, idioma_posters: s.idioma_posters, idiomas_aceitos: s.aceitos,
-    estrutura: s.estrutura, segredos: s.segredos};
+    estrutura: s.estrutura, segredos: s.segredos, pais_nacional: s.pais_nacional};
   const origens = [{pasta: (s.entrada || '') + (mac ? '/' : '\\') + 'Vídeos', modo: 'mover'}];
   if (s.usaTorrent && s.torrents) origens.push({pasta: s.torrents, modo: 'link'});
   d.organizar_origens = origens;
@@ -202,7 +205,7 @@ async function abrir(){
   s = {biblioteca: cfg.biblioteca, entrada: cfg.entrada, vigiar: cfg.vigiar, legendas: cfg.legendas, os_usuario: cfg.os_usuario,
     tradutor: cfg.tradutor, azure_regiao: cfg.azure_regiao, idioma_titulos: cfg.idioma_titulos || 'en', idioma_posters: cfg.idioma_posters || 'original', aceitos: [...cfg.idiomas_aceitos],
     estrutura: cfg.estrutura ?? '{pais}', usaTorrent: !!torr, torrents: torr ? torr.pasta : '', vigia_ativo: cfg.vigia_ativo,
-    iniciar_com_windows: !!cfg.atalho_inicio, vigia_sempre: cfg.vigia_sempre !== false, segredos: {}};
+    iniciar_com_windows: !!cfg.atalho_inicio, vigia_sempre: cfg.vigia_sempre !== false, segredos: {}, pais_nacional: cfg.pais_nacional ?? 'BR'};
   passo = 0; await carregarProgs(); desenhar();
 }
 window.CCAssistente = abrir;

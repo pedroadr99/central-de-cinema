@@ -277,6 +277,7 @@ PADRAO = {
     "iniciar_com_windows": False,
     "vigia_sempre": True,
     "idiomas_aceitos": ["por", "eng"],
+    "pais_nacional": "BR",  # filmes deste país não entram nas checagens ("" = nenhum)
     "os_usuario": "",
     "tradutor": "codex_cli",
     "idioma_titulos": "en",
@@ -360,6 +361,9 @@ def atualizar_config(d):
             c[k] = str(d[k]).strip().strip('"')
     if "configurado" in d:
         c["configurado"] = bool(d["configurado"])
+    if "pais_nacional" in d:
+        cod = str(d["pais_nacional"] or "").strip().upper()
+        c["pais_nacional"] = cod if re.fullmatch(r"[A-Z]{2}", cod) else ""
     if "estrutura" in d:
         c["estrutura"] = str(d["estrutura"] or "").strip().strip("/\\") or "{pais}"
     if isinstance(d.get("organizar_origens"), list):
@@ -926,8 +930,20 @@ def marcar_sync(caminho, info):
         gravar_json(ESTADO_SYNC, _sync["dados"])
 
 
-def avaliar(f, aceitos):
-    """Hierarquia combinada com o Pedro: brasileiro > aceita e sincronizada > aceita sem verificar
+PAISES_EN = ler_json(CENTRAL / "web" / "paises.json", {})  # código ISO -> nome em inglês (o das pastas)
+
+
+def e_nacional(f, cod):
+    """Filme do país escolhido em Configurações (pela pasta ou pelo país de origem do TMDB)."""
+    if not cod:
+        return False
+    nomes = {cod.lower(), (PAISES_EN.get(cod) or "").lower()}
+    return (f.get("pais") or "").lower() in nomes or cod in (f.get("pais_origem") or []) or (
+        not f.get("pais_origem") and (f.get("paises_tmdb") or [None])[0] == cod)
+
+
+def avaliar(f, aceitos, nacional="BR"):
+    """Hierarquia combinada com o Pedro: nacional > aceita e sincronizada > aceita sem verificar
     > fora de sincronia > tem no idioma original (traduzir) > só o filme."""
     sync = estado_sync()
     for s in f["legendas"]:
@@ -938,10 +954,8 @@ def avaliar(f, aceitos):
                 s["sync"] = e.get("status")
                 s["sync_info"] = e.get("ajuste", "")
                 s["corrigida"] = e.get("corrigida", "")
-    brasileiro = f.get("pais") == "Brazil" or "BR" in (f.get("pais_origem") or []) or (
-        not f.get("pais_origem") and (f.get("paises_tmdb") or [None])[0] == "BR")
-    if brasileiro:
-        return "brasileiro"
+    if e_nacional(f, nacional):
+        return "nacional"
     aceitas = [s for s in f["legendas"] if s["idioma"] in aceitos]
     if aceitas:
         if any(s["tipo"] in ("embutida", "queimada") or s["sync"] == "ok" for s in aceitas):
@@ -990,7 +1004,7 @@ def biblioteca_publica():
         if q:  # legenda gravada na imagem, marcada à mão na ficha
             f["legendas"].insert(0, {"tipo": "queimada", "idioma": q, "nome": "gravada na imagem", "caminho": "", "formato": ""})
             f["queimada"] = q
-        f["status"] = avaliar(f, aceitos)
+        f["status"] = avaliar(f, aceitos, c.get("pais_nacional") or "")
         if f["status"] in PENDENTES and (corr.get(f.get("id")) or {}).get("ignorada"):
             f["pendencia"], f["status"] = f["status"], "ignorado"  # a pendência existe, mas a pessoa decidiu deixar para lá
         f["titulo_exibir"] = titulo_exibir(f, idioma)

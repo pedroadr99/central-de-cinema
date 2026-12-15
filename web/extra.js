@@ -6,10 +6,30 @@ const $ = s => document.querySelector(s);
 const el = $('#largo');
 
 const ROTULO = {ok: 'Legendados', verificar: 'Conferir sincronia', traduzir: 'Traduzir',
-  sem_legenda: 'Sem legenda', brasileiro: 'Nacionais', ignorado: 'Ignorados'};
-const SELO = {ok: 'legendado', verificar: 'conferir sincronia', traduzir: 'traduzir', sem_legenda: 'sem legenda', brasileiro: 'nacional', ignorado: 'pendência ignorada'};
+  sem_legenda: 'Sem legenda', nacional: 'Nacionais', ignorado: 'Ignorados'};
+const SELO = {ok: 'legendado', verificar: 'conferir sincronia', traduzir: 'traduzir', sem_legenda: 'sem legenda', nacional: 'nacional', ignorado: 'pendência ignorada'};
 const PENDENTE = {verificar: 'Conferir sincronia', traduzir: 'Traduzir', sem_legenda: 'Sem legenda'};  // o que o pôster avisa
-const ORDEM_STATUS = ['sem_legenda', 'traduzir', 'verificar', 'ok', 'brasileiro', 'ignorado'];
+const ORDEM_STATUS = ['sem_legenda', 'traduzir', 'verificar', 'ok', 'nacional', 'ignorado'];
+
+// países (código ISO -> nome em inglês, o das pastas); o nome na tela vem no idioma do app
+let PAISES = {};
+const nomesPais = (() => { try{ return new Intl.DisplayNames([document.documentElement.lang || 'pt-BR'], {type: 'region'}); }catch(_){ return null; } })();
+const nomePais = c => { if (!c) return ''; let n = ''; try{ n = nomesPais && nomesPais.of(c); }catch(_){} return n && n !== c ? n : (PAISES[c] || c); };
+const listaPaises = () => Object.keys(PAISES).map(c => [c, nomePais(c)]).sort((a, b) => a[1].localeCompare(b[1], document.documentElement.lang || 'pt-BR'));
+// campo com busca: escreve parte do nome e escolhe na lista
+function campoPais(atual, attrs){
+  return `<input type="search" ${attrs} list="lPaises" value="${esc(atual ? nomePais(atual) : 'Nenhum')}" placeholder="Digite para buscar" autocomplete="off">
+    <datalist id="lPaises"><option value="Nenhum">${listaPaises().map(([, n]) => `<option value="${esc(n)}">`).join('')}</datalist>`;
+}
+// nome digitado -> código ("" = nenhum; null = não achou)
+function codigoPais(nome){
+  nome = String(nome || '').trim().toLowerCase();
+  if (!nome || nome === 'nenhum') return '';
+  const a = listaPaises().find(([c, n]) => n.toLowerCase() === nome || c.toLowerCase() === nome || (PAISES[c] || '').toLowerCase() === nome);
+  return a ? a[0] : null;
+}
+const paisesProntos = fetch('/web/paises.json').then(r => r.json()).then(d => { PAISES = d; }).catch(() => {});
+window.CCPaises = {nome: nomePais, campo: campoPais, codigo: codigoPais};
 const TIPOS_BIB = ['ler_biblioteca', 'verificar', 'traduzir_filme', 'transcrever_filme', 'buscar_auto', 'identificar', 'organizar', 'desfazer_organizar'];
 
 let bib = null, cfg = null, filtro = {status: '', diretor: '', pais: '', decada: '', genero: '', idioma: '', qualidade: '', imagem: ''},
@@ -380,6 +400,7 @@ el.addEventListener('click', async e => {
       if (await perguntar(`Apagar a visão “${v.nome}”?`)){ cfg.visoes.splice(+del.dataset.del, 1); await api('/api/config', {visoes: cfg.visoes}); desenharBib(); } return; }
     const vi = t.closest('[data-vi]');
     if (vi){ const v = cfg.visoes[+vi.dataset.vi]; filtro = Object.assign({status: '', diretor: '', pais: '', decada: '', genero: '', idioma: '', qualidade: '', imagem: ''}, v.filtro);
+      if (filtro.status === 'brasileiro') filtro.status = 'nacional';
       busca = v.busca || ''; ordem = v.ordem || 'titulo'; visaoAtiva = v.nome; return desenharBib(); }
     if (t.closest('#bSalvarVisao')){
       const nome = await perguntarTexto('Nome da visão (ex.: Soviéticos sem legenda):'); if (!nome) return;
@@ -447,7 +468,7 @@ function abrirFicha(id, manter){
         <button class="btn2" data-fa="letterboxd" ${f.tmdb ? '' : 'disabled'} title="Abre a página deste filme no navegador">Ver no Letterboxd</button>
         <button class="btn2" data-fa="pasta">Abrir pasta do filme</button></div></div>
     <div><h2>${esc(f.titulo_exibir)} <span style="color:var(--mute);font-weight:400">(${esc(f.ano)})</span></h2>
-      <div class="orig" dir="auto">${esc([f.titulo_original, f.titulos && f.titulos.pt].filter((x, i, a) => x && x !== f.titulo_exibir && a.indexOf(x) === i).join(' · '))}${f.status === 'brasileiro' ? ' · filme brasileiro: sem checagens' : ''}
+      <div class="orig" dir="auto">${esc([f.titulo_original, f.titulos && f.titulos.pt].filter((x, i, a) => x && x !== f.titulo_exibir && a.indexOf(x) === i).join(' · '))}${f.status === 'nacional' ? ` · filme nacional (${esc(nomePais(cfg && cfg.pais_nacional))}): sem checagens` : ''}
         ${f.tmdb ? `<span style="color:var(--dim)"> · TMDB ${esc(f.tmdb)}${f.corrigido ? ' (corrigido por você)' : ''}</span>` : ''}</div>
       <div id="fPainel">${painelHtml(f)}</div>
       <div class="info">${info}</div>
@@ -820,9 +841,11 @@ async function desenharConfig(){
       ${cfg.windows ? '' : `<label class="liga" style="margin-top:6px"><input type="checkbox" id="cInicio" ${cfg.atalho_inicio ? 'checked' : ''}> Abrir em segundo plano quando o computador ligar (para a vigia da Entrada funcionar sem você abrir o painel)</label>`}</div>
     <div class="bloco hide" data-bloco="cfg-modelo" id="cModelo"></div>
     <div class="bloco" data-bloco="cfg-idiomas"><h3>Idiomas de legenda aceitos</h3>
-      <p style="color:var(--mute);font-size:15px;margin:0 0 6px">Um filme com legenda num destes idiomas não aparece como pendência. O primeiro é o idioma para onde as traduções vão. Filmes brasileiros nunca entram nas checagens.</p>
+      <p style="color:var(--mute);font-size:15px;margin:0 0 6px">Um filme com legenda num destes idiomas não aparece como pendência. O primeiro é o idioma para onde as traduções vão.</p>
       <div class="idiomas" id="cAceitos">${aceitos.map((c, i) => `<span class="chip on" data-tira="${c}"><b>${i + 1}</b>${esc(cfg.nomes_idiomas[c] || c)}<i>×</i></span>`).join('')}</div>
-      <select id="cAdd"><option value="">+ Adicionar idioma</option>${todos.filter(([c]) => !aceitos.includes(c)).map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select></div>
+      <select id="cAdd"><option value="">+ Adicionar idioma</option>${todos.filter(([c]) => !aceitos.includes(c)).map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select>
+      <div class="campo" style="margin-top:16px"><label>País dos filmes nacionais</label><div class="lin">${campoPais(cfg.pais_nacional, 'id="cPais"')}</div>
+        <small>Filmes deste país ficam em Nacionais e não entram nas checagens de legenda. Escolha “Nenhum” para conferir todos.</small></div></div>
     <div class="bloco" data-bloco="cfg-chaves"><h3>Chaves</h3>
       ${campoChave('tmdb', 'TMDB: chave de API ou token de leitura', 'Grátis em themoviedb.org → Configurações → API. Traz pôster, diretor, gênero e idioma original.', 'tmdb')}${window.CCGuia ? CCGuia('tmdb') : ''}
       ${campoChave('os_chave', 'OpenSubtitles: chave de API (Api Key)', 'Grátis em opensubtitles.com → Perfil → API consumers → New consumer.', 'os')}${window.CCGuia ? CCGuia('os') : ''}
@@ -907,6 +930,11 @@ el.addEventListener('change', async e => {
   if (e.target.id === 'cAdd' && e.target.value){ await api('/api/config', {idiomas_aceitos: cfg.idiomas_aceitos.concat([e.target.value])}); carregarBib(); desenharConfig(); }
   if (e.target.dataset.cfg === 'idioma_titulos'){ await api('/api/config', {idioma_titulos: e.target.value}); await carregarBib(); }
   if (e.target.dataset.cfg === 'idioma_posters'){ await api('/api/config', {idioma_posters: e.target.value}); await carregarBib(); await api('/api/biblioteca/ler', {}); CC.atualizar(); }
+  if (e.target.id === 'cPais'){
+    const c = codigoPais(e.target.value);
+    if (c === null){ e.target.value = nomePais(cfg.pais_nacional) || 'Nenhum'; return; }
+    await api('/api/config', {pais_nacional: c}); await carregarCfg(); await carregarBib(); return;
+  }
   if (e.target.id === 'cInicio'){ await api('/api/config', {iniciar_com_windows: e.target.checked}); }
 });
 async function salvarConfig(quieto){
@@ -934,6 +962,11 @@ function salvarLayout(){ clearTimeout(salvarT); salvarT = setTimeout(() => api('
 const editando = () => document.body.classList.contains('editando');
 
 function migrarLayout(){
+  // 1.3.8: a aba Nacionais tinha a chave "brasileiro"
+  const troca = l => Array.isArray(l) ? l.map(x => x === 'brasileiro' ? 'nacional' : x) : l;
+  if (layout.ordem && layout.ordem.pend) layout.ordem.pend = troca(layout.ordem.pend);
+  if (layout.ocultos && layout.ocultos.pend) layout.ocultos.pend = troca(layout.ocultos.pend);
+  if (layout.textos && layout.textos['aba.brasileiro'] != null){ layout.textos['aba.nacional'] = layout.textos['aba.brasileiro']; delete layout.textos['aba.brasileiro']; }
   // versão anterior guardava só os blocos da Biblioteca
   if (layout.blocos){
     layout.ordem = layout.ordem || {}; layout.ocultos = layout.ocultos || {};
@@ -1325,7 +1358,7 @@ window.CCX = {mostrar(v){
   layout = await api('/api/layout').catch(() => ({})) || {};
   migrarLayout();
   aplicarLayout();
-  await Promise.all([carregarCfg(), carregarBib()]);
+  await Promise.all([carregarCfg(), carregarBib(), paisesProntos]);
   if (['biblioteca', 'entrada', 'config', 'organizar'].includes(CC.vista)) CC.mostrar(CC.vista);
   vigiarFila();
   setInterval(vigiarFila, 3000);
