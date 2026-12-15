@@ -3,11 +3,15 @@
 # ainda não tiver .dmg na página Releases, publica. Para trocar o .dmg de uma versão já publicada: aba Actions >
 # "App de Mac" > Run workflow, marcando "substituir".
 # Se o GitHub estiver sem Mac livre ("not acquired by Runner"), é só rodar de novo mais tarde (aba Actions, ou um push que mexa apenas neste arquivo).
+# Além disso, a cada 3 horas ele tenta sozinho, só enquanto a versão do VERSAO ainda não tiver .dmg publicado
+# (a checagem roda numa máquina Linux, que sempre tem vaga; com o .dmg publicado, nada roda no Mac).
 name: App de Mac
 on:
   push:
     branches: [main]
     paths: ["**.py", "web/**", "interface.html", "VERSAO", "construir/*mac*", "construir/teste_comum.py", "!construir/testar_windows.py", ".github/workflows/mac.yml"]
+  schedule:
+    - cron: "17 */3 * * *"
   workflow_dispatch:
     inputs:
       substituir:
@@ -18,9 +22,28 @@ permissions:
   contents: write
 concurrency:
   group: mac
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}  # a tentativa automática não derruba uma montagem em andamento
 jobs:
+  falta:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    outputs:
+      dmg: ${{ steps.ver.outputs.dmg }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(tr -d ' \r\n' < VERSAO)
+          if gh release view "v$V" --json assets -q '.assets[].name' 2>/dev/null | grep -q -- '-Mac.dmg'; then
+            echo "dmg=sim" >> "$GITHUB_OUTPUT"; echo "::notice title=Mac::A versão $V já tem .dmg publicado: nada a fazer."
+          else
+            echo "dmg=nao" >> "$GITHUB_OUTPUT"
+          fi
   mac:
+    needs: falta
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.falta.outputs.dmg == 'nao') }}
     runs-on: macos-15  # o macos-26 ficou sem máquina livre várias vezes; o app continua valendo do macOS 14 em diante (conferido em "Montar o app")
     timeout-minutes: 90
     steps:
