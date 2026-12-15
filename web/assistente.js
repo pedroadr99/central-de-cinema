@@ -49,8 +49,8 @@ const PASSOS = [
       <ol><li>${T('as.tor_salvar', {pasta: esc((s.entrada || '') + (mac ? '/' : '\\') + VIDEOS)})}</li>
         <li>${T('as.tor_monitorar', {pasta: esc((s.entrada || '') + (mac ? '/' : '\\') + 'Torrents')})}</li></ol></div></div>`},
   {id: 'estr', t: T('as.estr_t'), h: () => `<p>${T('as.estr_x')}</p>
-    <div class="chips">${[['{pais}', 'pais'], ['{decada}', 'decada'], ['{decada}/{pais}', 'decada_pais'], ['{diretor}', 'diretor'], ['{genero}', 'genero'], ['', 'nada']].map(([v, n]) =>
-      `<span class="chip ${s.estrutura === v ? 'on' : ''}" data-estr="${esc(v)}">${T('as.e_' + n)}</span>`).join('')}</div>
+    <div class="lin"><select id="asEstr">${[['{pais}', 'pais'], ['{decada}', 'decada'], ['{decada}/{pais}', 'decada_pais'], ['{diretor}', 'diretor'], ['{genero}', 'genero'], ['', 'nada']].map(([v, n]) =>
+      `<option value="${esc(v)}" ${s.estrutura === v ? 'selected' : ''}>${T('as.e_' + n)}</option>`).join('')}</select></div>
     <p class="exemplo">${T('as.exemplo')} <code>${esc(exemploEstrutura())}</code></p>
     <p style="color:var(--mute);font-size:13px">${T('as.estr_rodape')}</p>`},
   {id: 'idiomas', t: T('as.idiomas_t'), h: () => `<div class="campo"><label>${T('as.aceitos')}</label>
@@ -132,14 +132,13 @@ function desenhar(){
       <button class="btn2 forte" data-as="seguir">${T(passo === 1 ? 'as.comecar' : passo === PASSOS.length - 1 ? 'as.concluir' : 'as.proximo')}</button></div></div>`;
 }
 async function clique(e){
-  const b = e.target.closest('[data-as], [data-pasta], [data-estr], [data-teste], [data-tira], [data-idioma]'); if (!b) return;
+  const b = e.target.closest('[data-as], [data-pasta], [data-teste], [data-tira], [data-idioma]'); if (!b) return;
   if (b.dataset.idioma){
     // o idioma muda todos os textos: salva e recarrega a página no passo seguinte
     await api('/api/config', {idioma_app: b.dataset.idioma});
     const u = new URL(location.href); u.searchParams.set('assistente', '1'); location.href = u.href; return;
   }
   if (b.dataset.pasta){ lerTela(); const r = await api('/api/escolher', {tipo: 'pasta', inicial: s[b.dataset.pasta] || ''}); const c = (r.caminhos || [])[0]; if (c){ s[b.dataset.pasta] = c; desenhar(); } return; }
-  if (b.dataset.estr != null){ lerTela(); s.estrutura = b.dataset.estr; return desenhar(); }
   if (b.dataset.tira){ lerTela(); if (s.aceitos.length > 1) s.aceitos = s.aceitos.filter(c => c !== b.dataset.tira); return desenhar(); }
   if (b.dataset.teste){
     e.preventDefault(); await salvar(false);
@@ -162,12 +161,14 @@ async function clique(e){
   }
 }
 function mudou(e){
+  if (e.target.id === 'asEstr'){ lerTela(); s.estrutura = e.target.value; return desenhar(); }
   if (e.target.id === 'asAdd' && e.target.value){ lerTela(); s.aceitos.push(e.target.value); return desenhar(); }
   if (e.target.id === 'asTor' || e.target.name === 'asMotor'){ lerTela(); desenhar(); }
 }
 async function carregarProgs(){ try{ progs = (await api('/api/programas')).programas; } catch(_){ progs = []; } }
 async function abrir(){
   cfg = await api('/api/config');
+  if (window.CCPaises && window.CCPaises.pronto) await window.CCPaises.pronto;
   s = {biblioteca: cfg.biblioteca, entrada: cfg.entrada, vigiar: cfg.vigiar, legendas: cfg.legendas, os_usuario: cfg.os_usuario,
     tradutor: cfg.tradutor, azure_regiao: cfg.azure_regiao, idioma_titulos: cfg.idioma_titulos || 'en', idioma_posters: cfg.idioma_posters || 'original', aceitos: [...cfg.idiomas_aceitos],
     estrutura: cfg.estrutura ?? '{pais}', usaTorrent: cfg.usa_torrent ?? (cfg.organizar_origens || []).some(o => o.modo === 'link'), vigia_ativo: cfg.vigia_ativo,
@@ -177,6 +178,8 @@ async function abrir(){
 window.CCAssistente = abrir;
 window.CCGuia = guia;
 const pedido = new URLSearchParams(location.search).get('assistente');
+// tira o ?assistente da barra: recarregar a página (ex.: trocar o idioma em Configurações) não reabre o assistente
+if (pedido != null){ const u = new URL(location.href); u.searchParams.delete('assistente'); history.replaceState(null, '', u.href); }
 if (pedido != null) abrir().then(async () => { passo = Math.max(0, Math.min(PASSOS.length - 1, +pedido || 0)); if (PASSOS[passo].id === 'progs') await carregarProgs(); desenhar(); });
 else api('/api/config').then(c => { if (c && c.configurado === false) abrir(); }).catch(() => {});
 })();

@@ -1,4 +1,4 @@
-// Biblioteca, Entrada, Configurações e modo de edição do layout.
+// Biblioteca, Entrada, Organizar e Configurações.
 (() => {
 const CC = window.CC;
 const {api, esc} = CC;
@@ -17,20 +17,23 @@ let PAISES = {};
 const nomesPais = (() => { try{ return new Intl.DisplayNames([LOC], {type: 'region'}); }catch(_){ return null; } })();
 const nomePais = c => { if (!c) return ''; let n = ''; try{ n = nomesPais && nomesPais.of(c); }catch(_){} return n && n !== c ? n : (PAISES[c] || c); };
 const listaPaises = () => Object.keys(PAISES).map(c => [c, nomePais(c)]).sort((a, b) => a[1].localeCompare(b[1], LOC));
-// campo com busca: escreve parte do nome e escolhe na lista
+// lista suspensa com todos os países, em ordem alfabética no idioma do app, "Nenhum" no topo
 function campoPais(atual, attrs){
-  return `<input type="search" ${attrs} list="lPaises" value="${esc(atual ? nomePais(atual) : T('pais.nenhum'))}" placeholder="${esc(T('pais.buscar'))}" autocomplete="off">
-    <datalist id="lPaises"><option value="${esc(T('pais.nenhum'))}">${listaPaises().map(([, n]) => `<option value="${esc(n)}">`).join('')}</datalist>`;
+  const lista = listaPaises();
+  if (atual && !lista.some(([c]) => c === atual)) lista.unshift([atual, nomePais(atual)]);
+  return `<select ${attrs}><option value="" ${atual ? '' : 'selected'}>${esc(T('pais.nenhum'))}</option>${lista.map(([c, n]) =>
+    `<option value="${esc(c)}" ${c === atual ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
 }
-// nome digitado -> código ("" = nenhum; null = não achou)
+// valor escolhido (ou nome digitado) -> código ("" = nenhum; null = não achou)
 function codigoPais(nome){
+  if (/^[A-Z]{2}$/.test(nome || '')) return nome;  // valor da lista suspensa
   nome = String(nome || '').trim().toLowerCase();
   if (!nome || nome === 'nenhum' || nome === T('pais.nenhum').toLowerCase()) return '';
   const a = listaPaises().find(([c, n]) => n.toLowerCase() === nome || c.toLowerCase() === nome || (PAISES[c] || '').toLowerCase() === nome);
   return a ? a[0] : null;
 }
 const paisesProntos = fetch('/web/paises.json').then(r => r.json()).then(d => { PAISES = d; }).catch(() => {});
-window.CCPaises = {nome: nomePais, campo: campoPais, codigo: codigoPais};
+window.CCPaises = {nome: nomePais, campo: campoPais, codigo: codigoPais, pronto: paisesProntos};
 const TIPOS_BIB = ['ler_biblioteca', 'verificar', 'traduzir_filme', 'transcrever_filme', 'buscar_auto', 'identificar', 'organizar', 'desfazer_organizar'];
 
 let bib = null, cfg = null, filtro = {status: '', diretor: '', pais: '', decada: '', genero: '', idioma: '', qualidade: '', imagem: ''},
@@ -676,6 +679,7 @@ let org = null, orgMarcados = null, orgPlano = null, orgCorrigir = null, orgPrev
 const ST_ORG = {certo: [T('org.st_certo'), 'bom'], provavel: [T('org.st_provavel'), 'bom'], conferir: [T('org.st_conferir'), 'ruim'], serie: [T('org.st_serie'), ''],
   duplicado: [T('org.st_duplicado'), '']};
 async function carregarOrg(){ org = await api('/api/organizar'); return org; }
+const ORG_MODELOS = [['{pais}', 'org.mod_pais'], ['{decada}/{pais}', 'org.mod_decada'], ['{diretor}', 'org.mod_diretor']];
 function marcadoPadrao(it){ return ['certo', 'provavel'].includes(it.status) && !it.na_biblioteca && !it.ja_existe && !!it.destino; }
 function curto(c){ const raiz = (cfg && cfg.biblioteca) || ''; return raiz && c && c.toLowerCase().startsWith(raiz.toLowerCase()) ? c.slice(raiz.length).replace(/^[\\/]/, '') : c; }
 
@@ -745,8 +749,10 @@ function desenharOrg(){
     <div class="bloco" data-bloco="org-estrutura"><h3>${T('org.estrutura')}</h3>
       <p style="color:var(--mute);font-size:15px;margin:0 0 8px">${T('org.estrutura_txt')}</p>
       <div class="lin"><input type="text" id="oEstr" value="${esc(org.estrutura)}"><button class="btn2" data-oa="salvarEstr">${T('cfg.salvar')}</button></div>
-      <div class="chips" style="margin-top:8px">${Object.entries(org.tokens).map(([k, v]) => `<span class="chip" data-tok="${k}" title="${esc(v)}">{${k}} ${esc(v)}</span>`).join('')}
-        <span class="chip" data-omod="{pais}">${T('org.mod_pais')}</span><span class="chip" data-omod="{decada}/{pais}">${T('org.mod_decada')}</span><span class="chip" data-omod="{diretor}">${T('org.mod_diretor')}</span></div>
+      <div class="lin" style="margin-top:8px;gap:10px;flex-wrap:wrap">
+        <label class="campo-mini">${T('org.modelo')} <select id="oModelo">${ORG_MODELOS.map(([v, k]) => `<option value="${esc(v)}" ${org.estrutura === v ? 'selected' : ''}>${T(k)}</option>`).join('')}
+          <option value="*" ${ORG_MODELOS.some(([v]) => v === org.estrutura) ? '' : 'selected'}>${T('org.mod_pers')}</option></select></label>
+        <label class="campo-mini">${T('org.add_nivel')} <select id="oNivel"><option value="">${T('org.escolha')}</option>${Object.entries(org.tokens).map(([k, v]) => `<option value="${k}">${esc(v)} · {${k}}</option>`).join('')}</select></label></div>
       <div class="previa" id="oPrev">${(orgPrevia || []).map(x => `<div>${esc(x)}</div>`).join('')}</div></div>
     <div class="bloco" data-bloco="org-reorg"><h3>${T('org.reorg')}</h3>
       <p style="color:var(--mute);font-size:15px;margin:0 0 8px">${T('org.reorg_txt')}</p>
@@ -782,9 +788,17 @@ el.addEventListener('input', e => {
     const l = $('#oParLista'); if (l) l.replaceWith(tmp.querySelector('#oParLista')); return;
   }
   if (CC.vista !== 'organizar' || e.target.id !== 'oEstr') return;
+  const m = $('#oModelo'); if (m) m.value = ORG_MODELOS.some(([x]) => x === e.target.value) ? e.target.value : '*';
   clearTimeout(previaT); previaT = setTimeout(atualizarPrevia, 250);
 });
 el.addEventListener('change', e => {
+  if (CC.vista === 'organizar' && (e.target.id === 'oModelo' || e.target.id === 'oNivel')){
+    const i = $('#oEstr'), v = e.target.value;
+    if (e.target.id === 'oModelo'){ if (v !== '*') i.value = v; }
+    else if (v){ i.value = (i.value ? i.value.replace(/\/?$/, '/') : '') + '{' + v + '}'; e.target.value = ''; }
+    const m = $('#oModelo'); if (m) m.value = ORG_MODELOS.some(([x]) => x === i.value) ? i.value : '*';
+    atualizarPrevia(); return;
+  }
   if (CC.vista !== 'organizar' || !e.target.hasAttribute('data-om')) return;
   const v = e.target.closest('[data-ov]').dataset.ov;
   if (e.target.checked) orgMarcados.add(v); else orgMarcados.delete(v);
@@ -792,8 +806,6 @@ el.addEventListener('change', e => {
 });
 el.addEventListener('click', async e => {
   if (CC.vista !== 'organizar') return;
-  const tok = e.target.closest('[data-tok], [data-omod]');
-  if (tok){ const i = $('#oEstr'); i.value = tok.dataset.omod || (i.value ? i.value.replace(/\/?$/, '/') : '') + '{' + tok.dataset.tok + '}'; atualizarPrevia(); return; }
   const b = e.target.closest('[data-oa]'); if (!b) return;
   const a = b.dataset.oa, item = b.closest('[data-ov]'), video = item && item.dataset.ov;
   const it = video && org.itens.find(x => x.video === video);
@@ -873,7 +885,7 @@ function campoChave(id, rotulo, ajuda, servico){
     <small>${ajuda}</small></div>`;
 }
 async function desenharConfig(){
-  await carregarCfg();
+  await Promise.all([carregarCfg(), paisesProntos]);
   const aceitos = cfg.idiomas_aceitos;
   const todos = Object.entries(cfg.nomes_idiomas).sort((a, b) => a[1].localeCompare(b[1], LOC));
   el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="cfg.titulo">${T('cfg.titulo')}</h2>
@@ -881,8 +893,7 @@ async function desenharConfig(){
     <div class="acoes"><button class="btn2" id="cAssist">${T('cfg.assistente')}</button></div></div>
     <div class="bloco" data-bloco="cfg-tema"><h3>${T('cfg.tema')}</h3><div class="temas">${TEMAS.map(([v, n]) =>
       `<button class="tema ${(layout.tema || '') === v ? 'on' : ''}" data-escolher-tema="${v}"><span class="amostra" data-amostra="${v || 'cinema'}"><i></i><i></i><i></i></span>${n}</button>`).join('')}</div>
-      <div class="tema-ed"><div><b>${T('cfg.personalizar')}</b><small>${T('cfg.personalizar_txt')}</small></div>
-        <button class="btn2" data-lay="editar">${T(editando() ? 'cfg.sair_edicao' : 'cfg.editar_layout')}</button></div></div>
+</div>
     ${window.Ingrid ? window.Ingrid.blocoConfig() : ''}
     <div class="bloco" data-bloco="cfg-pastas"><h3>${T('cfg.pastas')}</h3>
       ${['biblioteca', 'entrada', 'vigiar', 'legendas'].map(k => [k, T('cfg.p_' + k)]).map(([k, r]) =>
@@ -982,10 +993,10 @@ el.addEventListener('change', async e => {
   if (e.target.id === 'cAdd' && e.target.value){ await api('/api/config', {idiomas_aceitos: cfg.idiomas_aceitos.concat([e.target.value])}); carregarBib(); desenharConfig(); }
   if (e.target.dataset.cfg === 'idioma_titulos'){ await api('/api/config', {idioma_titulos: e.target.value}); await carregarBib(); }
   if (e.target.dataset.cfg === 'idioma_posters'){ await api('/api/config', {idioma_posters: e.target.value}); await carregarBib(); await api('/api/biblioteca/ler', {}); CC.atualizar(); }
-  if (e.target.id === 'cIdiomaApp'){ await api('/api/config', {idioma_app: e.target.value}); const u = new URL(location.href); u.searchParams.set('vista', 'config'); location.href = u.href; return; }
+  if (e.target.id === 'cIdiomaApp'){ await api('/api/config', {idioma_app: e.target.value}); const u = new URL(location.href); u.searchParams.delete('assistente'); u.searchParams.set('vista', 'config'); location.href = u.href; return; }
   if (e.target.id === 'cPais'){
     const c = codigoPais(e.target.value);
-    if (c === null){ e.target.value = nomePais(cfg.pais_nacional) || T('pais.nenhum'); return; }
+    if (c === null){ e.target.value = cfg.pais_nacional || ''; return; }
     await api('/api/config', {pais_nacional: c}); await carregarCfg(); await carregarBib(); return;
   }
   if (e.target.id === 'cInicio'){ await api('/api/config', {iniciar_com_windows: e.target.checked}); }
@@ -1002,41 +1013,19 @@ async function salvarConfig(quieto){
   else el.querySelectorAll('[data-seg]').forEach(i => i.value = '');
 }
 
-// ------------------------------------------------------------ editor de layout (cores, textos, blocos e cards)
+// ------------------------------------------------------------ tema
+// Até a 1.3.8 havia um editor de layout (cores, fontes, textos e ordem dos blocos). Na 1.4.0 os temas ficaram
+// fechados: do layout.json só vale o tema escolhido.
 let layout = {};
-const VARS = ['bg', 'side', 'panel', 'panel2', 'line', 'ink', 'mute', 'dim', 'seat', 'lamp', 'ok', 'bad'].map(v => ['--' + v, T('lay.cor_' + v)]);
-const FONTES = [['', T('lay.fonte_padrao')], ['"Segoe UI",system-ui,sans-serif', 'Segoe UI'], ['Bahnschrift,"Segoe UI",sans-serif', 'Bahnschrift'], ['Georgia,serif', 'Georgia'],
-  ['"Cascadia Code",Consolas,monospace', 'Cascadia'], ['Verdana,sans-serif', 'Verdana'], ['"Trebuchet MS",sans-serif', 'Trebuchet'],
-  ['"Segoe UI Variable Display","Segoe UI",sans-serif', 'Segoe UI Display'], ['Candara,"Segoe UI",sans-serif', 'Candara']];
-const MEDIDAS = [['tamanho', '--tam', T('lay.tamanho'), 13, 20, 1, 16, 'px'], ['poster', '--poster', T('lay.poster'), 100, 260, 10, 150, 'px']];
 let salvarT = null;
-function salvarLayout(){ clearTimeout(salvarT); salvarT = setTimeout(() => api('/api/layout', layout), 400); }
-const editando = () => document.body.classList.contains('editando');
-
-function migrarLayout(){
-  // 1.3.8: a aba Nacionais tinha a chave "brasileiro"
-  const troca = l => Array.isArray(l) ? l.map(x => x === 'brasileiro' ? 'nacional' : x) : l;
-  if (layout.ordem && layout.ordem.pend) layout.ordem.pend = troca(layout.ordem.pend);
-  if (layout.ocultos && layout.ocultos.pend) layout.ocultos.pend = troca(layout.ocultos.pend);
-  if (layout.textos && layout.textos['aba.brasileiro'] != null){ layout.textos['aba.nacional'] = layout.textos['aba.brasileiro']; delete layout.textos['aba.brasileiro']; }
-  // versão anterior guardava só os blocos da Biblioteca
-  if (layout.blocos){
-    layout.ordem = layout.ordem || {}; layout.ocultos = layout.ocultos || {};
-    if (layout.blocos.ordem) layout.ordem['vista:biblioteca'] = layout.blocos.ordem;
-    if (layout.blocos.ocultos) layout.ocultos['vista:biblioteca'] = layout.blocos.ocultos;
-    delete layout.blocos;
-  }
-}
+function salvarLayout(){ clearTimeout(salvarT); salvarT = setTimeout(() => api('/api/layout', {tema: layout.tema || ''}), 400); }
+const editando = () => false;
+function migrarLayout(){ layout = {tema: layout.tema || ''}; }
 
 const TEMAS = [['', T('tema.cinema')], ['cinemateca', T('tema.cinemateca')], ['escuro', T('tema.escuro')], ['papel', T('tema.papel')],
   ['mosfilm', 'Mosfilm'], ['technicolor', 'Technicolor'], ['noir', 'Noir'], ['giallo', 'Giallo'], ['neon', 'Neon'],
   ['budapeste', 'O Grande Hotel Budapeste'], ['twinpeaks', 'The Black Lodge'], ['swan', 'The Swan']];
 function aplicarLayout(){
-  const r = document.documentElement.style;
-  for (const [v] of VARS) r.removeProperty(v);
-  ['--fonte', ...MEDIDAS.map(m => m[1])].forEach(v => r.removeProperty(v));
-  for (const [k, v] of Object.entries(layout.cores || {})) r.setProperty(k, v);
-  if (layout.fonte) r.setProperty('--fonte', layout.fonte);
   const tema = new URLSearchParams(location.search).get('tema') ?? layout.tema;  // ?tema=... só para ver, sem salvar
   const raiz = document.documentElement;
   if (tema && TEMAS.some(([v]) => v === tema)) raiz.dataset.tema = tema; else delete raiz.dataset.tema;
@@ -1046,231 +1035,8 @@ function aplicarLayout(){
     // janela própria (pywebview): pinta a barra de título do Windows
     const pinta = () => window.pywebview && window.pywebview.api && window.pywebview.api.cor_barra(fundo);
     if (window.pywebview && window.pywebview.api) pinta(); else window.addEventListener('pywebviewready', pinta, {once: true}); }
-  for (const [k, v, , , , , , un] of MEDIDAS) if (layout[k]) r.setProperty(v, layout[k] + un);
-  // menu: ordem e itens escondidos
-  const nav = $('#nav');
-  const botoes = [...nav.querySelectorAll('button[data-v]')];
-  if (layout.nav && layout.nav.ordem){
-    const frag = document.createDocumentFragment();
-    layout.nav.ordem.forEach(v => { const b = botoes.find(x => x.dataset.v === v); if (b) frag.appendChild(b); });
-    botoes.filter(b => !layout.nav.ordem.includes(b.dataset.v)).forEach(b => frag.appendChild(b));
-    nav.insertBefore(frag, nav.firstChild);
-  }
-  const ocultos = (layout.nav && layout.nav.ocultos) || [];
-  botoes.forEach(b => b.classList.toggle('oculto', ocultos.includes(b.dataset.v)));
-  aplicarTextos();
 }
-function aplicarTextos(){
-  document.querySelectorAll('[data-txt]').forEach(n => {
-    if (n.dataset.orig == null) n.dataset.orig = n.textContent;
-    const t = (layout.textos || {})[n.dataset.txt];
-    if (document.activeElement !== n) n.textContent = t != null ? t : n.dataset.orig;
-  });
-  if (editando()) ligarTextos(true);
-}
-
-// grupos que podem ser reordenados: blocos de cada tela e os cards de pendência
-function grupos(){
-  const out = [];
-  const v = CC.vista;
-  if (['biblioteca', 'entrada', 'config', 'organizar'].includes(v)) { const pai = el.querySelector(':scope > .corpo-bib') || el;
-    out.push({id: 'vista:' + v, pai, itens: [...pai.querySelectorAll(':scope > [data-bloco]')], chave: n => n.dataset.bloco, bloco: true}); }
-  const pend = el.querySelector('.pend');
-  if (pend) out.push({id: 'pend', pai: pend, itens: [...pend.querySelectorAll(':scope > [data-st]')], chave: n => n.dataset.st});
-  return out;
-}
-function aplicarOrdens(){
-  for (const g of grupos()){
-    const ordem = (layout.ordem || {})[g.id], ocultos = (layout.ocultos || {})[g.id] || [];
-    if (ordem){
-      const ancora = g.itens.length ? g.itens[g.itens.length - 1].nextSibling : null;
-      const lista = [...g.itens].sort((a, b) => {
-        const ia = ordem.indexOf(g.chave(a)), ib = ordem.indexOf(g.chave(b));
-        return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
-      });
-      lista.forEach(n => g.pai.insertBefore(n, ancora));
-    }
-    for (const n of g.itens){
-      n.classList.toggle('oculto', ocultos.includes(g.chave(n)));
-      n.dataset.grupo = g.id;
-      if (g.bloco){
-        n.querySelectorAll(':scope > h3').forEach(h => { if (!h.dataset.txt) h.dataset.txt = g.id + '.' + g.chave(n); });
-        let a = n.querySelector(':scope > .alca');
-        if (!a){ a = document.createElement('div'); a.className = 'alca'; n.prepend(a); }
-        a.innerHTML = `<button class="arrasta" title="${T('lay.arraste')}">${T('lay.mover')}</button><button data-sobe title="${T('lay.subir')}">↑</button><button data-desce title="${T('lay.descer')}">↓</button>
-          <button data-olho>${T(ocultos.includes(g.chave(n)) ? 'lay.mostrar' : 'lay.esconder')}</button>`;
-      } else {
-        let x = n.querySelector(':scope > .tira-card');
-        if (!x){ x = document.createElement('i'); x.className = 'tira-card'; n.appendChild(x); }
-        x.textContent = ocultos.includes(g.chave(n)) ? '+' : '×';
-        x.title = T(ocultos.includes(g.chave(n)) ? 'lay.mostrar_t' : 'lay.esconder_t');
-      }
-      n.draggable = editando();
-    }
-  }
-  el.querySelectorAll(':scope > .cab h2').forEach(h => { if (!h.dataset.txt) h.dataset.txt = 'vista:' + CC.vista + '.titulo'; });
-  aplicarTextos();
-}
-function alternarOculto(grupo, chave){
-  layout.ocultos = layout.ocultos || {};
-  const oc = layout.ocultos[grupo] = layout.ocultos[grupo] || [];
-  const i = oc.indexOf(chave); if (i >= 0) oc.splice(i, 1); else oc.push(chave);
-  aplicarOrdens(); salvarLayout();
-}
-function guardarOrdem(grupo){
-  const g = grupos().find(x => x.id === grupo); if (!g) return;
-  layout.ordem = layout.ordem || {};
-  layout.ordem[grupo] = [...g.pai.querySelectorAll(':scope > [data-grupo="' + grupo + '"]')].map(g.chave);
-  salvarLayout();
-}
-
-// rótulos do menu viram textos editáveis
-document.querySelectorAll('#nav button[data-v], #nav #abrirLeg').forEach(b => {
-  const no = [...b.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
-  if (!no) return;
-  const s = document.createElement('span'); s.textContent = no.textContent.trim(); s.dataset.txt = 'nav.' + (b.dataset.v || b.id);
-  b.replaceChild(s, no);
-  if (b.dataset.v){ const x = document.createElement('span'); x.className = 'tira'; x.textContent = '×'; x.title = T('lay.esconder_menu'); x.dataset.tiraNav = b.dataset.v; b.appendChild(x); }
-});
-document.querySelectorAll('.form h2, .form p.sub, .fila .top h2, header .brand b, header h1').forEach((n, i) => { if (!n.id && !n.dataset.txt) n.dataset.txt = 'fixo.' + i; });
-
-function ligarTextos(on){
-  document.querySelectorAll('[data-txt]').forEach(n => { n.contentEditable = on ? 'true' : 'false'; n.spellcheck = false; });
-}
-document.addEventListener('input', e => {
-  const n = e.target.closest && e.target.closest('[data-txt]');
-  if (!n || !editando()) return;
-  layout.textos = layout.textos || {};
-  layout.textos[n.dataset.txt] = n.textContent;
-  salvarLayout();
-});
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest && e.target.closest('[data-txt]') && editando()){ e.preventDefault(); e.target.blur(); } });
-
-// no modo de edição, cliques no menu e nas telas não executam ações (para poder editar)
-$('#nav').addEventListener('click', e => {
-  if (!editando()) return;
-  const x = e.target.closest('[data-tira-nav]');
-  e.stopImmediatePropagation(); e.preventDefault();
-  if (x){
-    layout.nav = layout.nav || {}; const oc = layout.nav.ocultos = layout.nav.ocultos || [];
-    const i = oc.indexOf(x.dataset.tiraNav); if (i >= 0) oc.splice(i, 1); else oc.push(x.dataset.tiraNav);
-    x.textContent = i >= 0 ? '×' : '+'; x.title = T(i >= 0 ? 'lay.esconder_menu' : 'lay.mostrar_menu');
-    aplicarLayout(); salvarLayout();
-  }
-}, true);
-el.addEventListener('click', e => {
-  if (!editando()) return;
-  if (e.target.closest('#painelAparencia')) return;  // os controles de aparência continuam funcionando
-  const b = e.target.closest('.alca button');
-  const x = e.target.closest('.tira-card');
-  if (!e.target.closest('[data-txt]')){ e.stopImmediatePropagation(); e.preventDefault(); }
-  if (x){ const n = x.parentNode; return alternarOculto(n.dataset.grupo, n.dataset.st); }
-  if (!b) return;
-  const bloco = b.closest('[data-bloco]'), grupo = bloco.dataset.grupo;
-  if (b.hasAttribute('data-olho')) return alternarOculto(grupo, bloco.dataset.bloco);
-  if (b.hasAttribute('data-sobe')){ const p = bloco.previousElementSibling; if (p && p.dataset.grupo === grupo) bloco.parentNode.insertBefore(bloco, p); }
-  if (b.hasAttribute('data-desce')){ const n = bloco.nextElementSibling; if (n && n.dataset.grupo === grupo) bloco.parentNode.insertBefore(n, bloco); }
-  guardarOrdem(grupo);
-}, true);
-
-// arrastar: blocos, cards e itens do menu
-let arrasto = null;
-document.addEventListener('dragstart', e => {
-  if (!editando() || !e.target.closest) return;
-  arrasto = e.target.closest('#nav button[data-v]') || e.target.closest('[data-grupo]');
-  if (!arrasto) return;
-  arrasto.classList.add('arrastando'); e.dataTransfer.effectAllowed = 'move';
-  try{ e.dataTransfer.setData('text/plain', ''); e.dataTransfer.setDragImage(arrasto, 20, 20); }catch(_){}
-});
-document.addEventListener('dragover', e => {
-  if (!arrasto) return;
-  const alvo = arrasto.dataset.v ? e.target.closest('#nav button[data-v]') : e.target.closest('[data-grupo="' + arrasto.dataset.grupo + '"]');
-  if (!alvo || alvo === arrasto || alvo.parentNode !== arrasto.parentNode) return;
-  e.preventDefault();
-  const r = alvo.getBoundingClientRect();
-  const horizontal = arrasto.dataset.grupo === 'pend';
-  const depois = horizontal ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
-  alvo.parentNode.insertBefore(arrasto, depois ? alvo.nextSibling : alvo);
-});
-document.addEventListener('dragend', () => {
-  if (!arrasto) return;
-  arrasto.classList.remove('arrastando');
-  if (arrasto.dataset.v){
-    layout.nav = layout.nav || {};
-    layout.nav.ordem = [...document.querySelectorAll('#nav button[data-v]')].map(b => b.dataset.v);
-    salvarLayout();
-  } else guardarOrdem(arrasto.dataset.grupo);
-  arrasto = null;
-});
-
-// controles de aparência: usados no bloco de Configurações e no painel flutuante do modo de edição
-function corAtual(v){
-  const c = getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  if (/^#[0-9a-f]{6}$/i.test(c)) return c;
-  if (/^#[0-9a-f]{3}$/i.test(c)) return '#' + [...c.slice(1)].map(x => x + x).join('');
-  return '#000000';
-}
-function controlesAparencia(){
-  return `<div class="pe-sec"><span class="pe-tit">${T('lay.tema')}</span><select data-tema>${TEMAS.map(([v, n]) => `<option value="${v}" ${(layout.tema || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-    <div class="pe-sec"><span class="pe-tit">${T('lay.cores')}</span><div class="cores">${VARS.map(([v, n]) => `<label title="${n}"><input type="color" data-cor="${v}" value="${corAtual(v)}"><span>${n}</span></label>`).join('')}</div></div>
-    <div class="pe-sec"><span class="pe-tit">${T('lay.texto_tam')}</span>
-      <label class="pe-campo"><span>${T('lay.fonte')}</span><select data-fonte>${FONTES.map(([v, n]) => `<option value='${v}' ${(layout.fonte || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      ${MEDIDAS.map(([k, , n, mi, ma, pa, pd]) => `<label class="pe-campo"><span>${n}</span><input type="range" data-medida="${k}" min="${mi}" max="${ma}" step="${pa}" value="${layout[k] || pd}"></label>`).join('')}</div>
-    <div class="lin pe-acoes"><button class="mini" data-lay="export">${T('lay.exportar')}</button><button class="mini" data-lay="import">${T('lay.importar')}</button><button class="mini" data-lay="reset">${T('lay.reset')}</button></div>`;
-}
-function blocoAparencia(){
-  return `<div class="bloco" data-bloco="cfg-aparencia"><h3>${T('lay.aparencia')}</h3><div class="painel-edicao embutido" id="painelAparencia">
-    <p style="margin:0 0 10px">${T('lay.aparencia_txt')}</p>
-    ${controlesAparencia()}
-    <div class="lin"><button class="btn2 forte" data-lay="editar">${T(editando() ? 'cfg.sair_edicao' : 'lay.editar_tudo')}</button></div></div></div>`;
-}
-function painelEdicao(){
-  let p = $('#painelEdicao');
-  if (!editando()){ if (p) p.remove(); return; }
-  if (!p){ p = document.createElement('div'); p.id = 'painelEdicao'; p.className = 'painel-edicao'; document.body.appendChild(p); }
-  p.innerHTML = `<h4>${T('lay.modo')}</h4>${controlesAparencia()}
-    <div class="lin"><button class="btn2 forte" data-lay="editar">${T('lay.concluir')}</button></div>
-    <p>${T('lay.modo_txt')}</p>`;
-}
-function sincronizarControles(){
-  document.querySelectorAll('[data-cor]').forEach(i => i.value = corAtual(i.dataset.cor));
-}
-document.addEventListener('input', e => {
-  const t = e.target;
-  if (t.dataset && 'tema' in t.dataset){ layout.tema = t.value; layout.cores = {}; aplicarLayout(); sincronizarControles(); salvarLayout(); return; }
-  if (t.dataset && t.dataset.cor){ layout.cores = layout.cores || {}; layout.cores[t.dataset.cor] = t.value; aplicarLayout(); salvarLayout(); }
-  if (t.dataset && t.dataset.medida){ layout[t.dataset.medida] = +t.value; aplicarLayout(); salvarLayout();
-    document.querySelectorAll(`[data-medida="${t.dataset.medida}"]`).forEach(i => { if (i !== t) i.value = t.value; }); }
-});
-document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.fonte != null){ layout.fonte = e.target.value; aplicarLayout(); salvarLayout(); } });
-document.addEventListener('click', async e => {
-  const t = e.target.closest ? e.target.closest('[data-lay], #editarLayout') : null;
-  if (!t) return;
-  const a = t.id === 'editarLayout' ? 'editar' : t.dataset.lay;
-  if (a === 'editar') return alternarEdicao();
-  if (a === 'reset'){
-    if (!await perguntar(T('lay.perg_reset'))) return;
-    layout = {}; await api('/api/layout', {}); location.reload();
-  }
-  if (a === 'export'){
-    const l = document.createElement('a');
-    l.href = URL.createObjectURL(new Blob([JSON.stringify(layout, null, 1)], {type: 'application/json'}));
-    l.download = 'layout-kinoglaz.json'; l.click();
-  }
-  if (a === 'import'){
-    const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-    i.onchange = async () => { try{ layout = JSON.parse(await i.files[0].text()); await api('/api/layout', layout); location.reload(); } catch(_){ avisar(T('lay.invalido')); } };
-    i.click();
-  }
-}, true);
-function alternarEdicao(){
-  const on = document.body.classList.toggle('editando');
-  const bEd = $('#editarLayout'); if (bEd) bEd.classList.toggle('on', on);
-  ligarTextos(on);
-  document.querySelectorAll('#nav button[data-v]').forEach(b => b.draggable = on);
-  painelEdicao();
-  if (['biblioteca', 'entrada', 'config', 'organizar'].includes(CC.vista)) CC.mostrar(CC.vista); else aplicarOrdens();
-}
+function aplicarOrdens(){}
 
 // ------------------------------------------------------------ início
 // caixinha do The Swan: digitar os números para entrar no tema (easter egg: a caixinha não diz o que digitar).

@@ -46,8 +46,7 @@ function abrirTemas(){
   const atual = document.documentElement.dataset.tema || '';
   const p = document.createElement('div'); p.id = 'temaPop';
   p.innerHTML = `<div class="tp-tit">${window.t('topo.tema')}</div>${T.lista.map(([v, n]) =>
-    `<button data-tp="${v}" class="${v === atual ? 'on' : ''}"><span class="amostra" data-amostra="${v || 'cinema'}"><i></i><i></i><i></i></span><span>${n}</span></button>`).join('')}
-    <div class="tp-pe">${window.t('topo.tp_pe')}</div>`;
+    `<button data-tp="${v}" class="${v === atual ? 'on' : ''}"><span class="amostra" data-amostra="${v || 'cinema'}"><i></i><i></i><i></i></span><span>${n}</span></button>`).join('')}`;
   document.body.appendChild(p);
   const r = bTema.getBoundingClientRect();
   p.style.top = (r.bottom + 8) + 'px';
@@ -58,7 +57,6 @@ bTema.addEventListener('click', e => { e.stopPropagation(); $('#temaPop') ? fech
 document.addEventListener('click', e => {
   const op = e.target.closest('[data-tp]');
   if (op){ window.CCTema.trocar(op.dataset.tp); fecharTemas(); return; }
-  if (e.target.closest('[data-tp-cfg]')){ fecharTemas(); window.CC.mostrar('config'); return; }
   if ($('#temaPop') && !e.target.closest('#temaPop')) fecharTemas();
 });
 document.addEventListener('cc-tema', rotuloTema);
