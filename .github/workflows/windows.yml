@@ -57,6 +57,9 @@ jobs:
           pega https://github.com/kaegi/alass/releases/download/v2.0.0/alass-windows64.zip alass.zip; abre alass.zip al
           cp "$(find al -name alass-cli.exe | head -1)" $P/alass/; confere $P/alass/alass-cli.exe 9bc1f13a923590047603858149414d49d718a0629738cccf1bb35a2a6cee3f60
           pega https://raw.githubusercontent.com/kaegi/alass/v2.0.0/LICENSE $P/alass/LICENSE.txt
+      - name: Conferir os textos (português e inglês)
+        shell: bash
+        run: python construir/testar_textos.py
       - name: Montar o instalador
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File construir\construir.ps1
