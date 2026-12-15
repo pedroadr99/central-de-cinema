@@ -3,7 +3,7 @@
 # ainda não tiver .dmg na página Releases, publica. Para trocar o .dmg de uma versão já publicada: aba Actions >
 # "App de Mac" > Run workflow, marcando "substituir".
 # Se o GitHub estiver sem Mac livre ("not acquired by Runner"), é só rodar de novo mais tarde (aba Actions, ou um push que mexa apenas neste arquivo).
-# Além disso, a cada 3 horas ele tenta sozinho, só enquanto a versão do VERSAO ainda não tiver .dmg publicado
+# Além disso, a cada 5 minutos ele tenta sozinho (o GitHub às vezes atrasa ou pula esses horários), só enquanto a versão do VERSAO ainda não tiver .dmg publicado
 # (a checagem roda numa máquina Linux, que sempre tem vaga; com o .dmg publicado, nada roda no Mac).
 name: App de Mac
 on:
@@ -11,7 +11,7 @@ on:
     branches: [main]
     paths: ["**.py", "web/**", "interface.html", "VERSAO", "construir/*mac*", "construir/teste_comum.py", "!construir/testar_windows.py", ".github/workflows/mac.yml"]
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       substituir:
@@ -21,7 +21,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: mac
+  group: mac  # um só por vez: enquanto um espera um Mac, a tentativa seguinte fica na fila (e a mais nova substitui a anterior)
   cancel-in-progress: ${{ github.event_name != 'schedule' }}  # a tentativa automática não derruba uma montagem em andamento
 jobs:
   falta:
