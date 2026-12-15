@@ -382,8 +382,12 @@ def atualizar_config(d):
     if "estrutura" in d:
         c["estrutura"] = str(d["estrutura"] or "").strip().strip("/\\") or "{pais}"
     if isinstance(d.get("organizar_origens"), list):
-        c["organizar_origens"] = [{"pasta": str(o.get("pasta", "")).strip().strip('"'), "modo": "link" if o.get("modo") == "link" else "mover"}
-                                  for o in d["organizar_origens"] if str(o.get("pasta") or "").strip()]
+        c["organizar_origens"] = [{"pasta": str(o.get("pasta", "")).strip().strip('"'), "modo": "link" if o.get("modo") == "link" else "mover",
+                                   "ativo": bool(o.get("ativo", True))} for o in d["organizar_origens"] if str(o.get("pasta") or "").strip()]
+        c["origens_v138"] = True
+    for k in ("usa_torrent", "organizar_legendas"):
+        if k in d:
+            c[k] = bool(d[k])
     if "vigia_ativo" in d:
         ligou = bool(d["vigia_ativo"]) and not c.get("vigia_ativo")
         c["vigia_ativo"] = bool(d["vigia_ativo"])

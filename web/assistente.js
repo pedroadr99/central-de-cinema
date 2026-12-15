@@ -3,6 +3,7 @@
 const $ = s => document.querySelector(s);
 const {api, esc} = window.CC;
 const mac = /Mac/i.test(navigator.platform);
+const VIDEOS = 'Vídeos';  // nome da subpasta da Entrada: igual em qualquer idioma
 let cfg = null, progs = [], passo = 0, s = {};
 
 const T = (k, v) => window.t(k, v);
@@ -44,9 +45,8 @@ const PASSOS = [
   {id: 'pastas', t: T('as.pastas_t'), h: () => ['biblioteca', 'entrada', 'vigiar', 'legendas'].map(pastaAs).join('\n')},
   {id: 'tor', t: T('as.tor_t'), h: () => `${chk('asTor', s.usaTorrent, T('as.tor_uso'))}
     <div id="asTorBox" class="${s.usaTorrent ? '' : 'hide'}">
-    ${pastaAs('torrents')}
     <div class="passo-a-passo">${T('as.tor_qb', {menu: T(mac ? 'as.tor_menu_mac' : 'as.tor_menu_win')})}
-      <ol><li>${T('as.tor_salvar', {pasta: esc(s.torrents || T('as.tor_acima'))})}</li>
+      <ol><li>${T('as.tor_salvar', {pasta: esc((s.entrada || '') + (mac ? '/' : '\\') + VIDEOS)})}</li>
         <li>${T('as.tor_monitorar', {pasta: esc((s.entrada || '') + (mac ? '/' : '\\') + 'Torrents')})}</li></ol></div></div>`},
   {id: 'estr', t: T('as.estr_t'), h: () => `<p>${T('as.estr_x')}</p>
     <div class="chips">${[['{pais}', 'pais'], ['{decada}', 'decada'], ['{decada}/{pais}', 'decada_pais'], ['{diretor}', 'diretor'], ['{genero}', 'genero'], ['', 'nada']].map(([v, n]) =>
@@ -112,9 +112,11 @@ async function salvar(fim){
   const d = {biblioteca: s.biblioteca, entrada: s.entrada, vigiar: s.vigiar, legendas: s.legendas, os_usuario: s.os_usuario || '',
     tradutor: s.tradutor, azure_regiao: s.azure_regiao || '', idioma_titulos: s.idioma_titulos, idioma_posters: s.idioma_posters, idiomas_aceitos: s.aceitos,
     estrutura: s.estrutura, segredos: s.segredos, pais_nacional: s.pais_nacional};
-  const origens = [{pasta: (s.entrada || '') + (mac ? '/' : '\\') + 'Vídeos', modo: 'mover'}];
-  if (s.usaTorrent && s.torrents) origens.push({pasta: s.torrents, modo: 'link'});
-  d.organizar_origens = origens;
+  // a Entrada é a origem padrão; outras pastas (Avançado, no Organizar) ficam como estavam
+  const entradaV = (s.entrada || '') + (mac ? '/' : '\\') + VIDEOS;
+  d.organizar_origens = [{pasta: entradaV, modo: 'mover', ativo: true},
+    ...(cfg.organizar_origens || []).filter(o => o.pasta && !/[\\/]V[ií]deos$/i.test(o.pasta) && o.pasta !== entradaV)];
+  d.usa_torrent = !!s.usaTorrent;
   if (fim){ d.configurado = true; d.vigia_ativo = s.vigia_ativo; d.vigia_sempre = s.vigia_sempre; if (mac) d.iniciar_com_windows = s.iniciar_com_windows; }
   cfg = await api('/api/config', d);
   s.segredos = {};
@@ -166,10 +168,9 @@ function mudou(e){
 async function carregarProgs(){ try{ progs = (await api('/api/programas')).programas; } catch(_){ progs = []; } }
 async function abrir(){
   cfg = await api('/api/config');
-  const torr = (cfg.organizar_origens || []).find(o => o.modo === 'link');
   s = {biblioteca: cfg.biblioteca, entrada: cfg.entrada, vigiar: cfg.vigiar, legendas: cfg.legendas, os_usuario: cfg.os_usuario,
     tradutor: cfg.tradutor, azure_regiao: cfg.azure_regiao, idioma_titulos: cfg.idioma_titulos || 'en', idioma_posters: cfg.idioma_posters || 'original', aceitos: [...cfg.idiomas_aceitos],
-    estrutura: cfg.estrutura ?? '{pais}', usaTorrent: !!torr, torrents: torr ? torr.pasta : '', vigia_ativo: cfg.vigia_ativo,
+    estrutura: cfg.estrutura ?? '{pais}', usaTorrent: cfg.usa_torrent ?? (cfg.organizar_origens || []).some(o => o.modo === 'link'), vigia_ativo: cfg.vigia_ativo,
     iniciar_com_windows: !!cfg.atalho_inicio, vigia_sempre: cfg.vigia_sempre !== false, segredos: {}, pais_nacional: cfg.pais_nacional ?? 'BR'};
   passo = 0; await carregarProgs(); desenhar();
 }

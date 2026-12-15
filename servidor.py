@@ -15,6 +15,7 @@ import threading
 import time
 import traceback
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 import webbrowser
@@ -1720,6 +1721,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.enviar({"ok": True})
             if rota == "/api/abrir":
                 alvo = d.get("caminho") or ""
+                if d.get("google"):  # Organizar: procurar o nome do arquivo no Google (ex.: achar o título em cirílico)
+                    return self.enviar({"ok": webbrowser.open("https://www.google.com/search?q=" + urllib.parse.quote(str(d["google"])[:200]))})
                 if d.get("app"):
                     lnk = {a: l for a, _, l in APPS}.get(d["app"])
                     if lnk and lnk.startswith("https://"):

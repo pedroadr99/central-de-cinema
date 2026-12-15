@@ -672,7 +672,7 @@ el.addEventListener('click', async e => {
 });
 
 // ------------------------------------------------------------ Organizar (o substituto do FileBot)
-let org = null, orgMarcados = null, orgPlano = null, orgCorrigir = null, orgPrevia = null;
+let org = null, orgMarcados = null, orgPlano = null, orgCorrigir = null, orgPrevia = null, orgParear = null, orgAvancado = false;
 const ST_ORG = {certo: [T('org.st_certo'), 'bom'], provavel: [T('org.st_provavel'), 'bom'], conferir: [T('org.st_conferir'), 'ruim'], serie: [T('org.st_serie'), ''],
   duplicado: [T('org.st_duplicado'), '']};
 async function carregarOrg(){ org = await api('/api/organizar'); return org; }
@@ -692,9 +692,22 @@ function itemOrg(it){
       <div class="d" title="${esc(it.video)}">${T('org.arquivo', {nome: esc(it.nome)})}${it.diretor ? ' · ' + esc(it.diretor) : ''} · ${esc(it.como || '')}</div>
       ${it.destino ? `<div class="d dest">${T(it.modo === 'link' ? 'org.link' : it.tipo === 'legenda' ? 'org.vai' : 'org.move')}${esc(curto(it.destino))}</div>` : ''}
       ${leg ? `<div class="d">${T('org.leva', {legs: leg})}</div>` : ''}
-      ${corr ? corrigirOrgHtml() : ''}</div>
-    <div class="obts">${it.tipo === 'legenda' || it.status === 'serie' ? '' : `<button class="mini" data-oa="corrigir">${T(it.tmdb ? 'org.nao_e' : 'org.identificar')}</button>`}
-      <button class="mini" data-oa="pasta">${T('org.ver_arquivo')}</button></div></div>`;
+      ${corr ? corrigirOrgHtml() : ''}${orgParear && orgParear.video === it.video ? parearOrgHtml() : ''}</div>
+    <div class="obts">${it.tipo === 'legenda' ? `<button class="mini" data-oa="parear">${T('org.escolher_filme')}</button>` :
+        it.status === 'serie' ? '' : `<button class="mini" data-oa="corrigir">${T(it.tmdb ? 'org.nao_e' : 'org.identificar')}</button>`}
+      ${it.tipo !== 'legenda' && (it.status === 'conferir' || !it.tmdb) ? `<button class="mini" data-oa="google" title="${esc(T('org.google_dica'))}">${T('org.google')}</button>` : ''}
+      <button class="mini" data-oa="pasta">${T('org.ver_arquivo')}</button>
+      <button class="mini" data-oa="excluir" title="${esc(T('org.excluir_dica'))}">${T('org.excluir')}</button></div></div>`;
+}
+function parearOrgHtml(){
+  const p = orgParear, q = (p.texto || '').trim().toLowerCase();
+  const sa = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const lista = p.filmes == null ? null : p.filmes.filter(f => !q || sa(f.titulo + ' ' + (f.outros || '') + ' ' + f.ano).includes(sa(q))).slice(0, 30);
+  return `<div class="bloco" style="margin:8px 0 0"><div class="filtros"><input type="search" id="oParBusca" value="${esc(p.texto || '')}" placeholder="${esc(T('org.par_busca'))}" style="flex:1;min-width:220px">
+    <button class="mini" data-oa="pfechar">${T('ficha.fechar')}</button></div>
+    <div class="cands" id="oParLista">${lista == null ? `<div class="e">${T('ficha.buscando')}</div>` : lista.length ? lista.map(f => `<div class="cand"><div><b>${esc(f.titulo)}</b> <span style="color:var(--mute)">${f.ano ? '(' + esc(f.ano) + ')' : ''}</span>
+      <div class="d">${T(f.onde === 'entrada' ? 'org.par_entrada' : 'org.par_bib')}</div></div><button class="mini" data-oa="pescolher" data-pv="${esc(f.video)}">${T('org.par_usar')}</button></div>`).join('') :
+      `<div class="e">${T('org.par_nada')}</div>`}</div></div>`;
 }
 function corrigirOrgHtml(){
   const c = orgCorrigir, rs = c.resultados;
@@ -708,18 +721,25 @@ function corrigirOrgHtml(){
 function desenharOrg(){
   if (!org) return;
   if (!orgMarcados) orgMarcados = new Set(org.itens.filter(marcadoPadrao).map(x => x.video));
-  const novos = org.itens.filter(x => !x.na_biblioteca && !['serie', 'duplicado'].includes(x.status));
-  const outros = org.itens.filter(x => x.na_biblioteca || ['serie', 'duplicado'].includes(x.status));
+  const mostrarLeg = org.mostrar_legendas !== false, nLeg = org.itens.filter(x => x.tipo === 'legenda').length;
+  const vis = org.itens.filter(x => mostrarLeg || x.tipo !== 'legenda');
+  const novos = vis.filter(x => !x.na_biblioteca && !['serie', 'duplicado'].includes(x.status));
+  const outros = vis.filter(x => x.na_biblioteca || ['serie', 'duplicado'].includes(x.status));
+  const marcaveis = novos.filter(x => x.destino && x.status !== 'serie');
+  // só conta o que está na tela: marcados de uma lista antiga (ou de legendas ocultas) não entram
+  for (const v of [...orgMarcados]) if (!marcaveis.some(x => x.video === v)) orgMarcados.delete(v);
   const n = orgMarcados.size;
   const quando = t => new Date(t * 1000).toLocaleString(LOC, {dateStyle: 'short', timeStyle: 'short'});
   el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="org.titulo">${T('org.titulo')}</h2>
       <p class="sub">${T('org.sub')}</p></div>
     <div class="acoes"><button class="btn2 forte" data-oa="identificar">${T('org.procurar')}</button></div></div>
-    <div class="bloco" data-bloco="org-novos"><h3>${T('org.novos', {n: novos.length})}</h3>
-      ${novos.length ? `<div class="olista">${novos.map(itemOrg).join('')}</div>
+    <div class="bloco" data-bloco="org-novos"><div class="lin" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h3 style="margin:0">${T('org.novos', {n: novos.length})}</h3>
+      <div class="lin" style="gap:6px">${marcaveis.length ? `<button class="mini" data-oa="marcarTodos">${T('org.marcar_todos')}</button><button class="mini" data-oa="desmarcarTodos" ${n ? '' : 'disabled'}>${T('org.desmarcar_todos')}</button>` : ''}
+        ${nLeg ? `<button class="mini" data-oa="alternarLeg">${mostrarLeg ? T('org.ocultar_legendas') : T('org.mostrar_legendas', {n: nLeg})}</button>` : ''}</div></div>
+      ${novos.length ? `<div class="olista" style="margin-top:10px">${novos.map(itemOrg).join('')}</div>
         <div class="lin" style="margin-top:10px"><button class="btn2 forte" data-oa="organizar" ${n ? '' : 'disabled'}>${T('org.organizar_n', {n})}</button>
         <span style="color:var(--mute);font-size:14px">${T('org.conferir_dica')}</span></div>` :
-        `<p class="vazio2">${T('org.nada_novo', {pastas: org.origens.map(o => esc(o.pasta)).join(T('org.e'))})}</p>`}</div>
+        `<p class="vazio2">${T('org.nada_novo', {pastas: org.origens.filter(o => o.ativo !== false).map(o => esc(o.pasta)).join(T('org.e'))})}</p>`}</div>
     ${outros.length ? `<details class="bloco" data-bloco="org-outros"><summary>${T('org.ignorados', {n: outros.length})}</summary>
       <div class="olista" style="margin-top:8px">${outros.map(itemOrg).join('')}</div></details>` : ''}
     <div class="bloco" data-bloco="org-estrutura"><h3>${T('org.estrutura')}</h3>
@@ -735,12 +755,13 @@ function desenharOrg(){
           <div class="reorg">${orgPlano.mudancas.map(m => `<div class="${m.existe ? 'conflito' : ''}"><span>${esc(curto(m.de))}</span><span>→ ${esc(curto(m.para))}${m.existe ? T('org.ja_existe_fora') : ''}</span></div>`).join('')}</div>` :
           `<p class="vazio2">${T('org.ja_estrutura')}</p>`) :
         `<button class="btn2" data-oa="verReorg">${T('org.ver_reorg')}</button>`}</div>
-    <div class="bloco" data-bloco="org-origens"><h3>${T('org.origens')}</h3>
-      ${org.origens.map((o, i) => `<div class="lin" style="margin-bottom:8px"><input type="text" data-oorig="${i}" value="${esc(o.pasta)}">
+    <details class="bloco" data-bloco="org-origens" ${orgAvancado ? 'open' : ''}><summary>${T('org.avancado')}</summary>
+      <p style="color:var(--mute);font-size:15px;margin:8px 0">${T('org.avancado_txt')}</p>
+      ${org.origens.map((o, i) => `<div class="lin" style="margin-bottom:8px"><label class="liga" style="margin:0"><input type="checkbox" data-oativo="${i}" ${o.ativo !== false ? 'checked' : ''}> ${T('org.ativa')}</label><input type="text" data-oorig="${i}" value="${esc(o.pasta)}">
         <select data-omodo="${i}"><option value="mover" ${o.modo === 'mover' ? 'selected' : ''}>${T('org.mover')}</option><option value="link" ${o.modo === 'link' ? 'selected' : ''}>${T('org.criar_link')}</option></select>
         <button class="mini" data-oa="tirarOrig" data-i="${i}">${T('org.tirar')}</button></div>`).join('')}
       <div class="lin" style="margin:12px 0"><button class="btn2" data-oa="addOrig">${T('org.add')}</button><button class="btn2 forte" data-oa="salvarOrig">${T('cfg.salvar')}</button></div>
-      <small style="color:var(--dim)">${T('org.soltas')}</small></div>
+      <small style="color:var(--dim)">${T('org.soltas')}</small></details>
     ${org.historico.length ? `<div class="bloco" data-bloco="org-hist"><h3>${T('org.historico')}</h3><div class="movs">${org.historico.map(h => `<div class="linha">
       <div><div>${esc(h.titulo)}</div><div class="d">${esc(quando(h.quando))} · ${T('org.operacoes', {n: h.n})}</div></div>
       ${h.desfeito ? `<span class="d">${T('org.desfeito')}</span>` : `<button class="mini" data-oa="desfazer" data-l="${esc(h.id)}">${T('car.desfazer')}</button>`}</div>`).join('')}</div></div>` : ''}`;
@@ -755,6 +776,11 @@ async function atualizarPrevia(){
   const p = $('#oPrev'); if (p) p.innerHTML = `<div style="color:var(--mute)">${T('org.exemplos')}</div>` + orgPrevia.map(x => `<div>${esc(x)}</div>`).join('');
 }
 el.addEventListener('input', e => {
+  if (CC.vista === 'organizar' && e.target.id === 'oParBusca' && orgParear){
+    orgParear.texto = e.target.value;
+    const tmp = document.createElement('div'); tmp.innerHTML = parearOrgHtml();
+    const l = $('#oParLista'); if (l) l.replaceWith(tmp.querySelector('#oParLista')); return;
+  }
   if (CC.vista !== 'organizar' || e.target.id !== 'oEstr') return;
   clearTimeout(previaT); previaT = setTimeout(atualizarPrevia, 250);
 });
@@ -803,11 +829,36 @@ el.addEventListener('click', async e => {
     orgPlano = null; vigiarFila(); return;
   }
   if (a === 'desfazer'){ if (!await perguntar(T('org.perg_lote'))) return; await api('/api/organizar', {acao: 'desfazer', lote: b.dataset.l}); vigiarFila(); return; }
-  if (a === 'addOrig'){ org.origens.push({pasta: '', modo: 'mover'}); return desenharOrg(); }
+  if (a === 'addOrig'){ guardarOrigensTela(); org.origens.push({pasta: '', modo: 'mover', ativo: true}); orgAvancado = true; return desenharOrg(); }
+  if (a === 'marcarTodos'){ org.itens.filter(x => !x.na_biblioteca && x.destino && !['serie', 'duplicado'].includes(x.status)).forEach(x => orgMarcados.add(x.video)); return desenharOrg(); }
+  if (a === 'desmarcarTodos'){ orgMarcados.clear(); return desenharOrg(); }
+  if (a === 'alternarLeg'){ org.mostrar_legendas = org.mostrar_legendas === false; await api('/api/organizar', {acao: 'mostrar_legendas', valor: org.mostrar_legendas}); return desenharOrg(); }
+  if (a === 'google'){ const q = [it.lido.titulo || it.nome, it.lido.ano].filter(Boolean).join(' '); return api('/api/abrir', {google: T('org.google_q', {titulo: q})}); }
+  if (a === 'excluir'){
+    const pasta = it.video.slice(it.origem.length).replace(/^[\\/]/, '').split(/[\\/]/).length > 1;
+    const msg = T('org.excluir_perg', {nome: it.nome}) + (pasta ? '\n' + T('org.excluir_pasta') : '') + (it.modo === 'link' ? '\n\n' + T('org.excluir_link') : '');
+    if (!await perguntar(msg)) return;
+    const r = await api('/api/organizar', {acao: 'excluir', videos: [it.video]});
+    if (r.erros && r.erros.length) avisar(r.erros.join('\n'));
+    orgMarcados.delete(it.video); await carregarOrg(); return desenharOrg();
+  }
+  if (a === 'parear'){
+    orgParear = {video, texto: it.lido.titulo || '', filmes: null}; desenharOrg();
+    const r = await api('/api/organizar', {acao: 'filmes'}); if (!orgParear) return;
+    orgParear.filmes = (r.filmes || []).filter(f => f.video !== video); return desenharOrg();
+  }
+  if (a === 'pfechar'){ orgParear = null; return desenharOrg(); }
+  if (a === 'pescolher'){
+    b.disabled = true; b.textContent = T('ficha.aplicando');
+    const r = await api('/api/organizar', {acao: 'parear', legenda: video, video: b.dataset.pv});
+    if (!r.ok) return avisar(r.erro || T('comum.nao_deu'));
+    orgParear = null; await carregarOrg(); return desenharOrg();
+  }
   if (a === 'tirarOrig'){ guardarOrigensTela(); org.origens.splice(+b.dataset.i, 1); return desenharOrg(); }
   if (a === 'salvarOrig'){ guardarOrigensTela(); await api('/api/organizar', {acao: 'origens', origens: org.origens}); await carregarOrg(); return desenharOrg(); }
 });
 function guardarOrigensTela(){
+  el.querySelectorAll('[data-oativo]').forEach(i => { org.origens[+i.dataset.oativo].ativo = i.checked; });
   el.querySelectorAll('[data-oorig]').forEach(i => { org.origens[+i.dataset.oorig].pasta = i.value; });
   el.querySelectorAll('[data-omodo]').forEach(i => { org.origens[+i.dataset.omodo].modo = i.value; });
 }
@@ -836,7 +887,8 @@ async function desenharConfig(){
     <div class="bloco" data-bloco="cfg-pastas"><h3>${T('cfg.pastas')}</h3>
       ${['biblioteca', 'entrada', 'vigiar', 'legendas'].map(k => [k, T('cfg.p_' + k)]).map(([k, r]) =>
         `<div class="campo"><label>${r}</label><div class="lin"><input type="text" data-cfg="${k}" value="${esc(cfg[k])}"><button class="mini" data-pasta="${k}">${T('cfg.escolher')}</button></div></div>`).join('')}
-      ${cfg.windows ? '' : `<label class="liga" style="margin-top:6px"><input type="checkbox" id="cInicio" ${cfg.atalho_inicio ? 'checked' : ''}> ${T('cfg.inicio')}</label>`}</div>
+      ${cfg.windows ? '' : `<label class="liga" style="margin-top:6px"><input type="checkbox" id="cInicio" ${cfg.atalho_inicio ? 'checked' : ''}> ${T('cfg.inicio')}</label>`}
+      <label class="liga" style="margin-top:6px"><input type="checkbox" id="cOrgLeg" ${cfg.organizar_legendas !== false ? 'checked' : ''}> ${T('cfg.org_legendas')}</label></div>
     <div class="bloco hide" data-bloco="cfg-modelo" id="cModelo"></div>
     <div class="bloco" data-bloco="cfg-idiomas"><div class="campo" style="margin-bottom:16px"><label>${T('cfg.idioma_app')}</label><div class="lin"><select id="cIdiomaApp">${['pt', 'en'].map(v => `<option value="${v}" ${(cfg.idioma_app || 'pt') === v ? 'selected' : ''}>${T('app_idioma.' + v)}</option>`).join('')}</select></div>
       <small>${T('cfg.idioma_app_txt')}</small></div>
@@ -937,6 +989,7 @@ el.addEventListener('change', async e => {
     await api('/api/config', {pais_nacional: c}); await carregarCfg(); await carregarBib(); return;
   }
   if (e.target.id === 'cInicio'){ await api('/api/config', {iniciar_com_windows: e.target.checked}); }
+  if (e.target.id === 'cOrgLeg'){ cfg = await api('/api/config', {organizar_legendas: e.target.checked}); }
 });
 async function salvarConfig(quieto){
   const d = {segredos: {}};

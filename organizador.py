@@ -9,6 +9,8 @@ import difflib
 import os
 import re
 import shutil
+import subprocess
+import sys
 import time
 import unicodedata
 from collections import Counter
@@ -19,6 +21,8 @@ from textos import t
 
 IDENT = b.DADOS / "identificacoes.json"
 HIST = b.DADOS / "organizador.json"
+PARES = b.DADOS / "organizar_pares.json"  # legenda -> vídeo, escolhido à mão
+EXT_LEG = (".srt", ".ass", ".ssa")
 TIPOS = {"identificar", "organizar", "desfazer_organizar"}
 
 TAGS = re.compile(r"\b(2160p|1080p|720p|576p|480p|4k|uhd|bluray|blu-ray|bdrip|brrip|webrip|web-dl|webdl|web|hdtv|dvdrip|dvdscr|"
@@ -44,6 +48,36 @@ def norm(t):
 def limpar_nome(t):
     t = PROIBIDOS.sub(" ", t or "")
     return re.sub(r"\s+", " ", t).strip().rstrip(". ")
+
+
+LAT_CIR = [("shch", "щ"), ("sch", "щ"), ("yo", "ё"), ("zh", "ж"), ("kh", "х"), ("ts", "ц"), ("ch", "ч"), ("sh", "ш"),
+           ("yu", "ю"), ("ya", "я"), ("ye", "е")]
+LETRA_CIR = dict(zip("abvgdezijklmnoprstufhcywxq", "абвгдезийклмнопрстуфхкывкск"))
+
+
+def cirilico(texto):
+    """Transliteração simples latino -> cirílico, para achar no TMDB filmes soviéticos com nome latinizado
+    ("Formula radugi" -> "формула радуги"). Não é perfeita; só é usada quando a busca normal não tem certeza."""
+    out, s, i = [], (texto or "").lower(), 0
+    while i < len(s):
+        par = next(((a, c) for a, c in LAT_CIR if s.startswith(a, i)), None)
+        if par:
+            out.append(par[1])
+            i += len(par[0])
+            continue
+        ch = s[i]
+        if ch == "y" and i and s[i - 1] in "aeiou":
+            out.append("й")
+        elif ch == "x":
+            out.append("кс")
+        else:
+            out.append(LETRA_CIR.get(ch, ch))
+        i += 1
+    return "".join(out)
+
+
+def latino(texto):
+    return bool(re.search(r"[a-z]", texto or "", re.I)) and all(ord(c) < 128 for c in texto)
 
 
 def ler_nome(nome):
@@ -140,13 +174,25 @@ def destino_para(meta, tmdb, ext, estrutura=None, mapa=None, pais_nome=None):
 
 # ------------------------------------------------------------------ procurar os filmes que chegaram
 def origens():
+    """Pastas de onde vêm os filmes. Por padrão, só a Entrada; outras pastas (e o "Criar link", para quem semeia
+    torrents) ficam em Avançado e começam desligadas."""
     c = b.config()
     out = c.get("organizar_origens")
     if out is None:
-        out = [{"pasta": str(Path(c["entrada"]) / "Vídeos"), "modo": "mover"}]
-        if Path(r"D:\Torrents").is_dir():
-            out.append({"pasta": r"D:\Torrents", "modo": "link"})
+        return [{"pasta": str(Path(c["entrada"]) / "Vídeos"), "modo": "mover", "ativo": True}]
+    if not c.get("origens_v138"):  # até a 1.3.7 a pasta de torrents com "Criar link" vinha ligada: agora fica desligada
+        for o in out:
+            if o.get("modo") == "link":
+                o["ativo"] = False
+        c["organizar_origens"], c["origens_v138"] = out, True
+        b.salvar_config(c)
+    for o in out:
+        o.setdefault("ativo", True)
     return out
+
+
+def origens_ativas():
+    return [o for o in origens() if o.get("ativo", True) and str(o.get("pasta") or "").strip()]
 
 
 def videos_em(pasta: Path, prof=3):
@@ -243,12 +289,21 @@ def identificar_um(video: Path, origem: Path, usa_os=True):
             if len(x["titulo"]) >= 2:
                 cands += [(nota(x["titulo"], x["ano"], r), r) for r in tmdb_busca(x["titulo"], x["ano"])[:8]]
         cands.sort(key=lambda c: -c[0])
+        cir = set()
+        if not cands or cands[0][0] < 0.9:  # nome soviético latinizado? tenta em cirílico
+            for x in lidos:
+                if len(x["titulo"]) >= 3 and latino(x["titulo"]):
+                    cy = cirilico(x["titulo"])
+                    for r in tmdb_busca(cy, x["ano"])[:8]:
+                        cands.append((nota(cy, x["ano"], r), r))
+                        cir.add(r["id"])
+            cands.sort(key=lambda c: -c[0])
         if cands:
             n0, r0 = cands[0]
             outro = next((n for n, r in cands[1:] if r["id"] != r0["id"]), 0)
             tid = str(r0["id"])
             if n0 >= 0.9 and outro < n0 - 0.05:
-                status, como = "provavel", t("orgp.nome_ano_batem_tmdb")
+                status, como = "provavel", t("orgp.cirilico_bate" if r0["id"] in cir else "orgp.nome_ano_batem_tmdb")
             else:
                 status, como = "conferir", t("orgp.busca_pelo_nome_teve")
         else:
@@ -293,7 +348,7 @@ def tarefa_identificar(j):
         raise RuntimeError(t("orgp.coloque_chave_tmdb_configuracoes"))
     cache = b.ler_json(IDENT, {})
     achados = []
-    for o in origens():
+    for o in origens_ativas():
         origem = Path(o["pasta"])
         for v in videos_em(origem):
             achados.append((v, origem, o.get("modo", "mover")))
@@ -326,38 +381,153 @@ def tarefa_identificar(j):
         ks.sort(key=lambda k: (pref.get(Path(novos[k]["video"]).suffix.lower(), 5), -novos[k]["tamanho"]))
         for k in ks[1:]:
             novos[k]["status"], novos[k]["como"] = "duplicado", t("orgp.outra_copia_mesmo_filme")
-    # legendas soltas em Entrada\Legendas: vão para junto do filme (novo ou da biblioteca)
+    # legendas soltas em Entrada\Legendas: cada uma vira um item, ou vai junto do filme novo
     pasta_leg = Path(c["entrada"]) / "Legendas"
     bib = b.cache_biblioteca()["filmes"]
-    for s in (sorted(pasta_leg.glob("*.srt")) if pasta_leg.is_dir() else []):
-        k = chave_ident(s)
-        lido = ler_nome(s.stem)
-        alvo_t, alvo_a = norm(lido["titulo"]), lido["ano"]
-        if not alvo_t:
-            continue
-        def bate(titulos, ano):
-            return (not alvo_a or not ano or alvo_a == ano) and alvo_t in {norm(x) for x in titulos if x}
-        lang = b.idioma_de_arquivo(s)
-        dono = next((x for x in novos.values() if x.get("destino") and bate([x.get("titulo"), x.get("original"), x["lido"]["titulo"]], x.get("ano"))), None)
-        if dono:
-            dest = Path(dono["destino"])
-            para = dest.with_name(f"{dest.stem}.{lang}.srt")
-            dono.setdefault("legendas", [])
-            if not any(l["para"] == str(para) for l in dono["legendas"]):
-                dono["legendas"].append({"de": str(s), "para": str(para), "idioma": lang})
-            continue
-        f = next((f for f in bib if bate([f["titulo"], f.get("titulo_original"), f.get("titulo_pt"), *(f.get("titulos") or {}).values()], f["ano"])), None)
-        if f:
-            v = Path(f["video"])
-            para = v.with_name(f"{v.stem}.{lang}.srt")
-            novos[k] = {"tipo": "legenda", "video": str(s), "origem": str(pasta_leg), "nome": s.name, "modo": "copia",
-                        "status": "certo", "como": "legenda para um filme que já está na biblioteca", "tmdb": f.get("tmdb", ""),
-                        "titulo": f.get("titulo_exibir") or f["titulo"], "ano": f["ano"], "destino": str(para), "idioma": lang,
-                        "ja_existe": para.exists(), "poster_url": f.get("poster_url", ""), "legendas": [], "lido": lido, "tamanho": s.stat().st_size}
+    pares = b.ler_json(PARES, {})
+    for s in legendas_soltas(pasta_leg):
+        k, item = item_legenda(s, pasta_leg, novos, bib, pares)
+        if item:
+            novos[k] = item
     b.gravar_json(IDENT, novos)
     certos = sum(1 for x in novos.values() if x["status"] in ("certo", "provavel") and not x.get("na_biblioteca"))
     conferir = sum(1 for x in novos.values() if x["status"] == "conferir")
     j["resumo"] = t("orgp.v1_videos_certos_prontos", v1=len(novos), certos=certos, conferir=conferir)
+
+
+def legendas_soltas(pasta_leg: Path):
+    if not pasta_leg.is_dir():
+        return []
+    return sorted(p for p in pasta_leg.iterdir() if p.is_file() and p.suffix.lower() in EXT_LEG)
+
+
+def destino_legenda(video: Path, lang, sub: Path):
+    ext = sub.suffix.lower() if sub.suffix.lower() in EXT_LEG else ".srt"
+    return video.with_name(f"{video.stem}.{lang}{ext}")
+
+
+def mesma_legenda(a: Path, b_: Path):
+    try:
+        return b_.exists() and b.ler_texto(a, 10 ** 9).strip() == b.ler_texto(b_, 10 ** 9).strip()
+    except OSError:
+        return False
+
+
+def item_legenda(s: Path, pasta_leg: Path, novos, bib, pares):
+    """Uma legenda solta da Entrada. Devolve (chave, item); item None quando ela foi junto de um filme novo."""
+    k, lido, lang = chave_ident(s), ler_nome(s.stem), b.idioma_de_arquivo(s)
+    item = {"tipo": "legenda", "video": str(s), "origem": str(pasta_leg), "nome": s.name, "modo": "mover", "idioma": lang,
+            "lido": lido, "legendas": [], "tamanho": s.stat().st_size, "tmdb": "", "poster_url": "", "status": "conferir"}
+    par = pares.get(str(s))
+    dono = f = None
+    if par:
+        dono = next((x for x in novos.values() if x.get("video") == par and x.get("tipo") != "legenda"), None)
+        f = None if dono else next((f for f in bib if f.get("video") == par), None)
+    else:
+        alvo_t, alvo_a = norm(lido["titulo"]), lido["ano"]
+
+        def bate(titulos, ano):
+            return bool(alvo_t) and (not alvo_a or not ano or alvo_a == ano) and alvo_t in {norm(x) for x in titulos if x}
+        dono = next((x for x in novos.values() if x.get("tipo") != "legenda" and x.get("destino")
+                     and bate([x.get("titulo"), x.get("original"), x["lido"]["titulo"]], x.get("ano"))), None)
+        if not dono:
+            f = next((f for f in bib if bate([f["titulo"], f.get("titulo_original"), f.get("titulo_pt"), *(f.get("titulos") or {}).values()], f["ano"])), None)
+    if dono:
+        if dono.get("destino"):
+            para = destino_legenda(Path(dono["destino"]), lang, s)
+            dono.setdefault("legendas", [])
+            if not any(x["de"] == str(s) for x in dono["legendas"]):
+                dono["legendas"].append({"de": str(s), "para": str(para), "idioma": lang})
+            return k, None
+        item["como"] = t("orgp.leg_espera", nome=dono["nome"])
+        return k, item
+    if f:
+        para = destino_legenda(Path(f["video"]), lang, s)
+        mesma = mesma_legenda(s, para)
+        item.update(status="duplicado" if mesma else "certo", tmdb=f.get("tmdb", ""), titulo=f.get("titulo_exibir") or f["titulo"],
+                    ano=f["ano"], destino=str(para), ja_existe=para.exists() and not mesma, poster_url=f.get("poster_url", ""), filme=f["video"],
+                    como=t("orgp.leg_ja_junto") if mesma else t("orgp.escolhido_voce") if par else t("orgp.leg_bib"))
+        if mesma:
+            item["na_biblioteca"] = f.get("pasta", "")
+        return k, item
+    item["como"] = t("orgp.leg_sem_filme")
+    return k, item
+
+
+def parear(legenda, video):
+    """O Pedro diz à mão de qual filme (da Entrada ou da biblioteca) é a legenda."""
+    cache = b.ler_json(IDENT, {})
+    k = next((k for k, x in cache.items() if x["video"] == legenda and x.get("tipo") == "legenda"), None)
+    s = Path(legenda)
+    if not k or not s.exists():
+        return {"ok": False, "erro": t("orgp.esse_arquivo_esta_mais")}
+    pares = b.ler_json(PARES, {})
+    pares[legenda] = video
+    b.gravar_json(PARES, pares)
+    del cache[k]
+    k2, item = item_legenda(s, s.parent, cache, b.cache_biblioteca()["filmes"], pares)
+    if item:
+        cache[k2] = item
+    b.gravar_json(IDENT, cache)
+    return {"ok": True}
+
+
+def filmes_para_parear():
+    novos = [{"video": x["video"], "titulo": x.get("titulo") or x["lido"]["titulo"] or x["nome"], "ano": x.get("ano") or x["lido"].get("ano") or "",
+              "onde": "entrada", "outros": " ".join(y for y in [x["nome"], x["lido"].get("titulo"), x.get("original")] if y)} for x in b.ler_json(IDENT, {}).values() if x.get("tipo") != "legenda" and Path(x["video"]).exists()]
+    bib = [{"video": f["video"], "titulo": f.get("titulo_exibir") or f["titulo"], "ano": f.get("ano") or "", "onde": "bib",
+            "outros": " ".join(x for x in [f.get("titulo_original"), f.get("titulo_pt"), *(f.get("titulos") or {}).values()] if x)}
+           for f in b.cache_biblioteca()["filmes"] if f.get("video")]
+    return {"filmes": novos + sorted(bib, key=lambda x: norm(x["titulo"]))}
+
+
+def para_lixeira(p: Path):
+    """Manda para a Lixeira do sistema (nunca apaga direto)."""
+    if sys.platform == "darwin":
+        alvo = str(p).replace("\\", "\\\\").replace('"', '\\"')
+        r = subprocess.run(["osascript", "-e", f'tell application "Finder" to delete POSIX file "{alvo}"'], capture_output=True, text=True)
+        if r.returncode:
+            raise OSError(r.stderr.strip() or "Finder")
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    class Op(ctypes.Structure):
+        _fields_ = [("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT), ("pFrom", wintypes.LPCWSTR), ("pTo", wintypes.LPCWSTR),
+                    ("fFlags", ctypes.c_uint16), ("fAnyOperationsAborted", wintypes.BOOL), ("hNameMappings", ctypes.c_void_p),
+                    ("lpszProgressTitle", wintypes.LPCWSTR)]
+    # FO_DELETE com FOF_ALLOWUNDO (Lixeira) | NOCONFIRMATION | SILENT | NOERRORUI | WANTNUKEWARNING (avisa se não couber na Lixeira)
+    op = Op(None, 3, str(p.resolve()) + "\0", None, 0x40 | 0x10 | 0x4 | 0x400 | 0x4000, False, None, None)
+    r = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
+    if r or op.fAnyOperationsAborted or p.exists():
+        raise OSError(t("orgp.lixeira_falhou", codigo=r))
+
+
+def excluir(videos):
+    """Exclui itens da lista (arquivo, ou a pasta própria do filme) mandando para a Lixeira."""
+    cache = b.ler_json(IDENT, {})
+    por = {x["video"]: (k, x) for k, x in cache.items()}
+    feitos, erros = 0, []
+    for v in videos or []:
+        if v not in por:
+            continue
+        k, it = por[v]
+        p, origem = Path(it["video"]), Path(it["origem"])
+        try:
+            rel = p.relative_to(origem)
+        except ValueError:
+            erros.append(f"{p.name}: {t('orgp.fora_da_entrada')}")
+            continue
+        alvo = origem / rel.parts[0]  # filme numa pasta própria: vai a pasta inteira
+        try:
+            if alvo.exists():
+                para_lixeira(alvo)
+            cache.pop(k, None)
+            feitos += 1
+        except OSError as e:
+            erros.append(f"{alvo.name}: {e}")
+    b.gravar_json(IDENT, cache)
+    return {"ok": not erros, "n": feitos, "erros": erros}
 
 
 def lista_publica():
@@ -367,7 +537,7 @@ def lista_publica():
     itens = [x for x in itens if x["existe"]]
     ordem = {"conferir": 0, "provavel": 1, "certo": 2, "serie": 4}
     itens.sort(key=lambda x: (bool(x.get("na_biblioteca")), ordem.get(x["status"], 3), x.get("titulo") or x["nome"]))
-    return {"itens": itens, "origens": origens(), "estrutura": b.config().get("estrutura", "{pais}"), "tokens": {k: t(f"org.tok_{k}") for k in TOKENS},
+    return {"itens": itens, "origens": origens(), "mostrar_legendas": b.config().get("organizar_legendas", True), "estrutura": b.config().get("estrutura", "{pais}"), "tokens": {k: t(f"org.tok_{k}") for k in TOKENS},
             "historico": historico_publico()}
 
 
@@ -594,7 +764,11 @@ def tarefa_organizar(j):
                         b.srv.anota(j, t("orgp.existe_name_deixei_legenda", name=sp.name))
                         continue
                     sp.write_bytes(b.ler_texto(sd, 10 ** 9).encode("utf-8"))  # sempre UTF-8, como o Plex prefere
-                    ops.append({"de": str(sd), "para": str(sp), "modo": "copia"})
+                    if it.get("modo", "mover") == "link":  # torrent semeando: a original fica onde está
+                        ops.append({"de": str(sd), "para": str(sp), "modo": "copia"})
+                    else:  # sai da Entrada (antes ficava uma cópia lá, que voltava a cada "Procurar filmes novos")
+                        sd.unlink()
+                        ops.append({"de": str(sd), "para": str(sp), "modo": "texto"})
                 except OSError as e:
                     erros.append(f"{sd.name}: {e}")
             if it.get("modo", "mover") == "mover":
@@ -603,7 +777,7 @@ def tarefa_organizar(j):
     for e in erros:
         b.srv.anota(j, e)
     if ops:
-        lote = registrar(ops, p.get("titulo") or "Organizar")
+        lote = registrar(ops, p.get("titulo") or t("orgp.organizar"))
         j["params"]["lote"] = lote["id"]
     # coloca os novos filmes na Biblioteca
     for sp in legs_tocadas:
@@ -618,9 +792,9 @@ def tarefa_organizar(j):
     if p.get("tipo") == "reorganizar" and ops:
         b.srv.novo_job("ler_biblioteca", t("orgp.ler_biblioteca"), [t("orgp.ler_arquivos"), t("orgp.tmdb")], {}, "biblioteca")
     cache = b.ler_json(IDENT, {})
-    b.gravar_json(IDENT, {k: x for k, x in cache.items() if Path(x["video"]).exists() and x["video"] not in {o["de"] for o in ops if o["modo"] == "mover"}})
-    n = len([o for o in ops if not o["de"].lower().endswith(".srt")])
-    j["resumo"] = f"{n} {'pasta(s)' if p.get('tipo') == 'reorganizar' else 'filme(s)'} no lugar" + (f", {len(erros)} com problema" if erros else "")
+    b.gravar_json(IDENT, {k: x for k, x in cache.items() if Path(x["video"]).exists() and x["video"] not in {o["de"] for o in ops if o["modo"] in ("mover", "texto")}})
+    n = len([o for o in ops if not o["de"].lower().endswith(EXT_LEG)])
+    j["resumo"] = t("orgp.pastas_no_lugar" if p.get("tipo") == "reorganizar" else "orgp.filmes_no_lugar", n=n) + (t("orgp.com_problema", n=len(erros)) if erros else "")
 
 
 def tarefa_desfazer(j):
@@ -682,7 +856,7 @@ def criar(d):
         if not itens:
             return {"erro": t("orgp.nenhum_filme_marcado")}
         return {"ids": [b.srv.novo_job("organizar", t("orgp.organizar_v1_filme_s", v1=len(itens)), [t("orgp.organizar")],
-                                       {"itens": itens, "titulo": f"{len(itens)} filme(s) novos"}, "biblioteca")["id"]]}
+                                       {"itens": itens, "titulo": t("orgp.lote_novos", n=len(itens))}, "biblioteca")["id"]]}
     if acao == "reorganizar":
         plano = plano_reorganizar()
         escolhidos = set(d.get("pastas") or [m["de"] for m in plano["mudancas"]])
@@ -690,7 +864,7 @@ def criar(d):
         if not mud:
             return {"erro": t("orgp.nada_mudar")}
         return {"ids": [b.srv.novo_job("organizar", t("orgp.reorganizar_v1_pasta_s", v1=len(mud)), [t("orgp.mover")],
-                                       {"tipo": "reorganizar", "mudancas": mud, "titulo": f"Reorganizar {len(mud)} pastas"}, "biblioteca")["id"]]}
+                                       {"tipo": "reorganizar", "mudancas": mud, "titulo": t("orgp.reorganizar_v1_pasta_s", v1=len(mud))}, "biblioteca")["id"]]}
     if acao == "desfazer":
         return {"ids": [b.srv.novo_job("desfazer_organizar", t("orgp.desfazer_organizacao"), [t("orgp.desfazer")], {"lote": d.get("lote")}, "biblioteca")["id"]]}
     if acao == "estrutura":
@@ -698,9 +872,22 @@ def criar(d):
         c["estrutura"] = str(d.get("estrutura") or "").strip().strip("/\\")
         b.salvar_config(c)
         return {"ok": True}
+    if acao == "excluir":
+        return excluir(d.get("videos"))
+    if acao == "parear":
+        return parear(str(d.get("legenda") or ""), str(d.get("video") or ""))
+    if acao == "filmes":
+        return filmes_para_parear()
+    if acao == "mostrar_legendas":
+        c = b.config()
+        c["organizar_legendas"] = bool(d.get("valor"))
+        b.salvar_config(c)
+        return {"ok": True}
     if acao == "origens":
         c = b.config()
-        c["organizar_origens"] = [{"pasta": str(o["pasta"]).strip().strip('"'), "modo": "link" if o.get("modo") == "link" else "mover"}
+        c["origens_v138"] = True
+        c["organizar_origens"] = [{"pasta": str(o["pasta"]).strip().strip('"'), "modo": "link" if o.get("modo") == "link" else "mover",
+                                   "ativo": bool(o.get("ativo", True))}
                                   for o in d.get("origens") or [] if str(o.get("pasta") or "").strip()]
         b.salvar_config(c)
         return {"ok": True}
