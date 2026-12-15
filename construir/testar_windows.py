@@ -76,6 +76,10 @@ def _():
         raise RuntimeError("o app achou que este computador já estava configurado")
 
 
+def logs_do_app():
+    return "".join(f"[{f.name}] " + f.read_text("utf-8", "replace")[-1200:] for f in PESSOAL.rglob("*.log") if f.name != "janela.log")
+
+
 def janela_log(espera=60):
     """O app anota aqui se a tela carregou mesmo: uma janela em branco também tem título."""
     log = PESSOAL / "dados/janela.log"
@@ -96,8 +100,10 @@ def fechar_janelas():
 
 @teste("janela na tela, com o conteúdo carregado")
 def _():
-    if not janela_aberta() or not (t := janela_log()).startswith("ok"):
-        raise RuntimeError("a janela não carregou: " + janela_log(1))
+    if not janela_aberta():
+        raise RuntimeError("nenhuma janela \"Kinoglaz\" apareceu em 20 s; janela.log: " + janela_log(1) + "\n" + logs_do_app())
+    if not (t := janela_log()).startswith("ok"):
+        raise RuntimeError("a janela abriu, mas a tela não carregou: " + t + "\n" + logs_do_app())
     return t
 
 
@@ -397,11 +403,19 @@ def _():
     c = api("/api/config")
     if PESSOAL_ANTIGO.exists() or not (PESSOAL / "complementos/marca.txt").exists():
         raise RuntimeError("a pasta de dados não foi renomeada")
-    if not c["tem"]["openai"] or c["legendas"] != str(T / "legendas") or not c["atalho_inicio"]:
-        raise RuntimeError("as configurações, a chave ou o início automático não passaram para a pasta nova")
-    time.sleep(8)  # a troca do atalho de início acontece na abertura
-    velhos, agora = atalhos("Central de Cinema"), atalhos("Kinoglaz")
-    if list(velhos) != [str(FIXADOS / "Central de Cinema.lnk")] or len(agora) != 3:
+    erros = [m for ruim, m in ((not c["tem"]["openai"], "a chave da OpenAI não passou"),
+                               (c["legendas"] != str(T / "legendas"), f"a pasta de legendas não passou ({c['legendas']})")) if ruim]
+    if erros:
+        raise RuntimeError("; ".join(erros))
+    time.sleep(8)
+    # desde a 1.3.6 o app desliga uma vez o início automático, e na 1.3.7 a vigia é à parte (Kinoglaz Vigia):
+    # quem vinha com "abrir com o Windows" ligado fica sem atalho de início, nem o antigo nem o novo
+    inicio = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup"
+    sobrou = [n for n in ("Central de Cinema (segundo plano).lnk", "Kinoglaz (segundo plano).lnk") if (inicio / n).exists()]
+    if sobrou or c["atalho_inicio"]:
+        raise RuntimeError(f"o app ainda abre com o Windows: {sobrou or 'atalho_inicio marcado'}")
+    velhos, agora = atalhos("Central de Cinema"), atalhos("Kinoglaz")  # área de trabalho e menu Iniciar
+    if list(velhos) != [str(FIXADOS / "Central de Cinema.lnk")] or len(agora) != 2:
         raise RuntimeError(f"atalhos errados. Antigos: {velhos}. Novos: {agora}")
     errados = {k: v for k, v in {**velhos, **agora}.items() if Path(v) != JANELA}
     if errados or (MENU / "Central de Cinema").exists():
