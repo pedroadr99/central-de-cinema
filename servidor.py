@@ -1881,6 +1881,11 @@ def main():
         log("nenhuma porta livre entre 8765 e 8780")
         return
     biblioteca.init(sys.modules[__name__])
+    if INSTALADO:
+        try:
+            biblioteca.desligar_inicio_uma_vez()
+        except Exception:
+            log("desligar o início automático: " + traceback.format_exc())
     if INSTALADO and biblioteca.config().get("iniciar_com_windows"):
         try:  # quem veio da versão em pasta tem o início automático apontando para ela
             biblioteca.corrigir_inicio()

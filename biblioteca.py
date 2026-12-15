@@ -430,6 +430,17 @@ def corrigir_inicio():
         definir_inicio(True)
 
 
+def desligar_inicio_uma_vez():
+    """1.3.6: abrir junto com o sistema passou a ser só escolha explícita. Quem tinha ligado (ou herdou o atalho da
+    versão em pasta) fica com ele desligado uma vez; dá para ligar de novo em Configurações > Pastas."""
+    c = config()
+    if c.get("inicio_revisto"):
+        return
+    definir_inicio(False)
+    c.update(iniciar_com_windows=False, inicio_pendente=False, inicio_revisto=True)
+    salvar_config(c)
+
+
 def definir_inicio(ligar):
     lnk = atalho_inicio()
     if not MAC:

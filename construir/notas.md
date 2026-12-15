@@ -1,3 +1,7 @@
+## Novidades da 1.3.6
+
+- **O Kinoglaz não abre mais sozinho quando o computador liga.** Quem tinha essa opção ligada fica com ela desligada depois de atualizar. Ela continua em Configurações > Pastas, para quem quiser que a vigia da Entrada funcione sem abrir o app.
+
 ## Novidades da 1.3.5
 
 - **The Swan com a falha animada**: ao errar os números, o placar de plaquinhas da estação gira, para nos hieróglifos e a tela se enche de "System Failure", com o som das plaquinhas. Acertando, aparece "Executado." e o tema muda. A caixinha não diz mais o que digitar. Esc ou um clique fora pulam a animação.
