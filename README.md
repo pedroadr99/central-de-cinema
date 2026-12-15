@@ -70,13 +70,14 @@ Ali ficam chaves de API (criptografadas pelo Windows ou guardadas no Keychain), 
 | `app.py` | Ponto de entrada do app instalado. O mesmo executável abre o painel, a janela ou o motor de tarefas, conforme o argumento. |
 | `janela.py` | Janela própria do app (pywebview), com a barra de título na cor do tema. Se faltar algo, abre no Edge. |
 | `biblioteca.py` | Biblioteca, Entrada, Configurações e integrações com TMDB e OpenSubtitles. |
-| `organizador.py` | Identifica os filmes novos, renomeia e organiza as pastas, com histórico para desfazer. |
+| `organizador.py` | Identifica os filmes e as legendas que chegam na Entrada (também pelo nome em cirílico), renomeia e organiza as pastas, com histórico para desfazer. |
 | `transcrever.py` | Transcrição com faster-whisper (Windows) ou mlx-whisper (Mac). |
 | `tradutor.py` | Tradução de legendas .srt por Claude, ChatGPT, Azure Translator ou APIs pagas. |
-| `cena.py` | Extrai do vídeo a cena exibida no topo da Biblioteca. |
+| `cena.py` | Extrai uma cena do vídeo (`/api/cena`). Desde a 1.3.8 o topo da Biblioteca é o carrossel de pendências; fica para os testes do Mac. |
 | `complementos.py` | Baixa sob demanda o modelo de transcrição e o pacote NVIDIA, conferindo a soma SHA-256. |
 | `caminhos.py` | Define onde ficam programa, dados e ferramentas em cada sistema, e migra os dados do nome antigo. |
 | `ingrid_chat.py` | Conversa com a Ingrid pela assinatura do Claude ou do ChatGPT. |
+| `textos.py` | `t('chave')` do lado Python: lê os textos do idioma escolhido em `web/i18n/`. |
 | `vigia.ps1` | Kinoglaz Vigia: leva os downloads novos para a Entrada no Windows, mesmo com o app fechado. |
 | `interface.html` | Página principal da interface. |
 | `VERSAO` | Número da versão atual. Mudá-lo publica uma versão nova. |
@@ -92,6 +93,9 @@ Ali ficam chaves de API (criptografadas pelo Windows ou guardadas no Keychain), 
 | `assistente.js` | Assistente de primeira configuração. |
 | `tutorial.js` | Tutorial de cada aba. |
 | `ingrid.js`, `ingrid/` | Ingrid: avatar, falas e imagens. |
+| `i18n.js`, `i18n/pt.json`, `i18n/en.json` | Todos os textos da interface, um arquivo por idioma, lidos por `t('chave')`. Falta uma chave no en.json? Vale o português. |
+| `paises.json` | Lista de países para o campo do país dos filmes nacionais. |
+| `logos/` | Ícones dos programas e sites da lista Abrir, baixados dos sites oficiais. |
 | `icones.js`, `icone.svg`, `icone.png` | Ícones do menu e logotipo do app. |
 | `fontes/` | Fontes Sofia Sans (licença OFL, em `fontes/OFL.txt`). |
 
@@ -104,6 +108,7 @@ Ali ficam chaves de API (criptografadas pelo Windows ou guardadas no Keychain), 
 | `construir/central.spec`, `construir/central_mac.spec` | Receitas do PyInstaller para Windows e Mac. |
 | `construir/instalador.iss`, `construir/preparar.ps1` | Instalador do Windows e a etapa que fecha o app e migra versões antigas. |
 | `construir/testar_windows.py`, `construir/testar_mac.py`, `construir/teste_comum.py` | Testes automáticos do app pronto, rodados no GitHub Actions. |
+| `construir/testar_textos.py` | Confere se pt.json e en.json têm as mesmas chaves e se não sobrou texto fixo nas telas. Roda em qualquer PC. |
 | `construir/requisitos_windows.txt` | Versões fixas das bibliotecas Python do instalador do Windows. |
 | `construir/notas.md`, `construir/leia_mac.txt` | Texto da página Releases da versão atual e instruções que acompanham o .dmg. |
 | `.github/workflows/windows.yml` | Monta, testa e publica o instalador do Windows a cada versão nova. |
