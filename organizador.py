@@ -530,11 +530,18 @@ def excluir(videos):
     return {"ok": not erros, "n": feitos, "erros": erros}
 
 
+def norm_pasta(p):
+    return os.path.normcase(os.path.normpath(str(p))).rstrip("\\/")
+
+
 def lista_publica():
     itens = list(b.ler_json(IDENT, {}).values())
     for it in itens:
         it["existe"] = Path(it["video"]).exists()
-    itens = [x for x in itens if x["existe"]]
+    # só o que vem de uma origem ligada (ou das legendas da Entrada): o que foi lido antes de desligar uma
+    # pasta (ex.: D:\Torrents com "Criar link", desligada na 1.3.8) não aparece mais
+    ativas = {norm_pasta(o["pasta"]) for o in origens_ativas()} | {norm_pasta(Path(b.config()["entrada"]) / "Legendas")}
+    itens = [x for x in itens if x["existe"] and norm_pasta(x.get("origem") or "") in ativas]
     ordem = {"conferir": 0, "provavel": 1, "certo": 2, "serie": 4}
     itens.sort(key=lambda x: (bool(x.get("na_biblioteca")), ordem.get(x["status"], 3), x.get("titulo") or x["nome"]))
     return {"itens": itens, "origens": origens(), "mostrar_legendas": b.config().get("organizar_legendas", True), "estrutura": b.config().get("estrutura", "{pais}"), "tokens": {k: t(f"org.tok_{k}") for k in TOKENS},
