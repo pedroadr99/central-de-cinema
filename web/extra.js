@@ -543,7 +543,9 @@ async function desenharEntrada(){
     <p class="sub">Tudo que chegar em ${esc(e.vigiar)} vai sozinho para ${esc(e.entrada)}, separado em Vídeos, Legendas e Torrents.</p></div>
     <div class="acoes"><button class="btn2" data-ea="abrir">Abrir a pasta Entrada</button></div></div>
     <div class="bloco" data-bloco="ent-liga"><label class="liga"><input type="checkbox" id="eLiga" ${e.ativo ? 'checked' : ''}>
-      <span><b>${e.ativo ? 'Ligada' : 'Desligada'}</b>. ${e.ativo ? 'Só mexe em arquivos novos, e espera o download terminar antes de mover. Com ela ligada, o painel continua rodando em segundo plano quando você fecha a janela.' : 'Ligue para os arquivos novos irem direto para a Entrada.'}</span></label>
+      <span><b>${e.ativo ? 'Ligada' : 'Desligada'}</b>. ${e.ativo ? 'Só mexe em arquivos novos, e espera o download terminar antes de mover.' + (e.windows ? '' : ' Com ela ligada, o painel continua rodando em segundo plano quando você fecha a janela.') : 'Ligue para os arquivos novos irem direto para a Entrada.'}</span></label>
+      ${e.ativo && e.windows ? `<label class="liga" style="margin-top:8px"><input type="checkbox" id="eSempre" ${e.sempre ? 'checked' : ''}>
+        <span><b>Sempre ativa</b>, mesmo com o Kinoglaz fechado. ${e.sempre ? (e.externa ? 'A Kinoglaz Vigia, um programa leve à parte, está rodando e liga junto com o Windows.' : 'A Kinoglaz Vigia, um programa leve à parte, liga junto com o Windows. Enquanto ela não estiver rodando, o Kinoglaz aberto faz a vigia.') : 'Desligada: a vigia só funciona com o Kinoglaz aberto.'}</span></label>` : ''}
       <p style="color:var(--dim);font-size:14px;margin:10px 0 0">Vão: vídeos, legendas (.srt, .ass, .sub…), .torrent e .zip que só tenham legendas. O resto fica em Downloads. As configurações do qBittorrent não foram mexidas.</p></div>
     ${e.pendentes_antigos.length ? `<div class="bloco aviso-chave" data-bloco="ent-antigos"><b>${e.pendentes_antigos.length} arquivo(s) antigo(s)</b> em Downloads que poderiam ir para a Entrada
       <button class="mini" data-ea="lista">Ver a lista</button></div>` : ''}
@@ -556,6 +558,7 @@ async function desenharEntrada(){
 }
 el.addEventListener('change', async e => {
   if (e.target.id === 'eLiga'){ await api('/api/config', {vigia_ativo: e.target.checked}); desenharEntrada(); }
+  if (e.target.id === 'eSempre'){ await api('/api/config', {vigia_sempre: e.target.checked}); setTimeout(desenharEntrada, 4000); desenharEntrada(); }
 });
 el.addEventListener('click', async e => {
   if (CC.vista !== 'entrada') return;
@@ -732,7 +735,7 @@ async function desenharConfig(){
     <div class="bloco" data-bloco="cfg-pastas"><h3>Pastas</h3>
       ${[['biblioteca', 'Biblioteca de filmes'], ['entrada', 'Entrada (onde a vigia junta os arquivos novos)'], ['vigiar', 'Pasta vigiada (Downloads)'], ['legendas', 'Legendas feitas pelo app (Whisper e traduções)']].map(([k, r]) =>
         `<div class="campo"><label>${r}</label><div class="lin"><input type="text" data-cfg="${k}" value="${esc(cfg[k])}"><button class="mini" data-pasta="${k}">Escolher…</button></div></div>`).join('')}
-      <label class="liga" style="margin-top:6px"><input type="checkbox" id="cInicio" ${cfg.atalho_inicio ? 'checked' : ''}> Abrir em segundo plano quando o Windows ligar (para a vigia da Entrada funcionar sem você abrir o painel)</label></div>
+      ${cfg.windows ? '' : `<label class="liga" style="margin-top:6px"><input type="checkbox" id="cInicio" ${cfg.atalho_inicio ? 'checked' : ''}> Abrir em segundo plano quando o computador ligar (para a vigia da Entrada funcionar sem você abrir o painel)</label>`}</div>
     <div class="bloco hide" data-bloco="cfg-modelo" id="cModelo"></div>
     <div class="bloco" data-bloco="cfg-idiomas"><h3>Idiomas de legenda aceitos</h3>
       <p style="color:var(--mute);font-size:15px;margin:0 0 6px">Um filme com legenda num destes idiomas não aparece como pendência. O primeiro é o idioma para onde as traduções vão. Filmes brasileiros nunca entram nas checagens.</p>

@@ -1,3 +1,9 @@
+## Novidades da 1.3.7
+
+- **Kinoglaz Vigia, à parte**: no Windows, a vigia da pasta Downloads agora é um programa leve separado, que liga junto com o Windows e leva os arquivos novos para a Entrada mesmo com o Kinoglaz fechado. O Kinoglaz em si não abre mais sozinho (era isso que fazia o antivírus do Surfshark pôr o app em quarentena a cada reinício).
+- Vem ligada. Para desligar, vá em **Entrada** e desmarque **Sempre ativa**: aí a vigia só funciona com o Kinoglaz aberto.
+- A vigia à parte começa a valer na primeira vez que você abrir o Kinoglaz depois de instalar.
+
 ## Novidades da 1.3.6
 
 - **O Kinoglaz não abre mais sozinho quando o computador liga.** Quem tinha essa opção ligada fica com ela desligada depois de atualizar. Ela continua em Configurações > Pastas, para quem quiser que a vigia da Entrada funcione sem abrir o app.

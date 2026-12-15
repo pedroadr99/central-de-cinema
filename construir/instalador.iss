@@ -68,6 +68,8 @@ Filename: "{app}\CentralDeCinema.exe"; Parameters: "--instalador"; Description: 
 
 [UninstallRun]
 Filename: "{cmd}"; Parameters: "/C taskkill /F /T /IM CentralDeCinema.exe & taskkill /F /T /IM CentralMotor.exe"; Flags: runhidden; RunOnceId: "fechar"
+; a Kinoglaz Vigia (programa leve à parte): sai do Agendador de Tarefas; o script se encerra sozinho sem o programa
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""Kinoglaz Vigia"" /F"; Flags: runhidden; RunOnceId: "vigia"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\tools"
@@ -114,6 +116,7 @@ begin
   if (Passo = usPostUninstall) and ParaValer then
   begin
     DeleteFile(ExpandConstant('{userstartup}\{#Nome} (segundo plano).lnk'));
+    DeleteFile(ExpandConstant('{userstartup}\Kinoglaz Vigia.lnk'));
     DeleteFile(ExpandConstant('{userstartup}\{#NomeAntigo} (segundo plano).lnk'));
   end;
   if (Passo = usPostUninstall) and not UninstallSilent then

@@ -103,7 +103,8 @@ const PASSOS = [
       <li>Em <b>Configurações > Biblioteca</b>, ligue <b>Atualizar a biblioteca automaticamente</b>. Assim, todo filme que o Organizar colocar lá aparece sozinho.</li></ol>
     <p style="color:var(--mute);font-size:13px">O Plex reconhece as legendas que o app coloca ao lado do filme (como “Filme (2019).por.srt”).</p>`},
   {t: 'Tudo pronto', h: () => `<label class="chk"><input type="checkbox" id="asVigia" ${s.vigia_ativo ? 'checked' : ''}><span>Ligar a vigia da pasta Downloads<small>Os arquivos novos vão sozinhos para a Entrada. Só mexe no que chegar daqui para frente.</small></span></label>
-    <label class="chk"><input type="checkbox" id="asInicio" ${s.iniciar_com_windows ? 'checked' : ''}><span>Abrir em segundo plano quando o ${mac ? 'Mac' : 'Windows'} ligar<small>Para a vigia funcionar mesmo com a janela fechada.</small></span></label>
+    ${mac ? `<label class="chk"><input type="checkbox" id="asInicio" ${s.iniciar_com_windows ? 'checked' : ''}><span>Abrir em segundo plano quando o Mac ligar<small>Para a vigia funcionar mesmo com a janela fechada.</small></span></label>`
+      : `<label class="chk"><input type="checkbox" id="asSempre" ${s.vigia_sempre ? 'checked' : ''}><span>Manter a vigia sempre ativa, mesmo com o Kinoglaz fechado<small>Um programa leve à parte, que liga junto com o Windows. O Kinoglaz em si não abre sozinho.</small></span></label>`}
     <label class="chk"><input type="checkbox" id="asLer" checked><span>Ler a biblioteca agora<small>Na primeira vez leva alguns minutos: o app busca pôster, diretor e país de cada filme.</small></span></label>
     <p>Cada aba tem um botão <b>Tutorial</b> que explica tudo, com dicas de uso.</p>`},
 ];
@@ -141,7 +142,7 @@ function lerTela(){
   j.querySelectorAll('[data-seg]').forEach(i => { if (i.value.trim()) s.segredos[i.dataset.seg] = i.value.trim(); });
   const r = j.querySelector('input[name=asMotor]:checked'); if (r) s.tradutor = r.value;
   const t = $('#asTor'); if (t) s.usaTorrent = t.checked;
-  ['asVigia', 'asInicio'].forEach(id => { const c = $('#' + id); if (c) s[id === 'asVigia' ? 'vigia_ativo' : 'iniciar_com_windows'] = c.checked; });
+  [['asVigia', 'vigia_ativo'], ['asInicio', 'iniciar_com_windows'], ['asSempre', 'vigia_sempre']].forEach(([id, k]) => { const c = $('#' + id); if (c) s[k] = c.checked; });
 }
 async function salvar(fim){
   lerTela();
@@ -151,7 +152,7 @@ async function salvar(fim){
   const origens = [{pasta: (s.entrada || '') + (mac ? '/' : '\\') + 'Vídeos', modo: 'mover'}];
   if (s.usaTorrent && s.torrents) origens.push({pasta: s.torrents, modo: 'link'});
   d.organizar_origens = origens;
-  if (fim){ d.configurado = true; d.vigia_ativo = s.vigia_ativo; d.iniciar_com_windows = s.iniciar_com_windows; }
+  if (fim){ d.configurado = true; d.vigia_ativo = s.vigia_ativo; d.vigia_sempre = s.vigia_sempre; if (mac) d.iniciar_com_windows = s.iniciar_com_windows; }
   cfg = await api('/api/config', d);
   s.segredos = {};
 }
@@ -201,7 +202,7 @@ async function abrir(){
   s = {biblioteca: cfg.biblioteca, entrada: cfg.entrada, vigiar: cfg.vigiar, legendas: cfg.legendas, os_usuario: cfg.os_usuario,
     tradutor: cfg.tradutor, azure_regiao: cfg.azure_regiao, idioma_titulos: cfg.idioma_titulos || 'en', idioma_posters: cfg.idioma_posters || 'original', aceitos: [...cfg.idiomas_aceitos],
     estrutura: cfg.estrutura ?? '{pais}', usaTorrent: !!torr, torrents: torr ? torr.pasta : '', vigia_ativo: cfg.vigia_ativo,
-    iniciar_com_windows: !!cfg.atalho_inicio, segredos: {}};
+    iniciar_com_windows: !!cfg.atalho_inicio, vigia_sempre: cfg.vigia_sempre !== false, segredos: {}};
   passo = 0; await carregarProgs(); desenhar();
 }
 window.CCAssistente = abrir;

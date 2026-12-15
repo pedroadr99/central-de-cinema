@@ -1853,8 +1853,8 @@ def vigia(servidor):
         time.sleep(15)
         with lock:
             ocupado = any(j["status"] in ("fila", "rodando", "cancelando") for j in jobs.values())
-        if biblioteca.config().get("vigia_ativo"):
-            continue  # a Entrada precisa do painel rodando em segundo plano
+        if biblioteca.config().get("vigia_ativo") and os.name != "nt":
+            continue  # no Mac a Entrada precisa do painel rodando; no Windows quem cuida é a Kinoglaz Vigia, à parte
         if not ocupado and time.time() - ultimo_ping > 90:
             log("janela fechada e fila vazia: encerrando")
             servidor.shutdown()
@@ -1886,6 +1886,13 @@ def main():
             biblioteca.desligar_inicio_uma_vez()
         except Exception:
             log("desligar o início automático: " + traceback.format_exc())
+
+        def vigia_a_parte():
+            try:
+                biblioteca.ajustar_vigia_externa()
+            except Exception:
+                log("Kinoglaz Vigia: " + traceback.format_exc())
+        threading.Thread(target=vigia_a_parte, daemon=True).start()
     if INSTALADO and biblioteca.config().get("iniciar_com_windows"):
         try:  # quem veio da versão em pasta tem o início automático apontando para ela
             biblioteca.corrigir_inicio()

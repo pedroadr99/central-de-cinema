@@ -275,6 +275,7 @@ PADRAO = {
     "vigia_ativo": True,
     "vigia_desde": 0,
     "iniciar_com_windows": False,
+    "vigia_sempre": True,
     "idiomas_aceitos": ["por", "eng"],
     "os_usuario": "",
     "tradutor": "codex_cli",
@@ -322,6 +323,8 @@ def config_publica():
     pub["tem"] = {s: bool(c["segredos"].get(s)) for s in SEGREDOS}
     pub["tem"]["deepl_env"] = bool(os.environ.get("DEEPL_AUTH_KEY"))
     pub["nomes_idiomas"] = {k: v for k, v in NOMES.items() if k != "und"}
+    pub["windows"] = os.name == "nt" and INSTALADO  # Windows instalado: a vigia é à parte e o app não abre com o sistema
+    pub["vigia_externa"] = vigia_externa_viva()
     pub["atalho_inicio"] = atalho_inicio().exists() or atalho_inicio_antigo().exists() or bool(c.get("inicio_pendente"))
     pub["modelos_disponiveis"] = modelos_disponiveis()
     try:
@@ -367,6 +370,8 @@ def atualizar_config(d):
         c["vigia_ativo"] = bool(d["vigia_ativo"])
         if ligou:
             c["vigia_desde"] = time.time()
+    if "vigia_sempre" in d:
+        c["vigia_sempre"] = bool(d["vigia_sempre"])
     if "idiomas_aceitos" in d:
         c["idiomas_aceitos"] = [norm_idioma(x) or x for x in d["idiomas_aceitos"] if x][:12]
     if isinstance(d.get("modelos"), dict):
@@ -381,6 +386,8 @@ def atualizar_config(d):
             else:
                 c["segredos"].pop(s, None)
     salvar_config(c)
+    if "vigia_ativo" in d or "vigia_sempre" in d:
+        threading.Thread(target=ajustar_vigia_externa, daemon=True).start()
     if "iniciar_com_windows" in d:
         c["iniciar_com_windows"] = bool(d["iniciar_com_windows"])
         # Na sessão aberta pelo instalador, gravar na pasta Inicializar parece coisa de vírus para alguns
@@ -1559,14 +1566,96 @@ def mover(arq: Path, pasta: Path):
     return alvo
 
 
+# ------------------------------------------------------------------ Kinoglaz Vigia (Windows)
+# A vigia à parte: vigia.ps1, um script leve que o Agendador de Tarefas abre quando a pessoa entra no Windows.
+# O Kinoglaz em si não abre mais com o sistema (o .exe sem assinatura rodando escondido no início do Windows fazia
+# o antivírus do Surfshark pô-lo em quarentena). Com o Kinoglaz aberto e a vigia à parte parada, o próprio app vigia.
+VIGIA_TAREFA = "Kinoglaz Vigia"
+VIGIA_PULSO = DADOS / "vigia.json"
+
+
+def vigia_externa_viva():
+    if os.name != "nt":
+        return False
+    try:
+        return time.time() - float(ler_json(VIGIA_PULSO, {}).get("quando") or 0) < 90
+    except (TypeError, ValueError, AttributeError):
+        return False
+
+
+def atalho_vigia() -> Path:
+    return atalho_inicio().with_name("Kinoglaz Vigia.lnk")
+
+
+def comando_vigia():
+    """(programa, argumentos). O script fica em %LOCALAPPDATA%\Kinoglaz\vigia, fora da pasta do programa, para a
+    atualização não mexer num arquivo em uso. conhost --headless: o PowerShell roda sem piscar janela."""
+    script = DADOS.parent / "vigia" / "vigia.ps1"
+    origem = CENTRAL / "vigia.ps1"
+    if origem.exists() and (not script.exists() or script.read_bytes() != origem.read_bytes()):
+        script.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(origem, script)
+    conhost = Path(os.environ.get("SystemRoot") or r"C:\Windows") / "System32" / "conhost.exe"
+    args = (f'--headless powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden '
+            f'-File "{script}" -Dados "{DADOS}" -Programa "{EXE_JANELA}"')
+    return str(conhost), args
+
+
+def ajustar_vigia_externa():
+    """Windows com o app instalado: vigia ligada e "sempre ativa" (o padrão) = tarefa registrada e rodando;
+    senão a tarefa sai (o script também se encerra sozinho ao ler a configuração). Só regrava se mudou."""
+    if os.name != "nt" or not INSTALADO:
+        return
+    c = config()
+    ligar = bool(c.get("vigia_ativo")) and c.get("vigia_sempre", True) is not False
+    if ligar and pelo_instalador():
+        return  # na sessão aberta pelo instalador, registrar coisas no início do Windows assusta antivírus
+    ps_tirar = (f"Unregister-ScheduledTask -TaskName '{VIGIA_TAREFA}' -Confirm:$false -ErrorAction SilentlyContinue;"
+                "'ok'")
+    if not ligar:
+        subprocess.run(["powershell", "-NoProfile", "-Command", ps_tirar], capture_output=True, creationflags=NO_WINDOW, timeout=60)
+        atalho_vigia().unlink(missing_ok=True)
+        return
+    exe, args = comando_vigia()
+    ps = ("$n=$env:TAREFA; $t=Get-ScheduledTask -TaskName $n -ErrorAction SilentlyContinue;"
+          "if ($t -and $t.Actions[0].Execute -eq $env:EXE -and $t.Actions[0].Arguments -eq $env:ARGS) { $r='tarefa' } else { try {"
+          "$u=\"$env:USERDOMAIN\\$env:USERNAME\";"
+          "$a=New-ScheduledTaskAction -Execute $env:EXE -Argument $env:ARGS;"
+          "$g=New-ScheduledTaskTrigger -AtLogOn -User $u;"
+          "$s=New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew;"
+          "$p=New-ScheduledTaskPrincipal -UserId $u -LogonType Interactive -RunLevel Limited;"
+          "Register-ScheduledTask -TaskName $n -Action $a -Trigger $g -Settings $s -Principal $p -Description 'Leva os downloads novos para a pasta Entrada do Kinoglaz.' -Force -ErrorAction Stop | Out-Null;"
+          "$r='tarefa' } catch { $r='falhou: ' + $_.Exception.Message } };"
+          "if ($r -eq 'tarefa' -and $env:VIVA -ne '1') { Start-ScheduledTask -TaskName $n -ErrorAction SilentlyContinue };"
+          "$r")
+    env = dict(os.environ, TAREFA=VIGIA_TAREFA, EXE=exe, ARGS=args, VIVA="1" if vigia_externa_viva() else "0")
+    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], env=env, capture_output=True, text=True,
+                       creationflags=NO_WINDOW, timeout=60)
+    saida = (r.stdout or "").strip()
+    if saida.endswith("tarefa"):
+        atalho_vigia().unlink(missing_ok=True)
+        return
+    # Sem permissão para o Agendador: um atalho na pasta Inicializar faz o mesmo papel
+    srv.log(f"Kinoglaz Vigia: agendador recusou ({saida or r.stderr.strip()[:300]}); usando a pasta Inicializar")
+    lnk = atalho_vigia()
+    if not lnk.exists():
+        ps = ("$s=New-Object -ComObject WScript.Shell;$l=$s.CreateShortcut($env:LNK);$l.TargetPath=$env:EXE;"
+              "$l.Arguments=$env:ARGS;$l.WindowStyle=7;$l.Save()")
+        subprocess.run(["powershell", "-NoProfile", "-Command", ps], env=dict(env, LNK=str(lnk)), capture_output=True,
+                       creationflags=NO_WINDOW, timeout=30)
+    if not vigia_externa_viva():
+        # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP: continua rodando depois que o Kinoglaz fecha
+        subprocess.Popen(f'"{exe}" {args}', creationflags=NO_WINDOW | 0x00000008 | 0x00000200, close_fds=True)
+
+
 def vigia_entrada():
     tamanhos = {}
     while True:
         time.sleep(5)
         try:
             c = config()
-            if not c.get("vigia_ativo"):
-                tamanhos.clear()
+            if not c.get("vigia_ativo") or vigia_externa_viva():
+                tamanhos.clear()  # desligada, ou a vigia à parte já está cuidando
                 continue
             raiz, origem = Path(c["entrada"]), Path(c["vigiar"])
             if not raiz.drive or not Path(raiz.anchor).exists():
@@ -1610,6 +1699,8 @@ def entrada_publica():
     for m in movs:
         m["existe"] = Path(m["para"]).exists()
     return {"ativo": c["vigia_ativo"], "entrada": str(raiz), "vigiar": c["vigiar"], "pastas": pastas,
+            "windows": os.name == "nt" and INSTALADO, "sempre": c.get("vigia_sempre", True) is not False,
+            "externa": vigia_externa_viva(),
             "pendentes_antigos": pendentes, "movimentos": movs}
 
 

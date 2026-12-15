@@ -5,7 +5,7 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_all, collect_data_files
 
 RAIZ = Path(SPECPATH).parent
-dados = [(str(RAIZ / n), ".") for n in ("interface.html", "icone.ico", "README.md", "VERSAO")]
+dados = [(str(RAIZ / n), ".") for n in ("interface.html", "icone.ico", "README.md", "VERSAO", "vigia.ps1")]
 dados += [(str(RAIZ / "web"), "web")]
 binarios, ocultos = [], ["servidor", "janela", "transcrever", "tradutor", "ingrid_chat", "tkinter", "tkinter.filedialog"]
 for pacote in ("ffsubsync", "webview", "ctranslate2", "webrtcvad"):

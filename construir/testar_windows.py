@@ -139,6 +139,53 @@ def _():
         raise RuntimeError("o atalho não saiu ao desligar")
 
 
+def tarefa_vigia():
+    return subprocess.run(["schtasks", "/Query", "/TN", "Kinoglaz Vigia"], capture_output=True).returncode == 0
+
+
+def diario_vigia():
+    f = PESSOAL / "dados/vigia.log"
+    return f.read_text(encoding="utf-8", errors="replace")[-600:] if f.exists() else "(sem vigia.log)"
+
+
+@teste("Kinoglaz Vigia: o programa à parte leva os downloads para a Entrada com o app fechado")
+def _():
+    dl, ent = T / "vigia-downloads", T / "vigia-entrada"
+    dl.mkdir(exist_ok=True)
+    api("/api/config", {"vigiar": str(dl), "entrada": str(ent), "vigia_ativo": True, "vigia_sempre": True})
+    for _ in range(60):
+        if api("/api/entrada")["externa"]:
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError(f"a vigia à parte não começou (tarefa registrada: {tarefa_vigia()}); {diario_vigia()}")
+    subprocess.run(["taskkill", "/F", "/T", "/IM", "CentralDeCinema.exe"], capture_output=True)
+    subprocess.run(["taskkill", "/F", "/T", "/IM", "CentralMotor.exe"], capture_output=True)
+    time.sleep(3)
+    (dl / "Filme ção (2001).srt").write_text("1\n00:00:01,000 --> 00:00:02,000\noi\n", encoding="utf-8")
+    alvo = ent / "Legendas" / "Filme ção (2001).srt"
+    for _ in range(40):
+        if alvo.exists():
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError(f"a legenda não foi para a Entrada com o app fechado; {diario_vigia()}")
+    reg = json.loads((PESSOAL / "dados/entrada.json").read_text(encoding="utf-8"))
+    if not any(Path(m["para"]) == alvo for m in reg):
+        raise RuntimeError(f"o movimento não entrou no registro: {reg[-2:]}")
+    modo = "Agendador de Tarefas" if tarefa_vigia() else "pasta Inicializar"
+    abre()
+    api("/api/config", {"vigia_sempre": False})
+    for _ in range(30):
+        if not tarefa_vigia():
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError("a tarefa não saiu ao desligar \"sempre ativa\"")
+    api("/api/config", {"vigia_sempre": True})  # fica ligada: o teste de desinstalar confere que ela sai
+    return f"{modo}; {diario_vigia()[-200:]}"
+
+
 @teste("ferramentas e telas")
 def _():
     f = {x["id"]: (x["instalada"], x["nova"]) for x in api("/api/ferramentas", timeout=180)["ferramentas"]}
@@ -288,6 +335,8 @@ def _():
     sobrou = [str(f.relative_to(APP)) for f in APP.rglob("*") if f.is_file()] if APP.exists() else []
     if sobrou or not (PESSOAL / "dados/config.json").exists():
         raise RuntimeError(f"sobrou {sobrou[:10]}" if sobrou else "apagou as configurações")
+    if tarefa_vigia():
+        raise RuntimeError("a Kinoglaz Vigia continuou no Agendador de Tarefas")
 
 
 def fecha_app():
