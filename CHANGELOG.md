@@ -1,0 +1,107 @@
+# Histórico de versões
+
+Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinema), da mais nova para a mais antiga.
+Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
+O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+## [1.3.7] - 2026-12-15
+
+- **Kinoglaz Vigia, à parte**: no Windows, a vigia da pasta Downloads agora é um programa leve separado, que liga junto com o Windows e leva os arquivos novos para a Entrada mesmo com o Kinoglaz fechado. O Kinoglaz em si não abre mais sozinho (isso fazia alguns antivírus porem o app em quarentena a cada reinício).
+- Vem ligada. Para desligar, vá em **Entrada** e desmarque **Sempre ativa**: aí a vigia só funciona com o Kinoglaz aberto.
+- A vigia à parte começa a valer na primeira vez que você abrir o Kinoglaz depois de instalar.
+
+## [1.3.6] - 2026-12-15
+
+- **O Kinoglaz não abre mais sozinho quando o computador liga.** Quem tinha essa opção ligada fica com ela desligada depois de atualizar. Ela continua em Configurações > Pastas, para quem quiser que a vigia da Entrada funcione sem abrir o app.
+
+## [1.3.5] - 2026-12-14
+
+- **The Swan com a falha animada**: ao errar os números, o placar de plaquinhas da estação gira, para nos hieróglifos e a tela se enche de "System Failure", com o som das plaquinhas. Acertando, aparece "Executado." e o tema muda. A caixinha não diz mais o que digitar. Esc ou um clique fora pulam a animação.
+- Primeira versão de Mac com o nome Kinoglaz (inclui tudo da 1.3.3 e da 1.3.4).
+
+## [1.3.4] - 2026-12-14
+
+- **Kinoglaz em todo lugar**: o atalho da área de trabalho, o menu Iniciar, a pasta do programa, a pasta de dados e o instalador agora usam o nome novo. Instale por cima: filmes, chaves, configurações e o modelo de transcrição passam sozinhos.
+- O atalho fixado na barra de tarefas continua funcionando, mas pode mostrar o nome antigo com o app fechado. Para trocar, desafixe e fixe de novo.
+- No Mac, depois de abrir o Kinoglaz e conferir, jogue no Lixo o "Central de Cinema" que ficou em Aplicativos.
+
+## [1.3.3] - 2026-12-14
+
+- **Escuro e Claro em azuis**: o Escuro usa azuis quase pretos e o Claro, azuis claros, no lugar do preto e do cinza.
+- **Technicolor** refeito com as três cores puras do processo: vermelho, amarelo e azul, bem saturadas.
+- **Giallo** com sangue escorrendo no alto da tela e borda vermelha nos pôsteres. **Neon** com borda neon ao passar o mouse nos pôsteres.
+- O tema Twin Peaks agora se chama **The Black Lodge**. No **The Swan**, errar os números mostra SYSTEM FAILURE, o logo da Dharma não fica mais atrás do texto e os pôsteres voltam às cores originais.
+- **Mosfilm** sem a faixa diagonal no fundo.
+- As perguntas e avisos do app (como "Transcrever este filme?") agora aparecem numa caixa com as cores do tema, no lugar da janela do Windows.
+
+## [1.3.2] - 2026-12-14
+
+Inclui as novidades da 1.3.1, cuja montagem foi cancelada antes da publicação.
+
+- **Temas novos de correntes do cinema**: Mosfilm (vermelho soviético), Technicolor, Giallo e Neon, ao lado do Noir.
+- **Temas de filmes e séries**: O Grande Hotel Budapeste, Twin Peaks (com a Sala Vermelha de fundo) e The Swan, de Lost. O The Swan só abre com os números certos.
+- Os temas básicos agora se chamam Cinema (Escuro), Cinema (Claro), Escuro e Claro.
+- Meia-noite, Ametista, Grafite e Sépia saíram. Quem usava um deles volta para o Cinema (Escuro).
+
+## [1.3.0] - 2026-12-14
+
+- **O app agora se chama Kinoglaz**, com logo e ícone novos. O logo no menu acompanha as cores de cada tema.
+- As linhas decorativas abaixo do nome saíram de todos os temas.
+- É o mesmo app de antes: instale por cima e filmes, chaves e configurações continuam lá. O instalador, o atalho e a pasta do programa ainda se chamam "Central de Cinema", para a atualização não perder nada.
+
+## [1.2.5] - 2026-12-13
+
+- Botão **Letterboxd** no menu, junto de Plex, qBittorrent e Subtitle Edit. Abre o site no seu navegador.
+- **Ver no Letterboxd**, na ficha de cada filme: vai direto para a página dele.
+
+## [1.2.4] - 2026-12-13
+
+- **Copiar erro**, na Fila: copia o registro da tarefa, com a versão do app e o arquivo, para você colar onde quiser.
+- Quando o arquivo do filme vem sem som, a Central avisa isso com clareza, em vez de mostrar um erro técnico.
+
+## [1.2.3] - 2026-12-13
+
+- **"OpenSubtitles: invalid token" ao baixar legenda.** Quando o login guardado perde a validade, a Central entra de novo sozinha e repete o download.
+
+## [1.2.2] - 2026-12-12
+
+- **Janela em branco ao abrir.** Acontecia quando um antivírus apagava um arquivo do próprio Windows (o WebView2). A Central agora usa a cópia que vem com o Edge e, se nem essa existir, abre pelo Edge.
+- A opção de abrir junto com o Windows, quando ligada logo depois de instalar, passa a valer na abertura seguinte. Isso evita o alarme falso do antivírus.
+
+## [1.2.1] - 2026-12-12
+
+- **Programas que somem voltam sozinhos.** Se um antivírus apagar o yt-dlp, o Deno ou o FFmpeg, a Central baixa de novo do site oficial e confere o arquivo.
+- O app não regrava mais o atalho de início automático a cada abertura, o que fazia antivírus desconfiarem da instalação.
+- **Ignorar pendência**, na cena do topo e na ficha: para o que não precisa de legenda. O filme fica marcado em **Ignorados**, e dá para desfazer.
+- A cena mostra o título do filme em destaque e o original embaixo. As próximas cenas são preparadas antes.
+- Filtros e botões da ficha reorganizados.
+
+## [1.2.0] - 2026-12-12
+
+- **A Biblioteca abre com uma cena do próximo filme que precisa de você.** A legenda amarela diz o que falta, e os botões logo abaixo resolvem. As cenas são tiradas dos seus próprios arquivos e ficam só no seu computador.
+- Visual novo em todas as telas, com letras maiores que escrevem bem em português, russo e grego.
+- Cores novas nos temas Cinema, Escuro e Papel.
+- Pôsteres sem selo por cima, com o título original embaixo. O aviso amarelo aparece só quando falta algo.
+
+## [1.1.0] - 2026-12-12
+
+- Layout novo: marca no topo, Fila recolhível, Biblioteca mais compacta e ficha própria para cada filme.
+- Temas Noir e Cinemateca, e um modo escuro neutro.
+
+## [1.0.2] - 2026-12-12
+
+- O Whisper volta a aparecer em **Ferramentas**, com a situação do modelo de transcrição.
+
+## [1.0.1] - 2026-12-12
+
+- Campos e botões alinhados na tela **Organizar**.
+
+## [1.0.0] - 2026-12-11
+
+Primeira versão com instalador.
+
+- Instalador do Windows que já traz FFmpeg, yt-dlp, Deno, alass e ffsubsync, sem pedir senha de administrador.
+- App de Mac para Apple Silicon, em .dmg.
+- Transcrição com faster-whisper, mais rápida e com o mesmo modelo; o modelo é baixado sob demanda em **Configurações > Modelo de transcrição**.
+- Quem usava a versão em pasta tem as configurações copiadas na primeira abertura.
+- Já incluía Biblioteca, Entrada, Organizar, Legendar filme, Traduzir .srt, Sincronizar legenda, Baixar vídeo, assistente de configuração, tutoriais, temas e a Ingrid.

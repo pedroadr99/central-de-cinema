@@ -1,54 +1,123 @@
 # Kinoglaz
 
-Antes chamado Central de Cinema. Desde a 1.3.4, o instalador, os atalhos e as pastas também usam o nome novo.
+Aplicativo de computador para organizar uma biblioteca de filmes e cuidar das legendas, do arquivo que chega ao filme pronto para assistir. Roda localmente no Windows e no Mac, numa janela própria, sem servidor externo.
 
-Painel local para cuidar de uma biblioteca de filmes no Windows e no Mac: organiza os filmes que chegam, acha e sincroniza legendas, transcreve com o Whisper, traduz com IA e baixa vídeos. Tudo roda no seu PC, numa janela própria.
+![Kinoglaz em quatro temas: Mosfilm, Technicolor, Giallo e Neon](docs/kinoglaz-temas.webp)
 
-## O que faz
+> O app se chamava **Central de Cinema** até a versão 1.2.5. Quem atualiza mantém filmes, chaves e configurações.
 
-- **Biblioteca**: grade de pôsteres com diretor, país e gênero (TMDB), situação das legendas de cada filme, filtros, visões salvas e ações em lote. Na ficha do filme: buscar legenda no OpenSubtitles (pelo código do filme e pela impressão digital do arquivo), verificar e corrigir a sincronia, traduzir, corrigir a correspondência com o TMDB e trocar o pôster.
-- **Entrada**: vigia a pasta Downloads e separa vídeos, legendas e .torrent numa pasta de entrada.
-- **Organizar**: identifica os filmes novos, dá o nome no padrão `Título (Ano) {tmdb-ID}` e coloca cada um na pasta certa, numa estrutura que você escolhe (por país, década, diretor...). Torrents entram como link e continuam semeando. Tudo pode ser desfeito.
-- **Legendar filme**: o Whisper transcreve o áudio e, se você quiser, a IA traduz.
-- **Ignorar pendência** (na cena do topo da Biblioteca e na ficha do filme): para o que não precisa de legenda, como um show. O filme sai das pendências, fica marcado e aparece em **Ignorados**; a ficha tem o botão para voltar.
-- **Traduzir .srt**, **Sincronizar legenda** (ffsubsync, alass e Whisper), **Baixar vídeo** (yt-dlp) e **Ferramentas** (atualiza os programas).
-- **Tutorial** em cada aba, com dicas de uso.
+## Recursos
 
-## Instalar (Windows 10 ou 11)
+| Área | O que faz |
+| --- | --- |
+| **Biblioteca** | Grade de pôsteres com diretor, país e gênero (TMDB), situação das legendas de cada filme, filtros combináveis, visões salvas e ações em lote. A ficha de cada filme busca legendas no OpenSubtitles (pelo código do filme e pela impressão digital do arquivo), verifica e corrige a sincronia, traduz, ajusta a correspondência com o TMDB e troca o pôster. |
+| **Entrada** | Vigia a pasta Downloads e separa vídeos, legendas e arquivos .torrent numa pasta de entrada. No Windows, a vigia (Kinoglaz Vigia) funciona mesmo com o app fechado. |
+| **Organizar** | Identifica os filmes novos, renomeia no padrão `Título (Ano) {tmdb-ID}` e move cada um para a estrutura de pastas escolhida (país, década, diretor...). Torrents entram como link e continuam semeando. Toda operação pode ser desfeita. |
+| **Legendar filme** | Transcreve o áudio com o Whisper e, se desejado, traduz a legenda com IA. |
+| **Traduzir .srt** | Traduz legendas pelo Claude ou ChatGPT da sua assinatura, pelo Azure Translator ou por APIs pagas. |
+| **Sincronizar legenda** | Ajusta o tempo da legenda ao filme com ffsubsync, alass ou uma referência gerada pelo Whisper. |
+| **Baixar vídeo** | Baixa vídeos com o yt-dlp. |
+| **Ferramentas** | Mostra e atualiza os programas de apoio (FFmpeg, yt-dlp, Deno, modelo do Whisper). |
 
-1. Baixe o `Instalar-Kinoglaz` mais novo na página **Releases** deste repositório e abra.
-   Como o instalador não tem assinatura digital, o Windows pode avisar "O Windows protegeu o computador": clique em **Mais informações** > **Executar assim mesmo**.
-2. Siga o instalador. Ele não pede senha de administrador e já traz tudo: FFmpeg, yt-dlp, Deno, alass e ffsubsync.
-3. Na primeira vez, o assistente de configuração pergunta as pastas e ensina a criar as chaves grátis do **TMDB** e do **OpenSubtitles**. Claude e ChatGPT traduzem pela sua assinatura, usando os apps oficiais; o Azure Translator tem um plano grátis.
+Também inclui temas visuais, um tutorial em cada aba e a Ingrid, assistente que acompanha a configuração inicial.
 
-O modelo de transcrição é baixado sozinho na primeira vez que você transcrever um filme, ou antes disso em **Configurações > Modelo de transcrição > Baixar agora**. São cerca de 1,5 GB, ou 2,7 GB com o acelerador de quem tem placa NVIDIA.
+## Instalação
 
-Quem já usava a versão em pasta não perde nada: o instalador encontra a instalação antiga e o app copia as configurações, chaves e pôsteres na primeira abertura. A pasta antiga fica como estava.
+### Windows 10 ou 11
 
-### Pelos arquivos do repositório
+1. Na página [**Releases**](../../releases/latest), baixe o arquivo `Instalar-Kinoglaz` e abra.
+2. O instalador não tem assinatura digital paga, então o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações** > **Executar assim mesmo**.
+3. Siga o instalador. Ele não pede senha de administrador e já traz FFmpeg, yt-dlp, Deno, alass e ffsubsync.
+4. Na primeira abertura, o assistente de configuração pede as pastas e mostra como criar as chaves gratuitas do **TMDB** e do **OpenSubtitles**.
 
-Para mexer no código: clone o repositório, clique com o botão direito em `instalar.ps1` > **Executar com o PowerShell** (ou `powershell -ExecutionPolicy Bypass -File .\instalar.ps1`). Ele baixa tudo para `tools\` e usa o Whisper original. O `construir\construir.ps1` gera o instalador.
+### Mac com Apple Silicon (M1 ou mais novo, macOS 14 ou mais novo)
 
-## Onde ficam seus dados
+1. Na página [**Releases**](../../releases/latest), baixe o arquivo que termina em `Mac.dmg`, abra e arraste o Kinoglaz para **Aplicativos**.
+2. Abra o app. Como ele não tem a assinatura paga da Apple, o macOS avisa que não conseguiu verificá-lo. Feche o aviso sem mover o app para o Lixo.
+3. Em **Ajustes do Sistema > Privacidade e Segurança**, desça até Segurança e clique em **Abrir Mesmo Assim**. Isso só é preciso na primeira vez de cada versão.
 
-No app instalado, tudo o que é seu fica em `%LOCALAPPDATA%\Kinoglaz`, separado do programa. Na versão em pasta, fica em `dados\`, que **nunca vai para o GitHub**: chaves (criptografadas pelo Windows, só valem no seu usuário), configurações, caches, pôsteres e histórico. Os programas baixados ficam em `tools\`, também fora do GitHub.
+No Mac, a transcrição usa o **mlx-whisper**, feito para o chip da Apple. As chaves ficam no **Keychain** e o Subtitle Edit não está disponível.
 
-## Atualizar
+### Modelo de transcrição
 
-Baixe o instalador novo na página **Releases** e abra por cima do antigo: as configurações e o modelo de transcrição continuam lá. O yt-dlp, o FFmpeg e o Deno se atualizam pela aba **Ferramentas**, sem precisar de um instalador novo.
+O modelo do Whisper é baixado na primeira transcrição, ou antes, em **Configurações > Modelo de transcrição > Baixar agora**. São cerca de 1,5 GB, ou 2,7 GB com o pacote de aceleração para placas NVIDIA.
 
-Na versão em pasta: no GitHub Desktop, *Fetch origin* e *Pull*, depois feche a janela e abra de novo.
+## Atualização
 
-## Instalar no Mac (Apple Silicon: M1 ou mais novo, macOS 14 ou mais novo)
+Baixe o instalador mais novo na página **Releases** e instale por cima da versão atual. Configurações, chaves e o modelo de transcrição são mantidos. FFmpeg, yt-dlp e Deno também se atualizam pela aba **Ferramentas**, sem precisar de um instalador novo.
 
-1. Baixe o `Kinoglaz-...-Mac.dmg` mais novo na página **Releases**, abra e arraste o Kinoglaz para **Aplicativos**.
-2. Abra o app. Como ele não tem a assinatura paga da Apple, o macOS avisa que não conseguiu verificar: feche o aviso, vá em **Ajustes do Sistema > Privacidade e Segurança**, desça até Segurança e clique em **Abrir Mesmo Assim**. Só na primeira vez de cada versão.
-3. Na primeira vez, o assistente de configuração guia o resto.
+As novidades de cada versão estão no [CHANGELOG](CHANGELOG.md).
 
-O app já traz tudo, sem Homebrew nem Terminal. A transcrição usa o **mlx-whisper**, a versão do Whisper feita para o chip da Apple, e baixa o modelo (1,5 GB) na primeira vez.
+## Dados e privacidade
 
-Diferenças no Mac: as chaves ficam no **Keychain**; o Subtitle Edit não existe; "abrir em segundo plano" usa um item de início do macOS. Seus dados ficam em `~/Library/Application Support/Kinoglaz`.
+Tudo roda no seu computador. Os dados pessoais ficam separados do programa e nunca vão para o repositório:
 
-O `.dmg` é gerado e testado num Mac do GitHub (`.github/workflows/mac.yml`), mas ainda não foi usado num Mac de uma pessoa. Se algo falhar, o registro de cada tarefa (na Fila) e o arquivo `dados/servidor.log` mostram o erro.
+| Sistema | Pasta de dados |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\Kinoglaz` |
+| Mac | `~/Library/Application Support/Kinoglaz` |
+| Código-fonte (desenvolvimento) | `dados\`, dentro da pasta do repositório |
 
-Pelos arquivos do repositório: no Terminal, dentro da pasta, rode `bash instalar.sh` (usa o Homebrew).
+Ali ficam chaves de API (criptografadas pelo Windows ou guardadas no Keychain), configurações, caches, pôsteres e histórico. Os programas baixados ficam em `tools\`, também fora do repositório.
+
+## Estrutura do projeto
+
+### Aplicativo
+
+| Arquivo | Função |
+| --- | --- |
+| `servidor.py` | Servidor local (http://127.0.0.1:8765) com a fila de tarefas: transcrição, tradução, sincronização e downloads. É o ponto de entrada no código-fonte. |
+| `app.py` | Ponto de entrada do app instalado. O mesmo executável abre o painel, a janela ou o motor de tarefas, conforme o argumento. |
+| `janela.py` | Janela própria do app (pywebview), com a barra de título na cor do tema. Se faltar algo, abre no Edge. |
+| `biblioteca.py` | Biblioteca, Entrada, Configurações e integrações com TMDB e OpenSubtitles. |
+| `organizador.py` | Identifica os filmes novos, renomeia e organiza as pastas, com histórico para desfazer. |
+| `transcrever.py` | Transcrição com faster-whisper (Windows) ou mlx-whisper (Mac). |
+| `tradutor.py` | Tradução de legendas .srt por Claude, ChatGPT, Azure Translator ou APIs pagas. |
+| `cena.py` | Extrai do vídeo a cena exibida no topo da Biblioteca. |
+| `complementos.py` | Baixa sob demanda o modelo de transcrição e o pacote NVIDIA, conferindo a soma SHA-256. |
+| `caminhos.py` | Define onde ficam programa, dados e ferramentas em cada sistema, e migra os dados do nome antigo. |
+| `ingrid_chat.py` | Conversa com a Ingrid pela assinatura do Claude ou do ChatGPT. |
+| `vigia.ps1` | Kinoglaz Vigia: leva os downloads novos para a Entrada no Windows, mesmo com o app fechado. |
+| `interface.html` | Página principal da interface. |
+| `VERSAO` | Número da versão atual. Mudá-lo publica uma versão nova. |
+
+### Interface (`web/`)
+
+| Arquivo | Função |
+| --- | --- |
+| `extra.js`, `extra.css` | Biblioteca, Entrada, Configurações e modo Editar layout. |
+| `redesign.js`, `redesign.css` | Estrutura visual: marca no topo, troca rápida de tema, Fila recolhível e paletas dos temas. |
+| `temas.css`, `visual.css` | Variáveis de cor, tipografia, cards, ícones e animações. |
+| `temas-imagens.css`, `temas/` | Temas com imagens (The Black Lodge, The Swan, Mosfilm). |
+| `assistente.js` | Assistente de primeira configuração. |
+| `tutorial.js` | Tutorial de cada aba. |
+| `ingrid.js`, `ingrid/` | Ingrid: avatar, falas e imagens. |
+| `icones.js`, `icone.svg`, `icone.png` | Ícones do menu e logotipo do app. |
+| `fontes/` | Fontes Sofia Sans (licença OFL, em `fontes/OFL.txt`). |
+
+### Montagem e publicação
+
+| Arquivo | Função |
+| --- | --- |
+| `instalar.ps1`, `instalar.sh` | Preparam o ambiente para rodar pelo código-fonte no Windows e no Mac. |
+| `construir/construir.ps1` | Gera o instalador do Windows (PyInstaller + Inno Setup). |
+| `construir/central.spec`, `construir/central_mac.spec` | Receitas do PyInstaller para Windows e Mac. |
+| `construir/instalador.iss`, `construir/preparar.ps1` | Instalador do Windows e a etapa que fecha o app e migra versões antigas. |
+| `construir/testar_windows.py`, `construir/testar_mac.py`, `construir/teste_comum.py` | Testes automáticos do app pronto, rodados no GitHub Actions. |
+| `construir/requisitos_windows.txt` | Versões fixas das bibliotecas Python do instalador do Windows. |
+| `construir/notas.md`, `construir/leia_mac.txt` | Texto da página Releases da versão atual e instruções que acompanham o .dmg. |
+| `.github/workflows/windows.yml` | Monta, testa e publica o instalador do Windows a cada versão nova. |
+| `.github/workflows/mac.yml`, `codemagic.yaml` | Montam, testam e publicam o app de Mac (GitHub Actions e, como alternativa, Codemagic). |
+| `gerar_icone.py`, `icone.ico` | Gera os ícones a partir de `web/icone.svg`. |
+
+## Desenvolvimento
+
+**Windows:** clone o repositório e rode `powershell -ExecutionPolicy Bypass -File .\instalar.ps1` (ou clique com o botão direito no arquivo > **Executar com o PowerShell**). Ele baixa as dependências para `tools\` e cria o atalho. Para gerar o instalador, use `construir\construir.ps1`.
+
+**Mac:** no Terminal, dentro da pasta, rode `bash instalar.sh` (usa o Homebrew).
+
+Para publicar uma versão, altere `VERSAO`, acrescente as novidades no `CHANGELOG.md` e em `construir/notas.md` e envie para a branch `main`. O GitHub Actions monta, testa e publica os instaladores. As regras para mensagens de commit estão em [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Programas de terceiros
+
+O Kinoglaz usa e distribui [FFmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [Deno](https://deno.com), [alass](https://github.com/kaegi/alass), [ffsubsync](https://github.com/smacke/ffsubsync), [faster-whisper](https://github.com/SYSTRAN/faster-whisper) e [mlx-whisper](https://github.com/ml-explore/mlx-examples), cada um com sua própria licença. Os dados de filmes vêm do [TMDB](https://www.themoviedb.org) e as legendas, do [OpenSubtitles](https://www.opensubtitles.com). Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
