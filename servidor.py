@@ -569,7 +569,13 @@ def executar_download(j):
         elif fmt == "720":
             cmd += ["-f", "bv*[height<=720]+ba/b[height<=720]"]
     if p.get("legendas"):
-        cmd += ["--write-subs", "--sub-langs", "pt.*,en.*", "--convert-subs", "srt"]
+        # as legendas que o próprio site publica (não as automáticas), nos idiomas aceitos de Configurações; ficam ao lado do vídeo em .srt
+        try:
+            langs = [biblioteca.ISO3_2.get(c, "") for c in biblioteca.config().get("idiomas_aceitos") or []]
+        except Exception:
+            langs = []
+        langs = [x for x in langs if x] or ["pt", "en"]
+        cmd += ["--write-subs", "--sub-langs", ",".join(x + ".*" for x in langs), "--convert-subs", "srt"]
     if p.get("playlist"):
         cmd += ["--yes-playlist"]
     else:
@@ -1190,6 +1196,14 @@ def programa(*caminhos):
     return False
 
 
+def _plex_instalado():
+    try:
+        import plex
+        return bool(plex.programa())
+    except Exception:
+        return False
+
+
 def estado_programas():
     """Para o assistente de primeira configuração: o que já está instalado neste computador."""
     try:
@@ -1211,9 +1225,7 @@ def estado_programas():
          "ok": programa("/Applications/qBittorrent.app") if mac else programa(r"%ProgramFiles%\qBittorrent\qbittorrent.exe",
                                                                              CINEMA / "Abrir qBittorrent.lnk")},
         {"id": "plex", "nome": t("srv.plex_media_server_assistir"), "via": "link", "link": "https://www.plex.tv/media-server-downloads/",
-         "ok": programa("/Applications/Plex Media Server.app") if mac else programa(
-             r"%ProgramFiles%\Plex\Plex Media Server\Plex Media Server.exe", r"%ProgramFiles(x86)%\Plex\Plex Media Server\Plex Media Server.exe",
-             CINEMA / "Abrir Plex Media Server.lnk")},
+         "ok": _plex_instalado()},
     ]
 
 
@@ -1741,6 +1753,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.enviar({"ok": True})
             if rota == "/api/abrir":
                 alvo = d.get("caminho") or ""
+                if d.get("letterboxd_uri"):  # Quero ver: a página do filme no Letterboxd (link do próprio export)
+                    u = str(d["letterboxd_uri"])
+                    if re.match(r"https://(boxd\.it|letterboxd\.com)/", u):
+                        return self.enviar({"ok": webbrowser.open(u)})
+                    return self.enviar({"ok": False})
                 if d.get("busca") in ("bitsearch", "rutracker"):  # Quero ver: procurar o filme nos sites de torrent
                     return self.enviar({"ok": webbrowser.open(letterboxd.busca_url(d["busca"], d.get("filme") or {}))})
                 if d.get("google"):  # Organizar: procurar o nome do arquivo no Google (ex.: achar o título em cirílico)
