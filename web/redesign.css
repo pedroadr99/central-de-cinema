@@ -92,7 +92,6 @@
 }
 :root[data-tema="technicolor"] .card img{filter:saturate(1.6) contrast(1.1)}
 :root[data-tema="technicolor"] :is(.form h2,.cab h2,.fila h2,.fx-tit h2){background:linear-gradient(90deg,#ff3b55,#ffd21a 50%,#4d8dff);-webkit-background-clip:text;background-clip:text;color:transparent}
-:root[data-tema="technicolor"] .lado{border-top:6px solid;border-image:linear-gradient(90deg,#ec1030 0 33.3%,#ffd21a 33.3% 66.6%,#1e6eff 66.6%) 1}
 :root[data-tema="technicolor"] .card:hover .cap{box-shadow:0 0 0 2px #ffd21a,0 10px 30px rgba(236,16,48,.45)}
 
 /* Neon: neo-noir dos anos 80. Azul-noite, magenta e ciano; títulos com brilho de letreiro */
