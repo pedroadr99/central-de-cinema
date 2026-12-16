@@ -4,6 +4,10 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.1.1] - 2026-12-16
+
+- **The Swan**: a caixa dos números não quebra mais a linha. O ">:", os números e o cursor de bloco ficam sempre numa linha só, com o cursor logo depois do último número; se o texto não couber, as letras diminuem.
+
 ## [2.1.0] - 2026-12-16
 
 - **Quero ver revisado**:
