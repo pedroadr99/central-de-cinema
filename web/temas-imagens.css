@@ -36,7 +36,16 @@
 @keyframes spEntra{from{opacity:0}}
 #swanPorta .sp-caixa{position:relative;overflow:hidden;width:min(560px,94vw);background:#000;border:1px solid #1d4d2a;border-radius:6px;padding:28px 30px;box-shadow:0 0 40px rgba(59,255,110,.12);font-family:"Cascadia Mono",Consolas,"SF Mono",monospace;color:#3bff6e;text-shadow:0 0 6px rgba(59,255,110,.5);transition:border-color .3s,box-shadow .3s}
 #swanPorta .sp-lin{display:flex;align-items:center;gap:10px;font-size:30px}
-#swanPorta .sp-lin input{flex:1;background:none;border:0;outline:0;padding:0;font:inherit;color:#3bff6e;caret-color:#3bff6e;text-shadow:inherit;min-width:0;box-shadow:none}
+#swanPorta .sp-lin{position:relative;min-height:46px}
+#swanPorta .sp-lin input{position:absolute;inset:0;opacity:0;width:100%;background:none;border:0;outline:0;padding:0;font:inherit;color:transparent;caret-color:transparent;box-shadow:none}
+#swanPorta .sp-tela{display:flex;align-items:center;flex-wrap:wrap;gap:0;min-width:0;filter:drop-shadow(0 0 3px rgba(59,255,110,.75)) drop-shadow(0 0 10px rgba(59,255,110,.35))}
+#swanPorta .sp-prompt{margin-right:18px;display:flex}
+#swanPorta .sp-txt{display:flex;flex-wrap:wrap}
+#swanPorta .px{width:30px;height:35px;fill:#3bff6e;shape-rendering:crispEdges;margin-right:5px}
+#swanPorta .sp-cursor{width:25px;height:35px;background:#3bff6e;animation:spPisca 1.06s steps(1) infinite}
+#swanPorta.erro .sp-cursor,#swanPorta.ok .sp-cursor{animation:none}
+@keyframes spPisca{50%{opacity:0}}
+#swanPorta .sp-caixa::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}
 #swanPorta .sp-msg{margin-top:18px;font-size:13px;color:#3f8a55;text-shadow:none}
 #swanPorta .sp-msg:empty{display:none}
 #swanPorta.erro .sp-caixa{border-color:#ff3b2f;box-shadow:0 0 40px rgba(255,59,47,.25)}

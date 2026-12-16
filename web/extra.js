@@ -1095,6 +1095,20 @@ const portaSwan = (() => {
   const digito = () => ({d: String(Math.floor(Math.random() * 10))});
   const glifo = () => ({g: NOMES[Math.floor(Math.random() * NOMES.length)]});
 
+  // letras de terminal antigo: fonte de pixels 5x7 desenhada aqui (sem arquivo de fonte)
+  const PX = {
+    '0':['01110','10001','10011','10101','11001','10001','01110'], '1':['00100','01100','00100','00100','00100','00100','01110'],
+    '2':['01110','10001','00001','00010','00100','01000','11111'], '3':['11111','00010','00100','00010','00001','10001','01110'],
+    '4':['00010','00110','01010','10010','11111','00010','00010'], '5':['11111','10000','11110','00001','00001','10001','01110'],
+    '6':['00110','01000','10000','11110','10001','10001','01110'], '7':['11111','00001','00010','00100','01000','01000','01000'],
+    '8':['01110','10001','10001','01110','10001','10001','01110'], '9':['01110','10001','10001','01111','00001','00010','01100'],
+    '>':['01000','00100','00010','00001','00010','00100','01000'], ':':['00000','01100','01100','00000','01100','01100','00000'],
+    ' ':['00000','00000','00000','00000','00000','00000','00000'], '-':['00000','00000','00000','11111','00000','00000','00000'],
+    '?':['01110','10001','00001','00010','00100','00000','00100']
+  };
+  const pixels = txt => [...txt].map(c => { const m = PX[c] || PX['?'];
+    return `<svg class="px" viewBox="0 0 6 7" aria-hidden="true">${m.map((l, y) => [...l].map((b, x) => b === '1' ? `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>` : '').join('')).join('')}</svg>`; }).join('');
+
   // som: um "clac" curto de ruído filtrado, gerado na hora
   let ac = null, ultimo = 0;
   function clac(forte){
@@ -1137,9 +1151,9 @@ const portaSwan = (() => {
 
   // gira rápido até "paraEm", desacelera e cai no valor final
   async function gira(f, {viraGlifoEm, paraEm, final, ctl}){
-    const t0 = performance.now(), freio = [90, 130, 185, 260], tFreio = freio.reduce((a, b) => a + b, 0);
+    const t0 = performance.now(), freio = [70, 100, 140, 200], tFreio = freio.reduce((a, b) => a + b, 0);
     while (!ctl.parar && performance.now() - t0 < paraEm - tFreio){
-      await f.vira(performance.now() - t0 > viraGlifoEm ? glifo() : digito(), 62); clac();
+      await f.vira(performance.now() - t0 > viraGlifoEm ? glifo() : digito(), 44); clac();
     }
     for (let i = 0; i < freio.length && !ctl.parar; i++){
       const ult = i === freio.length - 1;
@@ -1151,7 +1165,7 @@ const portaSwan = (() => {
   return function portaSwan(fim){
     const f = document.createElement('div'); f.id = 'swanPorta';
     f.innerHTML = `<div class="flood" aria-hidden="true"></div><div class="sp-caixa" role="dialog" aria-label="Terminal">
-      <label class="sp-lin"><span>&gt;:</span><input id="spNum" autocomplete="off" spellcheck="false" inputmode="numeric"></label>
+      <label class="sp-lin"><span class="sp-tela" aria-hidden="true"><span class="sp-prompt">${pixels('>:')}</span><span class="sp-txt"></span><span class="sp-cursor"></span></span><input id="spNum" autocomplete="off" spellcheck="false" inputmode="numeric" aria-label="&gt;:"></label>
       <div class="sp-msg" id="spMsg"></div>
       </div><div class="placar"><div class="janela"></div><div class="janela"></div></div>`;
     document.body.appendChild(f);
@@ -1159,6 +1173,10 @@ const portaSwan = (() => {
     const flaps = ['min', 'min', 'min', 'seg', 'seg'].map(criaFlap);
     flaps.forEach((x, k) => (k < 3 ? jM : jS).appendChild(x.el));
     const i = f.querySelector('#spNum'); i.focus();
+    // o que se digita aparece em pixels, com o cursor de bloco sempre no fim (como no terminal da série)
+    const tela = f.querySelector('.sp-txt');
+    const mostra = () => { tela.innerHTML = pixels(i.value.slice(-40)); i.setSelectionRange(i.value.length, i.value.length); };
+    i.addEventListener('input', mostra); i.addEventListener('keyup', mostra); i.addEventListener('blur', () => { if (!i.disabled) setTimeout(() => i.focus(), 0); });
     const ctl = {parar: false};
     let feito = false;
     const sair = ok => { if (feito) return; feito = true; ctl.parar = true; f.remove(); fim(ok); };
@@ -1166,11 +1184,13 @@ const portaSwan = (() => {
     async function falha(){
       f.classList.add('erro', 'mostra'); i.disabled = true; f.tabIndex = -1; f.focus();
       if (semMov.matches){ flaps.forEach((x, k) => x.set({g: FINAL[k]})); await espera(1400); return sair(false); }
-      await espera(450);  // 000:00 parado um instante
+      flaps.forEach((x, k) => x.set({d: '10800'[k]}));  // o relógio mostra 108:00 parado, só o tempo de ler
+      await espera(900);
+      if (ctl.parar) return;
       await Promise.all(flaps.map((x, k) => gira(x, {
         ctl, final: {g: FINAL[k]},
-        viraGlifoEm: k >= 3 ? 380 : 750 + (2 - k) * 120,  // os segundos ficam vermelhos primeiro
-        paraEm: 1500 + (4 - k) * 380                       // param da direita para a esquerda
+        viraGlifoEm: k >= 3 ? 280 : 560 + (2 - k) * 90,   // os segundos ficam vermelhos primeiro
+        paraEm: 1100 + (4 - k) * 280                       // param da direita para a esquerda
       })));
       if (ctl.parar) return;
       const fl = f.querySelector('.flood'); f.classList.add('falha');
