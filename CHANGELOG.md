@@ -4,6 +4,13 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.1] - 2026-12-16
+
+- **Plex parado agora é reconhecido**: se o Plex Media Server está instalado mas fechado, a aba Plex explica o que ele é e mostra o botão **Iniciar o Plex**. Ele abre o programa e, quando o Plex responde, aparece o **Conectar**. Antes a aba dizia que o Plex não estava instalado.
+- **Plex instalado fora da pasta padrão** (por exemplo, na pasta Aplicativos ou só com o atalho de iniciar com o Windows) também é encontrado.
+- O Plex do computador é chamado sem passar por proxy, com mais tempo para responder.
+- O botão **Baixar o Plex Media Server** ficou com o texto centralizado.
+
 ## [1.4.0] - 2026-12-15
 
 - **Aba Plex**: o Kinoglaz conversa com o Plex Media Server do seu computador. Conecte uma vez com o código de 4 letras em plex.tv/link (o app nunca vê a sua senha) e, sem abrir o Plex:

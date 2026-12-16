@@ -1,18 +1,11 @@
-## Novidades da 1.4.0
+## Novidades da 1.4.1
 
-- **Aba Plex**: o Kinoglaz conversa com o Plex Media Server do seu computador. Conecte uma vez com o código de 4 letras em plex.tv/link (o app nunca vê a sua senha) e, sem abrir o Plex:
-  - veja cada biblioteca de filmes, com as pastas, o total, a última varredura e quantos filmes organizados o Plex ainda não viu, e atualize com um clique;
-  - cuide das coleções: crie escolhendo os filmes ou automáticas por país, diretor, gênero ou década; renomeie, apague, ponha e tire filmes;
-  - troque a capa por um arquivo, um link, o pôster de um dos filmes ou a bandeira do país (uma coleção ou todas as de país de uma vez);
-  - mostre a coleção na tela inicial do Plex e veja quais países da biblioteca faltam numa coleção.
-- **Plex atualizado sozinho**: depois de organizar um filme ou terminar uma legenda, o Plex varre só aquela pasta. Dá para desligar na aba Plex.
-- **Sem o Plex instalado**, a aba explica o que é e mostra o botão para baixar. O Plex saiu da lista Abrir (agora tem aba própria).
-- **País dos filmes nacionais numa lista suspensa** com todos os países, em ordem alfabética, igual em Configurações e na configuração inicial.
-- **Estrutura de pastas por listas suspensas**: escolha o Modelo (por país, década / país, por diretor ou personalizado) e acrescente níveis pela lista Adicionar nível.
-- **Botões do Organizar do mesmo tamanho** em todos os itens.
-- **Trocar o idioma em Configurações** só recarrega a tela, sem reabrir a configuração inicial.
-- **Itens de torrents com link** não aparecem mais no Organizar quando essa origem está desligada.
-- **Editar layout saiu**: os temas ficam como estão; vale o tema escolhido.
+- **Plex parado agora é reconhecido**: se o Plex Media Server está instalado mas fechado, a aba Plex explica o que ele é e mostra o botão **Iniciar o Plex**. Ele abre o programa e, quando o Plex responde, aparece o **Conectar**. Antes a aba dizia que o Plex não estava instalado.
+- **Plex instalado fora da pasta padrão** (por exemplo, na pasta Aplicativos ou só com o atalho de iniciar com o Windows) também é encontrado.
+- O Plex do computador é chamado sem passar por proxy, com mais tempo para responder.
+- O botão **Baixar o Plex Media Server** ficou com o texto centralizado.
+
+Na 1.4.0 chegou a aba Plex: bibliotecas, coleções, capas com bandeira e conexão pelo código do plex.tv.
 
 Versões anteriores: veja o [histórico completo](https://github.com/pedroadr99/central-de-cinema/blob/main/CHANGELOG.md).
 
