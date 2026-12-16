@@ -1,11 +1,15 @@
-## Novidades da 1.4.1
+## Novidades da 1.5.0
 
-- **Plex parado agora é reconhecido**: se o Plex Media Server está instalado mas fechado, a aba Plex explica o que ele é e mostra o botão **Iniciar o Plex**. Ele abre o programa e, quando o Plex responde, aparece o **Conectar**. Antes a aba dizia que o Plex não estava instalado.
-- **Plex instalado fora da pasta padrão** (por exemplo, na pasta Aplicativos ou só com o atalho de iniciar com o Windows) também é encontrado.
-- O Plex do computador é chamado sem passar por proxy, com mais tempo para responder.
-- O botão **Baixar o Plex Media Server** ficou com o texto centralizado.
-
-Na 1.4.0 chegou a aba Plex: bibliotecas, coleções, capas com bandeira e conexão pelo código do plex.tv.
+- **Quero ver, com o Letterboxd**: nova subaba da Biblioteca, ao lado de Meus filmes. Exporte os seus dados no Letterboxd (Settings > Data > Export your data) e escolha o .zip:
+  - a Watchlist e cada lista sua aparecem com pôster, título original e contadores (na lista, não tenho, já tenho, já vi), que também servem de filtro;
+  - selos **Já tenho** (comparando com a biblioteca) e **Já vi** com a sua nota, e a opção de esconder os já vistos;
+  - para o que falta, botões que procuram no bitsearch (título e ano) e no RuTracker (título original); para o que já tem, **Abrir na biblioteca**.
+- **Plex, países das coleções**: mais nomes reconhecidos (Holanda, Congo RD, Emirados Árabes, Bósnia, Palestina, USSR/URSS e outros), Sérvia não confunde mais com a Iugoslávia, e cada coleção ganha a lista **País da coleção** para escolher à mão ou dizer que não é de país.
+- **Bandeiras de países que não existem mais**: União Soviética, Iugoslávia, Tchecoslováquia, Alemanha Oriental, Zaire e Sérvia e Montenegro vêm no app (Wikimedia Commons, domínio público).
+- **Capas em lote com relatório**: no fim aparecem as coleções trocadas, as puladas (com o motivo) e as que falharam.
+- **Coleção aberta alinhada**: os botões dos filmes ficam todos na mesma altura, e o contador diz "1 filme · automática" ou "21 filmes · manual" (em inglês, "films · smart").
+- **Título dos filmes nas coleções**: escolha na aba Plex entre o título do Plex, o mesmo da biblioteca do Kinoglaz ou o original.
+- **Configuração inicial em inglês**: escolher English já deixa o inglês no topo dos idiomas de legenda (antes começava pelo português).
 
 Versões anteriores: veja o [histórico completo](https://github.com/pedroadr99/central-de-cinema/blob/main/CHANGELOG.md).
 
