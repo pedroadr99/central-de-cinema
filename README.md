@@ -11,7 +11,7 @@ Aplicativo de computador para organizar uma biblioteca de filmes e cuidar das le
 | Área | O que faz |
 | --- | --- |
 | **Biblioteca** | Grade de pôsteres com diretor, país e gênero (TMDB), situação das legendas de cada filme, filtros combináveis, visões salvas e ações em lote. A ficha de cada filme busca legendas no OpenSubtitles (pelo código do filme e pela impressão digital do arquivo), verifica e corrige a sincronia, traduz, ajusta a correspondência com o TMDB e troca o pôster. |
-| **Quero ver** | Subaba da Biblioteca com a watchlist e as listas do Letterboxd (pelo arquivo de exportação): mostra o que você já tem e já viu, abre a ficha de cada filme (com Ver no Letterboxd, Minha atividade e Corrigir correspondência) e procura o resto no bitsearch e no RuTracker. |
+| **Quero ver** | Subaba da Biblioteca com a watchlist e as listas do Letterboxd (pelo arquivo de exportação; cada filme é identificado pelo código do TMDB que a página dele no Letterboxd informa): mostra o que você já tem e já viu, abre a ficha de cada filme (com Ver no Letterboxd, Minha atividade e Corrigir correspondência) e procura o resto no bitsearch e no RuTracker. |
 | **Organizar** | Mostra o que chegou na pasta Entrada (a vigia tira de Downloads os vídeos, legendas e .torrent; no Windows ela funciona mesmo com o app fechado, e o que ela moveu pode voltar para Downloads). Identifica os filmes novos, renomeia no padrão `Título (Ano) {tmdb-ID}` e move cada um para a estrutura de pastas escolhida (país, década, diretor...). Leva junto as legendas soltas. Toda operação pode ser desfeita. |
 | **Plex** | Conecta ao Plex Media Server do computador pelo código do plex.tv (sem senha). Mostra as bibliotecas e os filmes que o Plex ainda não viu, atualiza a varredura e cuida das coleções: criar (à mão ou automática por país, diretor, gênero ou década), renomear, apagar, trocar a capa (inclusive pela bandeira do país, com bandeiras de países que não existem mais) e mostrar na tela inicial. |
 | **Legendar filme** | Transcreve o áudio com o Whisper e, se desejado, traduz a legenda com IA. |
@@ -117,6 +117,7 @@ Ali ficam chaves de API e a permissão do Plex (criptografadas pelo Windows ou g
 | `construir/instalador.iss`, `construir/preparar.ps1` | Instalador do Windows e a etapa que fecha o app e migra versões antigas. |
 | `construir/testar_windows.py`, `construir/testar_mac.py`, `construir/teste_comum.py` | Testes automáticos do app pronto, rodados no GitHub Actions. |
 | `construir/testar_textos.py` | Confere se pt.json e en.json têm as mesmas chaves e se não sobrou texto fixo nas telas. Roda em qualquer PC. |
+| `construir/testar_quero_ver.py` | Confere o Quero ver numa pasta de dados (`CENTRAL_DADOS`): cada filme do Letterboxd abre a ficha certa, com o mesmo título e pôster do cartão. |
 | `construir/requisitos_windows.txt` | Versões fixas das bibliotecas Python do instalador do Windows. |
 | `construir/notas.md`, `construir/leia_mac.txt` | Texto da página Releases da versão atual e instruções que acompanham o .dmg. |
 | `.github/workflows/windows.yml` | Monta, testa e publica o instalador do Windows a cada versão nova. |
