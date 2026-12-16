@@ -30,7 +30,10 @@ Compression=lzma2/max
 SolidCompression=yes
 LZMANumBlockThreads=4
 WizardStyle=modern
-CloseApplications=no
+; preparar.ps1 fecha o Kinoglaz antes; se algo ainda prender um arquivo, o instalador fecha sozinho (Gerenciador de Reinício)
+CloseApplications=force
+CloseApplicationsFilter=*.exe,*.dll,*.pyd
+RestartApplications=no
 
 [Languages]
 Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
