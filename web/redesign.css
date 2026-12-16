@@ -128,14 +128,14 @@
 
 /* amostras dos temas novos (Configurações e seletor do topo) */
 .amostra[data-amostra="escuro"] i:nth-child(1){background:#0a1120}.amostra[data-amostra="escuro"] i:nth-child(2){background:#263a5c}.amostra[data-amostra="escuro"] i:nth-child(3){background:#cfe0ff}
-.amostra[data-amostra="noir"] i:nth-child(1){background:#0a0a0a}.amostra[data-amostra="noir"] i:nth-child(2){background:#f3f0e9}.amostra[data-amostra="noir"] i:nth-child(3){background:#d32f2b}
+.amostra[data-amostra="noir"] i:nth-child(1){background:#0a0a0a}.amostra[data-amostra="noir"] i:nth-child(2){background:#8a8a8a}.amostra[data-amostra="noir"] i:nth-child(3){background:#f3f0e9}
 .amostra[data-amostra="giallo"] i:nth-child(1){background:#0c0a07}.amostra[data-amostra="giallo"] i:nth-child(2){background:#f5c518}.amostra[data-amostra="giallo"] i:nth-child(3){background:#c8102e}
-.amostra[data-amostra="mosfilm"] i:nth-child(1){background:#b8140e}.amostra[data-amostra="mosfilm"] i:nth-child(2){background:#160404}.amostra[data-amostra="mosfilm"] i:nth-child(3){background:#f2c230}
-.amostra[data-amostra="swan"] i:nth-child(1){background:#000}.amostra[data-amostra="swan"] i:nth-child(2){background:#2fd35a}.amostra[data-amostra="swan"] i:nth-child(3){background:#ff3b2f}
+.amostra[data-amostra="mosfilm"] i:nth-child(1){background:#b8140e;flex:4}.amostra[data-amostra="mosfilm"] i:nth-child(2){background:#f2c230}.amostra[data-amostra="mosfilm"] i:nth-child(3){display:none}
+.amostra[data-amostra="swan"] i:nth-child(1){background:#000}.amostra[data-amostra="swan"] i:nth-child(2){background:#2fd35a}.amostra[data-amostra="swan"] i:nth-child(3){display:none}
 .amostra[data-amostra="technicolor"] i:nth-child(1){background:#ec1030}.amostra[data-amostra="technicolor"] i:nth-child(2){background:#ffd21a}.amostra[data-amostra="technicolor"] i:nth-child(3){background:#1e6eff}
 .amostra[data-amostra="neon"] i:nth-child(1){background:#0b0d1a}.amostra[data-amostra="neon"] i:nth-child(2){background:#ff2e88}.amostra[data-amostra="neon"] i:nth-child(3){background:#2de2e6}
 .amostra[data-amostra="budapeste"] i:nth-child(1){background:#f3c6cc}.amostra[data-amostra="budapeste"] i:nth-child(2){background:#5b2a6e}.amostra[data-amostra="budapeste"] i:nth-child(3){background:#b8312f}
-.amostra[data-amostra="twinpeaks"] i:nth-child(1){background:#3d0508}.amostra[data-amostra="twinpeaks"] i:nth-child(2){background:#f4ece2}.amostra[data-amostra="twinpeaks"] i:nth-child(3){background:#d3202a}
+.amostra[data-amostra="twinpeaks"] i:nth-child(1){background:#f4ece2}.amostra[data-amostra="twinpeaks"] i:nth-child(2){background:#0a0a0a}.amostra[data-amostra="twinpeaks"] i:nth-child(3){background:#6e0f1a}
 .amostra[data-amostra="cinemateca"] i:nth-child(1){background:#f3eee4}.amostra[data-amostra="cinemateca"] i:nth-child(2){background:#191611}.amostra[data-amostra="cinemateca"] i:nth-child(3){background:#a8231b}
 
 /* ================================================================ letras */
@@ -189,7 +189,7 @@ body.topo-fora header{transform:translateY(-70px);opacity:0;pointer-events:none}
 .topo-bt.rodando .ponto{display:block}
 .topo-bt.chegou{animation:chegou .9s 2}
 @keyframes chegou{40%{box-shadow:0 0 0 5px color-mix(in srgb,var(--legenda) 45%,transparent)}}
-#bTema .bola{width:16px;height:16px;border-radius:50%;background:linear-gradient(90deg,var(--seat) 50%,var(--bg) 50%);border:1px solid var(--mute)}
+#bTema .bola{width:16px;height:16px;border-radius:50%;background:linear-gradient(90deg,var(--seat) 50%,var(--bg) 50%);border:1px solid var(--mute);flex:none}
 #tutorial{order:9}
 /* nas outras telas o conteúdo começa na altura desses botões */
 .form,.largura{padding:26px 32px 48px;border:0}

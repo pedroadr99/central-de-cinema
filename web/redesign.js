@@ -39,7 +39,18 @@ header.insertBefore(bTema, tut); header.insertBefore(bFila, tut);
 // ---------------------------------------------------------------- tema
 const nomeTema = () => { const T = window.CCTema; const v = document.documentElement.dataset.tema || '';
   const t = T && T.lista.find(x => x[0] === v); return t ? t[1] : window.t('tema.cinema'); };
-const rotuloTema = () => { bTema.querySelector('.rot').textContent = nomeTema(); };
+// a bolinha do botão usa as mesmas faixas da amostra do tema (1, 2 ou 3 cores, com as proporções de cada uma)
+function bolaTema(){
+  const v = document.documentElement.dataset.tema || 'cinema';
+  const a = document.createElement('span'); a.className = 'amostra'; a.dataset.amostra = v; a.innerHTML = '<i></i><i></i><i></i>';
+  a.style.cssText = 'position:fixed;left:-999px;top:0;width:120px'; document.body.appendChild(a);
+  const fx = [...a.children].map(i => { const c = getComputedStyle(i); return c.display === 'none' ? null : [c.backgroundColor, i.getBoundingClientRect().width]; }).filter(Boolean);
+  a.remove();
+  const tot = fx.reduce((s, x) => s + x[1], 0) || 1; let ac = 0;
+  const partes = fx.map(([cor, w]) => { const ini = ac; ac += w / tot * 100; return `${cor} ${ini.toFixed(1)}% ${ac.toFixed(1)}%`; });
+  if (partes.length) bTema.querySelector('.bola').style.background = `linear-gradient(90deg,${partes.join(',')})`;
+}
+const rotuloTema = () => { bTema.querySelector('.rot').textContent = nomeTema(); bolaTema(); };
 function fecharTemas(){ const p = $('#temaPop'); if (p) p.remove(); bTema.classList.remove('on'); }
 function abrirTemas(){
   const T = window.CCTema; if (!T) return;
