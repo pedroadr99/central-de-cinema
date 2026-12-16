@@ -376,6 +376,9 @@ def atualizar_config(d):
         c["configurado"] = bool(d["configurado"])
     if d.get("idioma_app") in textos.IDIOMAS:
         c["idioma_app"] = d["idioma_app"]
+        # configuração inicial: a lista de idiomas de legenda começa no idioma escolhido (quem já usa mantém a sua)
+        if not c.get("configurado") and "idiomas_aceitos" not in d and c.get("idiomas_aceitos") in (["por", "eng"], ["eng"]):
+            c["idiomas_aceitos"] = ["eng"] if d["idioma_app"] == "en" else ["por", "eng"]
     if "pais_nacional" in d:
         cod = str(d["pais_nacional"] or "").strip().upper()
         c["pais_nacional"] = cod if re.fullmatch(r"[A-Z]{2}", cod) else ""
