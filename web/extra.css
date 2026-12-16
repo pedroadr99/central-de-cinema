@@ -337,3 +337,8 @@ select.kg-aberta,input.kg-aberta{border-color:var(--lamp)!important;outline:none
 .kg-item.desab{opacity:.45;cursor:default}
 .kg-grupo{padding:8px 11px 4px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
 .lb-filtros select{width:auto!important;max-width:none!important;min-width:200px}
+/* 2.0: índice das Configurações, como as subabas da Biblioteca */
+.cfg-indice{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin:0 0 18px;position:sticky;top:0;z-index:5;background:var(--bg);padding-top:4px}
+.cfg-indice button{all:unset;cursor:pointer;padding:10px 14px;font-weight:600;font-size:14.5px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
+.cfg-indice button:hover{color:var(--ink);border-bottom-color:var(--lamp)}
+[data-bloco^="cfg-"]{scroll-margin-top:64px}

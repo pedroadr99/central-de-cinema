@@ -688,13 +688,14 @@ let org = null, orgMarcados = null, orgPlano = null, orgCorrigir = null, orgPrev
 const ST_ORG = {certo: [T('org.st_certo'), 'bom'], provavel: [T('org.st_provavel'), 'bom'], conferir: [T('org.st_conferir'), 'ruim'], serie: [T('org.st_serie'), ''],
   duplicado: [T('org.st_duplicado'), '']};
 async function carregarOrg(){ [org, ent] = await Promise.all([api('/api/organizar'), api('/api/entrada').catch(() => null)]); if (ent) entAntigos = ent.pendentes_antigos; return org; }
-let ent = null;
+let ent = null, entAberta = false;
+el.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('[data-bloco="org-entrada"]')) entAberta = e.target.open; }, true);
 // a antiga aba Entrada, agora dentro do Organizar: a pasta, os arquivos antigos de Downloads e os últimos movimentos da vigia
 function blocoEntrada(){
   if (!ent) return '';
   const quando = t => new Date(t * 1000).toLocaleString(LOC, {dateStyle: 'short', timeStyle: 'short'});
   const tot = Object.values(ent.pastas || {}).reduce((n, l) => n + l.length, 0);
-  return `<details class="bloco" data-bloco="org-entrada"><summary>${T('org.entrada', {n: tot})} <span class="d" style="font-weight:400">· ${T(ent.ativo ? 'org.vigia_ligada' : 'org.vigia_desligada')}</span></summary>
+  return `<details class="bloco" data-bloco="org-entrada" ${entAberta ? 'open' : ''}><summary>${T('org.entrada', {n: tot})} <span class="d" style="font-weight:400">· ${T(ent.ativo ? 'org.vigia_ligada' : 'org.vigia_desligada')}</span></summary>
     <p style="color:var(--mute);font-size:15px;margin:8px 0">${T('ent.sub', {vigiar: esc(ent.vigiar), entrada: esc(ent.entrada)})} ${T('org.vigia_onde')}</p>
     <div class="lin" style="gap:8px;flex-wrap:wrap"><button class="btn2" data-ea="abrir">${T('ent.abrir')}</button>
       ${ent.pendentes_antigos.length ? `<span class="aviso-chave" style="padding:6px 10px">${T('ent.antigos', {n: ent.pendentes_antigos.length})}</span><button class="mini" data-ea="lista">${T('ent.ver_lista')}</button>` : ''}</div>
@@ -918,8 +919,8 @@ async function desenharConfig(){
   el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="cfg.titulo">${T('cfg.titulo')}</h2>
     <p class="sub">${T('cfg.sub')}</p></div>
     <div class="acoes"><button class="btn2" id="cAssist">${T('cfg.assistente')}</button></div></div>
-    <nav class="cfg-indice" data-bloco="cfg-indice">${[['tema', 'cfg.tema'], ['pastas', 'cfg.pastas'], ['vigia', 'cfg.vigia'], ['idiomas', 'cfg.idiomas_curto'], ['chaves', 'cfg.chaves'],
-      ['titulos', 'cfg.titulos'], ['tradutor', 'cfg.tradutor']].map(([b, k]) => `<button data-ir="cfg-${b}">${T(k)}</button>`).join('')}</nav>
+    <div class="cfg-indice" role="navigation" data-bloco="cfg-indice">${[['tema', 'cfg.tema'], ['pastas', 'cfg.pastas'], ['vigia', 'cfg.vigia'], ['idiomas', 'cfg.idiomas_curto'], ['chaves', 'cfg.chaves'],
+      ['titulos', 'cfg.titulos'], ['tradutor', 'cfg.tradutor']].map(([b, k]) => `<button data-irbloco="cfg-${b}">${T(k)}</button>`).join('')}</div>
     <div class="bloco" data-bloco="cfg-tema"><h3>${T('cfg.tema')}</h3><div class="temas">${TEMAS.map(([v, n]) =>
       `<button class="tema ${(layout.tema || '') === v ? 'on' : ''}" data-escolher-tema="${v}"><span class="amostra" data-amostra="${v || 'cinema'}"><i></i><i></i><i></i></span>${n}</button>`).join('')}</div>
 </div>
@@ -1001,8 +1002,8 @@ async function desenharModelo(){
 el.addEventListener('click', async e => {
   if (CC.vista !== 'config') return;
   const t = e.target;
-  const ir = t.closest('[data-ir]');
-  if (ir){ const n = el.querySelector(`[data-bloco="${ir.dataset.ir}"]`); if (n) n.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
+  const ir = t.closest('[data-irbloco]');
+  if (ir){ const n = el.querySelector(`[data-bloco="${ir.dataset.irbloco}"]`); if (n) n.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
   if (t.closest('[data-modelo-baixar]')){ await api('/api/complementos', {}); return desenharModelo(); }
   const mc = t.closest('[data-modelo-cancelar]');
   if (mc){ await api('/api/cancelar', {id: mc.dataset.modeloCancelar}); modeloT = setTimeout(desenharModelo, 800); return; }
