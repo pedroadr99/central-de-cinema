@@ -245,12 +245,12 @@ function carIr(i){
   if (carAberto){ const l = el.querySelector('.car-painel-lugar'); if (l) l.innerHTML = painelCarHtml(ps[i]); }
 }
 function redesenharFaixa(){
-  if (CC.vista !== 'biblioteca') return;
+  if (CC.vista !== 'biblioteca' || CC.subBib === 'quero') return;
   const velho = el.querySelector('.faixa'), html = faixaHtml();
   const foco = velho && velho.contains(document.activeElement);
   if (velho && html) velho.outerHTML = html;
   else if (velho) velho.remove();
-  else if (html) el.insertAdjacentHTML('afterbegin', html);
+  else if (html){ const abas = el.querySelector('.abas-bib'); abas ? abas.insertAdjacentHTML('afterend', html) : el.insertAdjacentHTML('afterbegin', html); }
   ligarFaixa();
   if (foco){ const p = el.querySelector('.palco'); if (p) p.focus(); }
   const ok = el.querySelector('.abas .pend-ok'); if (ok) ok.outerHTML = pendOkHtml();
