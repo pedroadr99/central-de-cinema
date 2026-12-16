@@ -11,9 +11,10 @@ Aplicativo de computador para organizar uma biblioteca de filmes e cuidar das le
 | Área | O que faz |
 | --- | --- |
 | **Biblioteca** | Grade de pôsteres com diretor, país e gênero (TMDB), situação das legendas de cada filme, filtros combináveis, visões salvas e ações em lote. A ficha de cada filme busca legendas no OpenSubtitles (pelo código do filme e pela impressão digital do arquivo), verifica e corrige a sincronia, traduz, ajusta a correspondência com o TMDB e troca o pôster. |
+| **Quero ver** | Subaba da Biblioteca com a watchlist e as listas do Letterboxd (pelo arquivo de exportação): mostra o que você já tem e já viu, e procura o resto no bitsearch e no RuTracker. |
 | **Entrada** | Vigia a pasta Downloads e separa vídeos, legendas e arquivos .torrent numa pasta de entrada. No Windows, a vigia (Kinoglaz Vigia) funciona mesmo com o app fechado. |
 | **Organizar** | Identifica os filmes novos, renomeia no padrão `Título (Ano) {tmdb-ID}` e move cada um para a estrutura de pastas escolhida (país, década, diretor...). Leva junto as legendas soltas. Toda operação pode ser desfeita. |
-| **Plex** | Conecta ao Plex Media Server do computador pelo código do plex.tv (sem senha). Mostra as bibliotecas e os filmes que o Plex ainda não viu, atualiza a varredura e cuida das coleções: criar (à mão ou automática por país, diretor, gênero ou década), renomear, apagar, trocar a capa (inclusive pela bandeira do país) e mostrar na tela inicial. |
+| **Plex** | Conecta ao Plex Media Server do computador pelo código do plex.tv (sem senha). Mostra as bibliotecas e os filmes que o Plex ainda não viu, atualiza a varredura e cuida das coleções: criar (à mão ou automática por país, diretor, gênero ou década), renomear, apagar, trocar a capa (inclusive pela bandeira do país, com bandeiras de países que não existem mais) e mostrar na tela inicial. |
 | **Legendar filme** | Transcreve o áudio com o Whisper e, se desejado, traduz a legenda com IA. |
 | **Traduzir .srt** | Traduz legendas pelo Claude ou ChatGPT da sua assinatura, pelo Azure Translator ou por APIs pagas. |
 | **Sincronizar legenda** | Ajusta o tempo da legenda ao filme com ffsubsync, alass ou uma referência gerada pelo Whisper. |
@@ -72,6 +73,7 @@ Ali ficam chaves de API e a permissão do Plex (criptografadas pelo Windows ou g
 | `janela.py` | Janela própria do app (pywebview), com a barra de título na cor do tema. Se faltar algo, abre no Edge. |
 | `biblioteca.py` | Biblioteca, Entrada, Configurações e integrações com TMDB e OpenSubtitles. |
 | `plex.py` | Conversa com o Plex Media Server local (http://127.0.0.1:32400): login pelo código do plex.tv, bibliotecas, coleções, capas e atualização automática depois de organizar ou legendar. |
+| `letterboxd.py` | Lê o .zip de exportação do Letterboxd (watchlist, listas, vistos e notas), busca cada filme no TMDB e compara com a biblioteca. |
 | `organizador.py` | Identifica os filmes e as legendas que chegam na Entrada (também pelo nome em cirílico), renomeia e organiza as pastas, com histórico para desfazer. |
 | `transcrever.py` | Transcrição com faster-whisper (Windows) ou mlx-whisper (Mac). |
 | `tradutor.py` | Tradução de legendas .srt por Claude, ChatGPT, Azure Translator ou APIs pagas. |
@@ -89,6 +91,8 @@ Ali ficam chaves de API e a permissão do Plex (criptografadas pelo Windows ou g
 | Arquivo | Função |
 | --- | --- |
 | `extra.js`, `extra.css` | Biblioteca, Entrada, Organizar e Configurações. |
+| `letterboxd.js` | Subaba Quero ver da Biblioteca. |
+| `bandeiras/` | Bandeiras de países que não existem mais (Wikimedia Commons, domínio público; créditos em `bandeiras/CREDITOS.md`). |
 | `plex.js` | Aba Plex. As capas com bandeira são montadas aqui (bandeiras de flagcdn.com). |
 | `redesign.js`, `redesign.css` | Estrutura visual: marca no topo, troca rápida de tema, Fila recolhível e paletas dos temas. |
 | `temas.css`, `visual.css` | Variáveis de cor, tipografia, cards, ícones e animações. |
