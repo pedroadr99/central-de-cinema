@@ -349,6 +349,8 @@ const BLOCOS = {pendencias: blocoPend, filtros: blocoFiltros, visoes: blocoVisoe
 const abasBib = () => `<div class="abas-bib" role="tablist">${[['meus', 'lb.meus'], ['quero', 'lb.quero']].map(([v, k]) =>
   `<button role="tab" data-subbib="${v}" class="${(CC.subBib || 'meus') === v ? 'on' : ''}">${T(k)}</button>`).join('')}</div>`;
 window.CCAbasBib = abasBib;
+window.CCCfg = () => cfg;
+window.CCOrg = () => org;
 window.CCAbrirFicha = id => abrirFicha(id);
 try{ CC.subBib = localStorage.getItem('kg-subbib') || 'meus'; }catch(_){}
 el.addEventListener('click', e => {
@@ -651,38 +653,30 @@ function janelaAntigos(){
       const nomes = [...f.querySelectorAll('[data-ai]:checked')].map(c => entAntigos[+c.dataset.ai].nome);
       if (!nomes.length) return;
       const r = await api('/api/entrada/arrumar', {nomes});
-      f.remove(); avisar(T('ant.movidos', {n: r.movidos}) + (r.falhas ? T('ant.falhas', {n: r.falhas}) : '') + '.'); desenharEntrada();
+      f.remove(); avisar(T('ant.movidos', {n: r.movidos}) + (r.falhas ? T('ant.falhas', {n: r.falhas}) : '') + '.'); await carregarOrg(); desenharOrg();
     }
   });
 }
-async function desenharEntrada(){
-  const e = await api('/api/entrada');
-  entAntigos = e.pendentes_antigos;
-  const quando = t => new Date(t * 1000).toLocaleString(LOC, {dateStyle: 'short', timeStyle: 'short'});
-  el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="ent.titulo">${T('ent.titulo')}</h2>
-    <p class="sub">${T('ent.sub', {vigiar: esc(e.vigiar), entrada: esc(e.entrada)})}</p></div>
-    <div class="acoes"><button class="btn2" data-ea="abrir">${T('ent.abrir')}</button></div></div>
-    <div class="bloco" data-bloco="ent-liga"><label class="liga"><input type="checkbox" id="eLiga" ${e.ativo ? 'checked' : ''}>
-      <span><b>${T(e.ativo ? 'ent.ligada' : 'ent.desligada')}</b>. ${e.ativo ? T('ent.ligada_txt') + (e.windows ? '' : ' ' + T('ent.ligada_mac')) : T('ent.desligada_txt')}</span></label>
-      ${e.ativo && e.windows ? `<label class="liga" style="margin-top:8px"><input type="checkbox" id="eSempre" ${e.sempre ? 'checked' : ''}>
-        <span><b>${T('ent.sempre')}</b>, ${T('ent.sempre_txt')} ${e.sempre ? T(e.externa ? 'ent.sempre_rodando' : 'ent.sempre_parada') : T('ent.sempre_off')}</span></label>` : ''}
-      <p style="color:var(--dim);font-size:14px;margin:10px 0 0">${T('ent.vao')}</p></div>
-    ${e.pendentes_antigos.length ? `<div class="bloco aviso-chave" data-bloco="ent-antigos">${T('ent.antigos', {n: e.pendentes_antigos.length})}
-      <button class="mini" data-ea="lista">${T('ent.ver_lista')}</button></div>` : ''}
-    <div class="pastas3">${Object.entries(e.pastas).map(([n, l]) => `<div class="bloco"><h3>${esc(n)} (${l.length})</h3>
-      ${l.length ? `<ul>${l.slice(0, 50).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<span style="color:var(--dim);font-size:14px">${T('ent.vazia')}</span>`}</div>`).join('')}</div>
-    <div class="bloco" data-bloco="ent-movs" style="margin-top:14px"><h3>${T('ent.movs')}</h3><div class="movs">${e.movimentos.map(m => `<div class="linha">
-      <div><div>${esc(m.para.split(/[\\/]/).pop())}</div><div class="d">${esc(quando(m.quando))} · ${T('ent.para', {pasta: esc(m.para.split(/[\\/]/).slice(-2, -1)[0])})}</div></div>
-      ${m.existe ? `<button class="mini" data-ea="desfazer" data-p="${esc(m.para)}">${T('ent.devolver')}</button>` : `<span class="d">${T('ent.saiu')}</span>`}</div>`).join('') ||
-      `<div class="d">${T('ent.nada')}</div>`}</div></div>`;
-}
 el.addEventListener('change', async e => {
-  if (e.target.id === 'eLiga'){ await api('/api/config', {vigia_ativo: e.target.checked}); desenharEntrada(); }
-  if (e.target.id === 'eSempre'){ await api('/api/config', {vigia_sempre: e.target.checked}); setTimeout(desenharEntrada, 4000); desenharEntrada(); }
+  if (CC.vista !== 'config') return;
+  if (e.target.id === 'eLiga'){ await api('/api/config', {vigia_ativo: e.target.checked}); desenharVigia(); }
+  if (e.target.id === 'eSempre'){ await api('/api/config', {vigia_sempre: e.target.checked}); setTimeout(desenharVigia, 4000); desenharVigia(); }
 });
+// Configurações > Vigia da pasta Downloads (vinha da aba Entrada)
+async function desenharVigia(){
+  const c = $('#cVigia'); if (!c || CC.vista !== 'config') return;
+  const e = await api('/api/entrada');
+  c.innerHTML = `<h3>${T('cfg.vigia')}</h3><p style="color:var(--mute);font-size:15px;margin:0 0 8px">${T('ent.sub', {vigiar: esc(e.vigiar), entrada: esc(e.entrada)})}</p>
+    <label class="liga"><input type="checkbox" id="eLiga" ${e.ativo ? 'checked' : ''}>
+      <span><b>${T(e.ativo ? 'ent.ligada' : 'ent.desligada')}</b>. ${e.ativo ? T('ent.ligada_txt') + (e.windows ? '' : ' ' + T('ent.ligada_mac')) : T('ent.desligada_txt')}</span></label>
+    ${e.ativo && e.windows ? `<label class="liga" style="margin-top:8px"><input type="checkbox" id="eSempre" ${e.sempre ? 'checked' : ''}>
+      <span><b>${T('ent.sempre')}</b>, ${T('ent.sempre_txt')} ${e.sempre ? T(e.externa ? 'ent.sempre_rodando' : 'ent.sempre_parada') : T('ent.sempre_off')}</span></label>` : ''}
+    <p style="color:var(--dim);font-size:14px;margin:10px 0 0">${T('ent.vao')} ${T('cfg.vigia_org')}</p>`;
+}
 el.addEventListener('click', async e => {
-  if (CC.vista !== 'entrada') return;
+  if (CC.vista !== 'organizar') return;
   const b = e.target.closest('[data-ea]'); if (!b) return;
+  const desenharEntrada = async () => { await carregarOrg(); desenharOrg(); };
   if (b.dataset.ea === 'abrir'){ const c = cfg || await carregarCfg(); api('/api/abrir', {caminho: c.entrada}); }
   if (b.dataset.ea === 'lista') return janelaAntigos();
   if (b.dataset.ea === 'arrumar'){ const r = await api('/api/entrada/arrumar', {}); avisar(T('ant.movidos', {n: r.movidos}) + (r.falhas ? T('ent.falhas', {n: r.falhas}) : '') + '.'); desenharEntrada(); }
@@ -693,7 +687,24 @@ el.addEventListener('click', async e => {
 let org = null, orgMarcados = null, orgPlano = null, orgCorrigir = null, orgPrevia = null, orgParear = null, orgAvancado = false;
 const ST_ORG = {certo: [T('org.st_certo'), 'bom'], provavel: [T('org.st_provavel'), 'bom'], conferir: [T('org.st_conferir'), 'ruim'], serie: [T('org.st_serie'), ''],
   duplicado: [T('org.st_duplicado'), '']};
-async function carregarOrg(){ org = await api('/api/organizar'); return org; }
+async function carregarOrg(){ [org, ent] = await Promise.all([api('/api/organizar'), api('/api/entrada').catch(() => null)]); if (ent) entAntigos = ent.pendentes_antigos; return org; }
+let ent = null;
+// a antiga aba Entrada, agora dentro do Organizar: a pasta, os arquivos antigos de Downloads e os últimos movimentos da vigia
+function blocoEntrada(){
+  if (!ent) return '';
+  const quando = t => new Date(t * 1000).toLocaleString(LOC, {dateStyle: 'short', timeStyle: 'short'});
+  const tot = Object.values(ent.pastas || {}).reduce((n, l) => n + l.length, 0);
+  return `<details class="bloco" data-bloco="org-entrada"><summary>${T('org.entrada', {n: tot})} <span class="d" style="font-weight:400">· ${T(ent.ativo ? 'org.vigia_ligada' : 'org.vigia_desligada')}</span></summary>
+    <p style="color:var(--mute);font-size:15px;margin:8px 0">${T('ent.sub', {vigiar: esc(ent.vigiar), entrada: esc(ent.entrada)})} ${T('org.vigia_onde')}</p>
+    <div class="lin" style="gap:8px;flex-wrap:wrap"><button class="btn2" data-ea="abrir">${T('ent.abrir')}</button>
+      ${ent.pendentes_antigos.length ? `<span class="aviso-chave" style="padding:6px 10px">${T('ent.antigos', {n: ent.pendentes_antigos.length})}</span><button class="mini" data-ea="lista">${T('ent.ver_lista')}</button>` : ''}</div>
+    <div class="pastas3" style="margin-top:12px">${Object.entries(ent.pastas).map(([n, l]) => `<div class="bloco"><h3>${esc(n)} (${l.length})</h3>
+      ${l.length ? `<ul>${l.slice(0, 50).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<span style="color:var(--dim);font-size:14px">${T('ent.vazia')}</span>`}</div>`).join('')}</div>
+    <h3 style="margin:14px 0 6px">${T('ent.movs')}</h3><div class="movs" data-bloco="ent-movs">${ent.movimentos.map(m => `<div class="linha">
+      <div><div>${esc(m.para.split(/[\\/]/).pop())}</div><div class="d">${esc(quando(m.quando))} · ${T('ent.para', {pasta: esc(m.para.split(/[\\/]/).slice(-2, -1)[0])})}</div></div>
+      ${m.existe ? `<button class="mini" data-ea="desfazer" data-p="${esc(m.para)}">${T('ent.devolver')}</button>` : `<span class="d">${T('ent.saiu')}</span>`}</div>`).join('') ||
+      `<div class="d">${T('ent.nada')}</div>`}</div></details>`;
+}
 const ORG_MODELOS = [['{pais}', 'org.mod_pais'], ['{decada}/{pais}', 'org.mod_decada'], ['{diretor}', 'org.mod_diretor']];
 function marcadoPadrao(it){ return ['certo', 'provavel'].includes(it.status) && !it.na_biblioteca && !it.ja_existe && !!it.destino; }
 function curto(c){ const raiz = (cfg && cfg.biblioteca) || ''; return raiz && c && c.toLowerCase().startsWith(raiz.toLowerCase()) ? c.slice(raiz.length).replace(/^[\\/]/, '') : c; }
@@ -751,7 +762,7 @@ function desenharOrg(){
   const quando = t => new Date(t * 1000).toLocaleString(LOC, {dateStyle: 'short', timeStyle: 'short'});
   el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="org.titulo">${T('org.titulo')}</h2>
       <p class="sub">${T('org.sub')}</p></div>
-    <div class="acoes"><button class="btn2 forte" data-oa="identificar">${T('org.procurar')}</button></div></div>
+    <div class="acoes"><button class="btn2" data-ea="abrir">${T('ent.abrir')}</button><button class="btn2 forte" data-oa="identificar">${T('org.procurar')}</button></div></div>
     <div class="bloco" data-bloco="org-novos"><div class="lin" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h3 style="margin:0">${T('org.novos', {n: novos.length})}</h3>
       <div class="lin" style="gap:6px">${marcaveis.length ? `<button class="mini" data-oa="marcarTodos">${T('org.marcar_todos')}</button><button class="mini" data-oa="desmarcarTodos" ${n ? '' : 'disabled'}>${T('org.desmarcar_todos')}</button>` : ''}
         ${nLeg ? `<button class="mini" data-oa="alternarLeg">${mostrarLeg ? T('org.ocultar_legendas') : T('org.mostrar_legendas', {n: nLeg})}</button>` : ''}</div></div>
@@ -759,6 +770,7 @@ function desenharOrg(){
         <div class="lin" style="margin-top:10px"><button class="btn2 forte" data-oa="organizar" ${n ? '' : 'disabled'}>${T('org.organizar_n', {n})}</button>
         <span style="color:var(--mute);font-size:14px">${T('org.conferir_dica')}</span></div>` :
         `<p class="vazio2">${T('org.nada_novo', {pastas: org.origens.filter(o => o.ativo !== false).map(o => esc(o.pasta)).join(T('org.e'))})}</p>`}</div>
+    ${blocoEntrada()}
     ${outros.length ? `<details class="bloco" data-bloco="org-outros"><summary>${T('org.ignorados', {n: outros.length})}</summary>
       <div class="olista" style="margin-top:8px">${outros.map(itemOrg).join('')}</div></details>` : ''}
     <div class="bloco" data-bloco="org-estrutura"><h3>${T('org.estrutura')}</h3>
@@ -906,6 +918,8 @@ async function desenharConfig(){
   el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="cfg.titulo">${T('cfg.titulo')}</h2>
     <p class="sub">${T('cfg.sub')}</p></div>
     <div class="acoes"><button class="btn2" id="cAssist">${T('cfg.assistente')}</button></div></div>
+    <nav class="cfg-indice" data-bloco="cfg-indice">${[['tema', 'cfg.tema'], ['pastas', 'cfg.pastas'], ['vigia', 'cfg.vigia'], ['idiomas', 'cfg.idiomas_curto'], ['chaves', 'cfg.chaves'],
+      ['titulos', 'cfg.titulos'], ['tradutor', 'cfg.tradutor']].map(([b, k]) => `<button data-ir="cfg-${b}">${T(k)}</button>`).join('')}</nav>
     <div class="bloco" data-bloco="cfg-tema"><h3>${T('cfg.tema')}</h3><div class="temas">${TEMAS.map(([v, n]) =>
       `<button class="tema ${(layout.tema || '') === v ? 'on' : ''}" data-escolher-tema="${v}"><span class="amostra" data-amostra="${v || 'cinema'}"><i></i><i></i><i></i></span>${n}</button>`).join('')}</div>
 </div>
@@ -915,6 +929,7 @@ async function desenharConfig(){
         `<div class="campo"><label>${r}</label><div class="lin"><input type="text" data-cfg="${k}" value="${esc(cfg[k])}"><button class="mini" data-pasta="${k}">${T('cfg.escolher')}</button></div></div>`).join('')}
       ${cfg.windows ? '' : `<label class="liga" style="margin-top:6px"><input type="checkbox" id="cInicio" ${cfg.atalho_inicio ? 'checked' : ''}> ${T('cfg.inicio')}</label>`}
       <label class="liga" style="margin-top:6px"><input type="checkbox" id="cOrgLeg" ${cfg.organizar_legendas !== false ? 'checked' : ''}> ${T('cfg.org_legendas')}</label></div>
+    <div class="bloco" data-bloco="cfg-vigia" id="cVigia"></div>
     <div class="bloco hide" data-bloco="cfg-modelo" id="cModelo"></div>
     <div class="bloco" data-bloco="cfg-idiomas"><div class="campo" style="margin-bottom:16px"><label>${T('cfg.idioma_app')}</label><div class="lin"><select id="cIdiomaApp">${['pt', 'en'].map(v => `<option value="${v}" ${(cfg.idioma_app || 'pt') === v ? 'selected' : ''}>${T('app_idioma.' + v)}</option>`).join('')}</select></div>
       <small>${T('cfg.idioma_app_txt')}</small></div>
@@ -962,7 +977,7 @@ async function desenharConfig(){
       </details>
       <div class="msg" id="cTeste2"></div></div>
     <div style="display:flex;gap:8px;align-items:center"><button class="btn2 forte" id="cSalvar">${T('cfg.salvar')}</button><span class="msg" id="cMsg"></span></div>`;
-  desenharModelo();
+  desenharModelo(); desenharVigia();
 }
 // App instalado: o modelo de transcrição é baixado na primeira vez que for usado, ou por aqui
 let modeloT = null;
@@ -986,6 +1001,8 @@ async function desenharModelo(){
 el.addEventListener('click', async e => {
   if (CC.vista !== 'config') return;
   const t = e.target;
+  const ir = t.closest('[data-ir]');
+  if (ir){ const n = el.querySelector(`[data-bloco="${ir.dataset.ir}"]`); if (n) n.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
   if (t.closest('[data-modelo-baixar]')){ await api('/api/complementos', {}); return desenharModelo(); }
   const mc = t.closest('[data-modelo-cancelar]');
   if (mc){ await api('/api/cancelar', {id: mc.dataset.modeloCancelar}); modeloT = setTimeout(desenharModelo, 800); return; }
@@ -1184,7 +1201,6 @@ window.CCTema = {lista: TEMAS, atual: () => layout.tema || '',
 window.CCX = {mostrar(v){
   if (v === 'biblioteca'){ if (bib) desenharBib(); else carregarBib().then(desenharBib); if (!cfg) carregarCfg().then(() => CC.vista === 'biblioteca' && desenharBib()); }
   if (v === 'organizar'){ if (org) desenharOrg(); Promise.all([carregarOrg(), cfg || carregarCfg()]).then(() => CC.vista === 'organizar' && desenharOrg()); }
-  if (v === 'entrada') Promise.resolve(desenharEntrada()).then(() => CC.vista === 'entrada' && aplicarOrdens());
   if (v === 'plex' && window.CCPlex) window.CCPlex.mostrar();
   if (v === 'config') desenharConfig().then(() => CC.vista === 'config' && aplicarOrdens());
 }};
@@ -1193,7 +1209,7 @@ window.CCX = {mostrar(v){
   migrarLayout();
   aplicarLayout();
   await Promise.all([carregarCfg(), carregarBib(), paisesProntos]);
-  if (['biblioteca', 'entrada', 'config', 'organizar', 'plex'].includes(CC.vista)) CC.mostrar(CC.vista);
+  if (['biblioteca', 'config', 'organizar', 'plex'].includes(CC.vista)) CC.mostrar(CC.vista);
   vigiarFila();
   setInterval(vigiarFila, 3000);
 })();
