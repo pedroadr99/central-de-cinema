@@ -1107,7 +1107,7 @@ const portaSwan = (() => {
     '?':['01110','10001','00001','00010','00100','00000','00100']
   };
   const pixels = txt => [...txt].map(c => { const m = PX[c] || PX['?'];
-    return `<svg class="px" viewBox="0 0 6 7" aria-hidden="true">${m.map((l, y) => [...l].map((b, x) => b === '1' ? `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>` : '').join('')).join('')}</svg>`; }).join('');
+    return `<svg class="px${c === ' ' ? ' esp' : ''}" viewBox="0 0 6 7" aria-hidden="true">${m.map((l, y) => [...l].map((b, x) => b === '1' ? `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>` : '').join('')).join('')}</svg>`; }).join('');
 
   // som: um "clac" curto de ruído filtrado, gerado na hora
   let ac = null, ultimo = 0;
@@ -1165,7 +1165,7 @@ const portaSwan = (() => {
   return function portaSwan(fim){
     const f = document.createElement('div'); f.id = 'swanPorta';
     f.innerHTML = `<div class="flood" aria-hidden="true"></div><div class="sp-caixa" role="dialog" aria-label="Terminal">
-      <label class="sp-lin"><span class="sp-tela" aria-hidden="true"><span class="sp-prompt">${pixels('>:')}</span><span class="sp-txt"></span><span class="sp-cursor"></span></span><input id="spNum" autocomplete="off" spellcheck="false" inputmode="numeric" aria-label="&gt;:"></label>
+      <label class="sp-lin"><span class="sp-tela" aria-hidden="true"><span class="sp-prompt">${pixels('>:')}</span><span class="sp-txt"></span></span><input id="spNum" autocomplete="off" spellcheck="false" inputmode="numeric" aria-label="&gt;:"></label>
       <div class="sp-msg" id="spMsg"></div>
       </div><div class="placar"><div class="janela"></div><div class="janela"></div></div>`;
     document.body.appendChild(f);
@@ -1175,8 +1175,13 @@ const portaSwan = (() => {
     const i = f.querySelector('#spNum'); i.focus();
     // o que se digita aparece em pixels, com o cursor de bloco sempre no fim (como no terminal da série)
     const tela = f.querySelector('.sp-txt');
-    const mostra = () => { tela.innerHTML = pixels(i.value.slice(-40)); i.setSelectionRange(i.value.length, i.value.length); };
-    i.addEventListener('input', mostra); i.addEventListener('keyup', mostra); i.addEventListener('blur', () => { if (!i.disabled) setTimeout(() => i.focus(), 0); });
+    // tudo numa linha só: as letras diminuem quando o texto não cabe na caixa
+    const mostra = () => {
+      const v = i.value.replace(/\s+/g, ' ').slice(-60), esp = (v.match(/ /g) || []).length, n = v.length - esp;
+      tela.style.setProperty('--pw', Math.max(6, Math.min(26, tela.clientWidth / (n * 1.2 + esp * .65 + 1.2))) + 'px');
+      tela.innerHTML = pixels(v) + '<span class="sp-cursor"></span>'; i.setSelectionRange(i.value.length, i.value.length);
+    };
+    mostra(); i.addEventListener('input', mostra); addEventListener('resize', () => f.isConnected && mostra()); i.addEventListener('keyup', mostra); i.addEventListener('blur', () => { if (!i.disabled) setTimeout(() => i.focus(), 0); });
     const ctl = {parar: false};
     let feito = false;
     const sair = ok => { if (feito) return; feito = true; ctl.parar = true; f.remove(); fim(ok); };

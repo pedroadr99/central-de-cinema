@@ -38,11 +38,13 @@
 #swanPorta .sp-lin{display:flex;align-items:center;gap:10px;font-size:30px}
 #swanPorta .sp-lin{position:relative;min-height:46px}
 #swanPorta .sp-lin input{position:absolute;inset:0;opacity:0;width:100%;background:none;border:0;outline:0;padding:0;font:inherit;color:transparent;caret-color:transparent;box-shadow:none}
-#swanPorta .sp-tela{display:flex;align-items:center;flex-wrap:wrap;gap:0;min-width:0;filter:drop-shadow(0 0 3px rgba(59,255,110,.75)) drop-shadow(0 0 10px rgba(59,255,110,.35))}
-#swanPorta .sp-prompt{margin-right:18px;display:flex}
-#swanPorta .sp-txt{display:flex;flex-wrap:wrap}
-#swanPorta .px{width:30px;height:35px;fill:#3bff6e;shape-rendering:crispEdges;margin-right:5px}
-#swanPorta .sp-cursor{width:25px;height:35px;background:#3bff6e;animation:spPisca 1.06s steps(1) infinite}
+#swanPorta .sp-tela{display:flex;align-items:flex-start;width:100%;min-width:0;filter:drop-shadow(0 0 3px rgba(59,255,110,.75)) drop-shadow(0 0 10px rgba(59,255,110,.35))}
+#swanPorta .sp-prompt{margin-right:16px;display:flex;flex:none}
+#swanPorta .sp-txt{--pw:26px;display:flex;flex-wrap:nowrap;white-space:nowrap;flex:1;min-width:0;align-items:center;overflow:hidden}
+#swanPorta .px{flex:none;width:26px;height:30px;fill:#3bff6e;shape-rendering:crispEdges;margin-right:5px}
+#swanPorta .sp-txt .px{width:var(--pw);height:calc(var(--pw)*7/6);margin-right:calc(var(--pw)*.2)}
+#swanPorta .sp-txt .px.esp{width:calc(var(--pw)*.45)}
+#swanPorta .sp-cursor{flex:none;width:calc(var(--pw)*.85);height:calc(var(--pw)*7/6);background:#3bff6e;animation:spPisca 1.06s steps(1) infinite}
 #swanPorta.erro .sp-cursor,#swanPorta.ok .sp-cursor{animation:none}
 @keyframes spPisca{50%{opacity:0}}
 #swanPorta .sp-caixa::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}
