@@ -272,4 +272,4 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--lamp);flex:none}
 .plex-r{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
 .bloco h3.plex-h{font-size:20px;font-weight:700;color:var(--ink);margin:0;letter-spacing:0}
 .campo-mini{white-space:nowrap} .campo-mini select{width:auto;min-width:200px}
-.plex-aviso a.btn2{text-decoration:none;display:inline-block;color:var(--ink)}
+.plex-aviso a.btn2{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);box-sizing:border-box;min-height:42px;line-height:1.2}

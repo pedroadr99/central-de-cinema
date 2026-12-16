@@ -1133,7 +1133,7 @@
  "plex.atualizando": "Atualizando…",
  "plex.sem_titulo": "Não encontrei o Plex neste computador",
  "plex.nao_instalado": "O Plex Media Server não está instalado. Ele é o programa que mostra a sua biblioteca bonita, com capas, na TV, no celular e no navegador.",
- "plex.parado": "O Plex Media Server está instalado, mas não respondeu. Abra o programa (ele fica perto do relógio do Windows) e tente de novo.",
+ "plex.parado": "Ele só funciona enquanto está aberto. Clique em Iniciar o Plex e, quando ele responder, aparece o botão Conectar.",
  "plex.baixar": "Baixar o Plex Media Server",
  "plex.tentar": "Tentar de novo",
  "plex.conectar_t": "Conectar ao Plex",
@@ -1211,5 +1211,11 @@
  "tut.plex.3": "Coleções",
  "tut.plex.3_x": "Clique numa coleção para ver os filmes, trocar a capa (arquivo, link, pôster de um filme ou bandeira do país), renomear, apagar e mostrar na tela inicial do Plex. Em Nova coleção você escolhe os filmes ou cria uma automática por país, diretor, gênero ou década.",
  "tut.plex.4": "Dica",
- "tut.plex.4_x": "Com \"Atualizar o Plex sozinho\" ligado, cada filme organizado e cada legenda pronta já aparecem no Plex, sem varrer a biblioteca inteira."
+ "tut.plex.4_x": "Com \"Atualizar o Plex sozinho\" ligado, cada filme organizado e cada legenda pronta já aparecem no Plex, sem varrer a biblioteca inteira.",
+ "plex.parado_titulo": "O Plex está instalado, mas não está aberto",
+ "plex.o_que_e": "O Plex Media Server é um programa que roda no seu PC e entrega a biblioteca para o navegador, a TV e o celular.",
+ "plex.iniciar": "Iniciar o Plex",
+ "plex.iniciando": "Iniciando o Plex… pode levar alguns segundos.",
+ "plex.nao_subiu": "O Plex não respondeu depois de iniciar. Veja se o ícone dele apareceu perto do relógio e clique em Tentar de novo.",
+ "plex.e_sem_programa": "Não achei o programa do Plex Media Server neste computador."
 }

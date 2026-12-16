@@ -8,7 +8,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 const api = (corpo) => fetch('/api/plex', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corpo)}).then(r => r.json());
 const visivel = () => window.CC && window.CC.vista === 'plex';
 
-let st = null, secs = null, secao = null, cols = null, aberta = null, itens = null, pin = null, pinT = null,
+let iniciando = false, st = null, secs = null, secao = null, cols = null, aberta = null, itens = null, pin = null, pinT = null,
   nova = null, filtrosSec = null, busca = null, faltam = null, ocupado = '';
 
 // ---------------------------------------------------------------- países (título da coleção -> código ISO)
@@ -71,10 +71,14 @@ async function abrir(id){
 // ---------------------------------------------------------------- desenhar
 const quando = s => s ? new Date(s * 1000).toLocaleString(LOC, {dateStyle: 'short', timeStyle: 'short'}) : T('bib.nunca');
 function blocoConexao(){
-  if (!st.alcancavel) return `<div class="bloco plex-aviso"><h3>${T('plex.sem_titulo')}</h3>
-    <p>${T(st.instalado ? 'plex.parado' : 'plex.nao_instalado')}</p>
-    <div class="lin">${st.instalado ? '' : `<a class="btn2 forte" href="${esc(st.download)}" target="_blank" rel="noopener">${T('plex.baixar')}</a>`}
-      <button class="btn2" data-px="recarregar">${T('plex.tentar')}</button></div></div>`;
+  if (!st.alcancavel) return `<div class="bloco plex-aviso"><h3>${T(st.instalado ? 'plex.parado_titulo' : 'plex.sem_titulo')}</h3>
+    <p class="plex-txt">${T('plex.o_que_e')}</p>
+    <p class="plex-txt">${T(st.instalado ? 'plex.parado' : 'plex.nao_instalado')}</p>
+    ${iniciando ? `<p class="plex-novos">${T('plex.iniciando')}</p>` : ''}
+    ${st.erro ? `<p class="plex-erro">${esc(st.erro)}</p>` : ''}
+    <div class="lin">${st.instalado ? `<button class="btn2 forte" data-px="iniciar" ${iniciando ? 'disabled' : ''}>${T('plex.iniciar')}</button>` :
+      `<a class="btn2 forte" href="${esc(st.download)}" target="_blank" rel="noopener">${T('plex.baixar')}</a>`}
+      <button class="btn2" data-px="recarregar" ${iniciando ? 'disabled' : ''}>${T('plex.tentar')}</button></div></div>`;
   if (!st.conectado) return `<div class="bloco"><h3>${T('plex.conectar_t')}</h3>
     <p class="plex-txt">${T('plex.conectar_x')}</p>
     ${st.erro ? `<p class="plex-erro">${esc(st.erro)}</p>` : ''}
@@ -195,6 +199,15 @@ el.addEventListener('click', async e => {
   if (col){ nova = null; return abrir(col.dataset.col); }
   const b = e.target.closest('[data-px]'); if (!b) return;
   const a = b.dataset.px, c = cols && cols.find(x => x.id === aberta);
+  if (a === 'iniciar'){
+    const r = await api({acao: 'abrir_programa'}); if (erro(r)) return;
+    iniciando = true; desenhar();
+    for (let i = 0; i < 20; i++){  // até ~40 s para o Plex subir
+      await new Promise(ok => setTimeout(ok, 2000));
+      const e = await api({acao: 'estado'}); if (e.alcancavel){ iniciando = false; await carregar(); return desenhar(); }
+    }
+    iniciando = false; st.erro = T('plex.nao_subiu'); return desenhar();
+  }
   if (a === 'recarregar'){ st = null; desenhar(); await carregar(); return desenhar(); }
   if (a === 'abrirPlex') return api({acao: 'abrir'});
   if (a === 'conectar'){ const r = await api({acao: 'login'}); if (erro(r)) return; pin = r; desenhar(); window.open(r.link, '_blank'); pinT = setTimeout(verPin, 2500); return; }

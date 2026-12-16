@@ -22,6 +22,8 @@ PLEX_TV = "https://plex.tv/api/v2"
 PRODUTO = "Kinoglaz"
 DOWNLOAD = "https://www.plex.tv/media-server-downloads/"
 BANDEIRAS = b.DADOS / "bandeiras"
+# o Plex local é chamado sem proxy: um proxy do sistema pode desviar até o 127.0.0.1
+_SEM_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 class ErroPlex(RuntimeError):
@@ -71,8 +73,9 @@ def chamar(metodo, caminho, params=None, corpo=None, tipo=None, base=None, com_t
     if tipo:
         h["Content-Type"] = tipo
     req = urllib.request.Request(url, data=corpo, method=metodo, headers=h)
+    abrir = urllib.request.urlopen if base else _SEM_PROXY.open  # plex.tv segue o proxy do sistema; o Plex local, não
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with abrir(req, timeout=timeout) as r:
             dados = r.read()
     except urllib.error.HTTPError as e:
         if e.code == 401:
@@ -97,11 +100,14 @@ def estado():
     out = {"url": url_servidor(), "download": DOWNLOAD, "auto": b.config().get("plex_auto", True),
            "alcancavel": False, "conectado": False, "tem_token": bool(token())}
     try:
-        ident = mc(chamar("GET", "/identity", com_token=False, timeout=4))
+        ident = mc(chamar("GET", "/identity", com_token=False, timeout=8))
         out.update(alcancavel=True, versao=ident.get("version", ""), maquina=ident.get("machineIdentifier", ""))
-    except ErroPlex:
-        out["instalado"] = programa_instalado()
-        return out
+    except ErroPlex as e:
+        if "401" in str(e) or t("plex.e_token") == str(e):  # respondeu, só pediu permissão: está lá
+            out["alcancavel"] = True
+        else:
+            out["instalado"] = bool(programa())
+            return out
     if token():
         try:
             d = mc(chamar("GET", "/", timeout=6))
@@ -111,12 +117,66 @@ def estado():
     return out
 
 
-def programa_instalado():
-    for p in (r"%ProgramFiles%\Plex\Plex Media Server\Plex Media Server.exe", r"%ProgramFiles(x86)%\Plex\Plex Media Server\Plex Media Server.exe",
-              "/Applications/Plex Media Server.app"):
-        if Path(os.path.expandvars(p)).exists():
-            return True
-    return False
+def _registro(chave, valor=None, raiz="HKCU"):
+    try:
+        import winreg
+        r = winreg.HKEY_CURRENT_USER if raiz == "HKCU" else winreg.HKEY_LOCAL_MACHINE
+        with winreg.OpenKey(r, chave) as k:
+            if valor is not None:
+                return str(winreg.QueryValueEx(k, valor)[0])
+            out, i = [], 0
+            while True:
+                try:
+                    out.append(winreg.EnumKey(k, i)); i += 1
+                except OSError:
+                    return out
+    except (ImportError, OSError):
+        return None
+
+
+def programa():
+    """Onde está o Plex Media Server: pasta padrão, inicialização do Windows, desinstalação ou a pasta Aplicativos do Cinema."""
+    cands = [r"%ProgramFiles%\Plex\Plex Media Server\Plex Media Server.exe", r"%ProgramFiles(x86)%\Plex\Plex Media Server\Plex Media Server.exe",
+             r"%LOCALAPPDATA%\Programs\Plex\Plex Media Server\Plex Media Server.exe", "/Applications/Plex Media Server.app"]
+    if os.name == "nt":
+        run = _registro(r"Software\Microsoft\Windows\CurrentVersion\Run", "Plex Media Server")
+        if run:
+            cands.insert(0, run.strip().split('" ')[0].strip('"'))
+        for raiz in ("HKCU", "HKLM"):
+            for base in (r"Software\Microsoft\Windows\CurrentVersion\Uninstall", r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"):
+                for sub in _registro(base, raiz=raiz) or []:
+                    if _registro(f"{base}\\{sub}", "DisplayName", raiz) != "Plex Media Server":
+                        continue
+                    pasta = _registro(f"{base}\\{sub}", "InstallLocation", raiz)
+                    if pasta:
+                        cands.append(str(Path(pasta) / "Plex Media Server.exe"))
+        import caminhos
+        pastas = [caminhos.CENTRAL.parent] + ([caminhos.pasta_antiga().parent] if caminhos.pasta_antiga() else [])
+        for pasta in pastas:  # instalação portátil ao lado do Kinoglaz e o atalho antigo da lista Abrir
+            cands.append(str(pasta / "Aplicativos" / "Plex Media Server" / "Plex Media Server.exe"))
+            lnk = pasta / "Abrir Plex Media Server.lnk"
+            if lnk.exists():
+                cands.append(str(lnk))
+    for p in cands:
+        p = Path(os.path.expandvars(p))
+        if p.exists():
+            return p
+    return None
+
+
+def abrir_programa():
+    """Abre o Plex Media Server que está instalado mas parado."""
+    import subprocess
+    p = programa()
+    if not p:
+        return {"ok": False, "erro": t("plex.e_sem_programa")}
+    if str(p).endswith(".app"):
+        subprocess.Popen(["open", "-a", str(p)])
+    elif p.suffix.lower() == ".lnk":
+        os.startfile(str(p))
+    else:
+        subprocess.Popen([str(p)], cwd=str(p.parent), creationflags=0x00000008 | 0x00000200)  # DETACHED_PROCESS | NEW_PROCESS_GROUP
+    return {"ok": True}
 
 
 _pin = {}
@@ -335,7 +395,7 @@ def imagem(caminho, largura=360):
         {"url": caminho, "width": largura, "height": largura * 3 // 2, "minSize": 1, "upscale": 1})
     req = urllib.request.Request(url, headers=cabecalhos())
     try:
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with _SEM_PROXY.open(req, timeout=20) as r:
             return r.read(), r.headers.get("Content-Type", "image/jpeg")
     except (urllib.error.URLError, OSError) as e:
         raise ErroPlex(t("plex.e_offline")) from e
@@ -391,6 +451,8 @@ def acao(d):
     try:
         if a == "estado":
             return estado()
+        if a == "abrir_programa":
+            return abrir_programa()
         if a == "login":
             return login_inicio()
         if a == "login_checar":

@@ -1133,7 +1133,7 @@
  "plex.atualizando": "Refreshing…",
  "plex.sem_titulo": "I couldn't find Plex on this computer",
  "plex.nao_instalado": "Plex Media Server isn't installed. It's the program that shows your library nicely, with posters, on your TV, phone and browser.",
- "plex.parado": "Plex Media Server is installed but didn't answer. Open it (it lives next to the Windows clock) and try again.",
+ "plex.parado": "It only works while it's open. Click Start Plex and, once it answers, the Connect button shows up.",
  "plex.baixar": "Download Plex Media Server",
  "plex.tentar": "Try again",
  "plex.conectar_t": "Connect to Plex",
@@ -1211,5 +1211,11 @@
  "tut.plex.3": "Collections",
  "tut.plex.3_x": "Click a collection to see its films, change the cover (file, link, a film's poster or the country flag), rename it, delete it and show it on the Plex Home screen. New collection lets you pick the films or make a smart one by country, director, genre or decade.",
  "tut.plex.4": "Tip",
- "tut.plex.4_x": "With \"Refresh Plex automatically\" on, every organized film and every finished subtitle shows up in Plex right away, without scanning the whole library."
+ "tut.plex.4_x": "With \"Refresh Plex automatically\" on, every organized film and every finished subtitle shows up in Plex right away, without scanning the whole library.",
+ "plex.parado_titulo": "Plex is installed, but it isn't open",
+ "plex.o_que_e": "Plex Media Server is a program that runs on your PC and serves your library to the browser, TV and phone.",
+ "plex.iniciar": "Start Plex",
+ "plex.iniciando": "Starting Plex… this can take a few seconds.",
+ "plex.nao_subiu": "Plex didn't answer after starting. Check that its icon showed up next to the clock and click Try again.",
+ "plex.e_sem_programa": "I couldn't find the Plex Media Server program on this computer."
 }
