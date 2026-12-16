@@ -97,7 +97,7 @@ def mc(d):
 
 # ------------------------------------------------------------------ conexão
 def estado():
-    out = {"url": url_servidor(), "download": DOWNLOAD, "auto": b.config().get("plex_auto", True),
+    out = {"url": url_servidor(), "download": DOWNLOAD, "auto": b.config().get("plex_auto", True), "titulos": b.config().get("plex_titulos") or "plex",
            "alcancavel": False, "conectado": False, "tem_token": bool(token())}
     try:
         ident = mc(chamar("GET", "/identity", com_token=False, timeout=8))
@@ -296,27 +296,61 @@ def foto(caminho):
 def colecoes(sid):
     d = mc(chamar("GET", f"/library/sections/{sid}/collections", {"includeCollections": 1}))
     promovidas = promocoes(sid)
+    escolhidos = b.config().get("plex_paises") or {}
     return {"colecoes": [{"id": c["ratingKey"], "titulo": c.get("title", ""), "n": int(c.get("childCount") or 0), "capa": foto(c.get("thumb")),
-                          "inteligente": str(c.get("smart", "0")) == "1", "inicio": promovidas.get(str(c["ratingKey"]), False)}
+                          "inteligente": str(c.get("smart", "0")) == "1", "inicio": promovidas.get(str(c["ratingKey"]), False),
+                          "pais": escolhidos.get(str(c["ratingKey"]), "")}
                          for c in d.get("Metadata") or []]}
 
 
-def filme_publico(m):
-    return {"id": m["ratingKey"], "titulo": m.get("title", ""), "ano": m.get("year", ""), "capa": foto(m.get("thumb")),
+def escolher_pais(cid, codigo):
+    """País de uma coleção cujo nome não bate com nenhum país (ex.: "Copa 1970 - Brasil"). "-" = não é de país."""
+    c = b.config()
+    p = dict(c.get("plex_paises") or {})
+    if codigo:
+        p[str(cid)] = str(codigo).upper()[:3] if codigo != "-" else "-"
+    else:
+        p.pop(str(cid), None)
+    c["plex_paises"] = p
+    b.salvar_config(c)
+    return {"ok": True}
+
+
+def _titulos():
+    """Como o título dos filmes aparece nas coleções: como no Plex, como na biblioteca do Kinoglaz ou o original."""
+    modo = b.config().get("plex_titulos") or "plex"
+    if modo == "plex":
+        return modo, {}
+    return modo, {str(f["tmdb"]): f for f in b.cache_biblioteca().get("filmes") or [] if f.get("tmdb")}
+
+
+def filme_publico(m, modo="plex", por_tmdb=None):
+    titulo = m.get("title", "")
+    if modo != "plex" and por_tmdb:
+        tmdb = next((g["id"][7:] for g in m.get("Guid") or [] if str(g.get("id", "")).startswith("tmdb://")), "")
+        f = por_tmdb.get(tmdb)
+        if f:
+            titulo = (f.get("titulo_original") or f["titulo"]) if modo == "original" else \
+                b.titulo_exibir(f, b.config().get("idioma_titulos") or "en")
+        elif modo == "original" and m.get("originalTitle"):
+            titulo = m["originalTitle"]
+    return {"id": m["ratingKey"], "titulo": titulo, "titulo_plex": m.get("title", ""), "ano": m.get("year", ""), "capa": foto(m.get("thumb")),
             "paises": [x.get("tag", "") for x in m.get("Country") or []]}
 
 
 def colecao_itens(cid):
-    d = mc(chamar("GET", f"/library/collections/{cid}/children", {"includeGuids": 0}))
-    return {"filmes": [filme_publico(m) for m in d.get("Metadata") or []]}
+    modo, por_tmdb = _titulos()
+    d = mc(chamar("GET", f"/library/collections/{cid}/children", {"includeGuids": 1}))
+    return {"filmes": [filme_publico(m, modo, por_tmdb) for m in d.get("Metadata") or []]}
 
 
 def filmes_secao(sid, busca=""):
-    p = {"type": 1}
+    modo, por_tmdb = _titulos()
+    p = {"type": 1, "includeGuids": 1}
     if busca:
         p["title"] = busca
     d = mc(chamar("GET", f"/library/sections/{sid}/all", p))
-    return {"filmes": [filme_publico(m) for m in (d.get("Metadata") or [])[:400]]}
+    return {"filmes": [filme_publico(m, modo, por_tmdb) for m in (d.get("Metadata") or [])[:400]]}
 
 
 def filtros(sid):
@@ -401,11 +435,16 @@ def imagem(caminho, largura=360):
         raise ErroPlex(t("plex.e_offline")) from e
 
 
+HISTORICAS = __import__("caminhos").CENTRAL / "web" / "bandeiras"  # URSS, Iugoslávia...: vêm no app (Wikimedia Commons)
+
+
 def bandeira(codigo):
     """Bandeira do país (PNG, de flagcdn.com), guardada depois da primeira vez. A página monta a capa 2:3 com ela."""
     codigo = "".join(ch for ch in str(codigo).lower() if ch.isalpha())[:2]
     if len(codigo) != 2:
         raise ErroPlex(t("plex.e_sem_imagem"))
+    if (HISTORICAS / f"{codigo}.png").exists():
+        return (HISTORICAS / f"{codigo}.png").read_bytes()
     BANDEIRAS.mkdir(parents=True, exist_ok=True)
     arq = BANDEIRAS / f"{codigo}.png"
     if not arq.exists():
@@ -459,6 +498,13 @@ def acao(d):
             return login_checar()
         if a == "desconectar":
             return desconectar()
+        if a == "pais_colecao":
+            return escolher_pais(d["colecao"], d.get("pais") or "")
+        if a == "titulos":
+            c = b.config()
+            c["plex_titulos"] = d.get("valor") if d.get("valor") in ("plex", "kinoglaz", "original") else "plex"
+            b.salvar_config(c)
+            return {"ok": True}
         if a == "auto":
             c = b.config()
             c["plex_auto"] = bool(d.get("valor"))

@@ -15,7 +15,10 @@ const ORDEM_STATUS = ['sem_legenda', 'traduzir', 'verificar', 'ok', 'nacional', 
 // países (código ISO -> nome em inglês, o das pastas); o nome na tela vem no idioma do app
 let PAISES = {};
 const nomesPais = (() => { try{ return new Intl.DisplayNames([LOC], {type: 'region'}); }catch(_){ return null; } })();
-const nomePais = c => { if (!c) return ''; let n = ''; try{ n = nomesPais && nomesPais.of(c); }catch(_){} return n && n !== c ? n : (PAISES[c] || c); };
+// países que não existem mais: nome próprio (o Intl chama a Iugoslávia de "Sérvia" e a URSS de "Rússia")
+const HISTORICOS = ['SU', 'YU', 'XC', 'XG', 'DD', 'ZR', 'CS', 'AN', 'BU', 'TP'];
+const nomePais = c => { if (!c) return ''; if (HISTORICOS.includes(c)) return T('pais.h_' + (c === 'DD' ? 'XG' : c));
+  let n = ''; try{ n = nomesPais && nomesPais.of(c); }catch(_){} return n && n !== c ? n : (PAISES[c] || c); };
 const listaPaises = () => Object.keys(PAISES).map(c => [c, nomePais(c)]).sort((a, b) => a[1].localeCompare(b[1], LOC));
 // lista suspensa com todos os países, em ordem alfabética no idioma do app, "Nenhum" no topo
 function campoPais(atual, attrs){
@@ -33,7 +36,7 @@ function codigoPais(nome){
   return a ? a[0] : null;
 }
 const paisesProntos = fetch('/web/paises.json').then(r => r.json()).then(d => { PAISES = d; }).catch(() => {});
-window.CCPaises = {nome: nomePais, campo: campoPais, codigo: codigoPais, pronto: paisesProntos};
+window.CCPaises = {nome: nomePais, campo: campoPais, codigo: codigoPais, pronto: paisesProntos, lista: listaPaises};
 const TIPOS_BIB = ['ler_biblioteca', 'verificar', 'traduzir_filme', 'transcrever_filme', 'buscar_auto', 'identificar', 'organizar', 'desfazer_organizar'];
 
 let bib = null, cfg = null, filtro = {status: '', diretor: '', pais: '', decada: '', genero: '', idioma: '', qualidade: '', imagem: ''},

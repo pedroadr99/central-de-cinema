@@ -293,3 +293,12 @@ div.lb-cont{cursor:default}
 .lbcard{cursor:default;display:flex;flex-direction:column}
 .lbcard .lb-bts{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
 .lbcard.tenho .cap{opacity:.75}
+.plex-filmes{align-items:stretch}
+.plex-filme{height:100%}
+.plex-filme b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em;line-height:1.25}
+.plex-filme>.d{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
+.plex-filme .pf-bts{display:flex;gap:4px;margin-top:auto;padding-top:4px}
+.plex-filme .pf-bts .mini:first-child{flex:1}
+.plex-rel ul{margin:6px 0 0 18px;padding:0}
+.plex-filmes{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.plex-filme .pf-bts .mini{white-space:nowrap;padding:4px 7px}

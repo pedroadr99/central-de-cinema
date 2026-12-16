@@ -8,25 +8,44 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 const api = (corpo) => fetch('/api/plex', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corpo)}).then(r => r.json());
 const visivel = () => window.CC && window.CC.vista === 'plex';
 
-let iniciando = false, st = null, secs = null, secao = null, cols = null, aberta = null, itens = null, pin = null, pinT = null,
+let relatorio = null, iniciando = false, st = null, secs = null, secao = null, cols = null, aberta = null, itens = null, pin = null, pinT = null,
   nova = null, filtrosSec = null, busca = null, faltam = null, ocupado = '';
 
 // ---------------------------------------------------------------- países (título da coleção -> código ISO)
 const sa = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+// chave do nome: sem acento, sem "&"/"e"/"and"/"de"... e sem espaços ("Bósnia & Herzegovina" = "Bosnia and Herzegovina")
+const chaveP = x => sa(x).replace(/&/g, ' ').replace(/[^a-z0-9]+/g, ' ').replace(/\b(e|and|the|of|de|do|da|dos|das|rep)\b/g, ' ').replace(/\s+/g, '');
 const nomes = ['pt-BR', 'en'].map(l => { try{ return new Intl.DisplayNames([l], {type: 'region'}); }catch(_){ return null; } }).filter(Boolean);
+const HIST = ['SU', 'YU', 'XC', 'XG', 'DD', 'ZR', 'CS', 'AN', 'BU', 'TP'];
+// apelidos comuns e nomes de países que não existem mais
+const APELIDOS = {
+  NL: ['Holanda', 'Holland', 'Netherlands', 'Países Baixos'], CD: ['Congo RD', 'RD Congo', 'RDC', 'DR Congo', 'República Democrática do Congo', 'Congo Kinshasa'],
+  CG: ['Congo Brazzaville'], AE: ['Emirados Árabes', 'Emirados', 'UAE', 'Emirados Árabes Unidos'],
+  BA: ['Bósnia', 'Bosnia', 'Bósnia Hezergovina', 'Bósnia Herzegovina', 'Bósnia e Herzegóvina'],
+  PS: ['Palestina', 'Palestine', 'Territórios Palestinos'], SU: ['USSR', 'URSS', 'CCCP', 'União Soviética', 'Soviet Union'],
+  YU: ['Iugoslávia', 'Jugoslávia', 'Yugoslavia'], XC: ['Tchecoslováquia', 'Checoslováquia', 'Czechoslovakia'],
+  XG: ['Alemanha Oriental', 'RDA', 'DDR', 'GDR', 'East Germany'], ZR: ['Zaire'], CS: ['Sérvia e Montenegro', 'Serbia and Montenegro'],
+  GB: ['Reino Unido', 'Inglaterra', 'England', 'UK', 'Grã-Bretanha', 'Great Britain'], US: ['EUA', 'USA', 'Estados Unidos da América'],
+  KR: ['Coreia do Sul', 'Coreia', 'South Korea', 'Korea'], KP: ['Coreia do Norte', 'North Korea'], CZ: ['Tchéquia', 'República Tcheca', 'Czech Republic', 'Czechia'],
+  RU: ['Rússia', 'Russia'], IR: ['Irã', 'Irão', 'Iran'], MK: ['Macedônia', 'Macedônia do Norte', 'Macedonia'], CI: ['Costa do Marfim', 'Ivory Coast'],
+  VN: ['Vietnã', 'Vietnam'], MM: ['Birmânia', 'Myanmar'], TR: ['Turquia', 'Türkiye'], TW: ['Taiwan'], HK: ['Hong Kong'], SY: ['Síria']};
 let mapaPaises = null;
 async function paises(){
   if (mapaPaises) return mapaPaises;
   if (window.CCPaises && window.CCPaises.pronto) await window.CCPaises.pronto;
   const d = await fetch('/web/paises.json').then(r => r.json()).catch(() => ({}));
   mapaPaises = {};
-  for (const [c, en] of Object.entries(d)){
-    mapaPaises[sa(en)] = c;
-    for (const n of nomes){ try{ mapaPaises[sa(n.of(c))] = c; }catch(_){} }
+  const por = (nome, c) => { const k = chaveP(nome); if (k && !(k in mapaPaises)) mapaPaises[k] = c; };
+  for (const [c, en] of Object.entries(d)){  // países atuais primeiro: o Intl chama a Iugoslávia de "Sérvia"
+    if (HIST.includes(c)) continue;
+    por(en, c); for (const n of nomes){ try{ por(n.of(c), c); }catch(_){} }
   }
+  for (const c of HIST) if (d[c]) por(d[c], c === 'DD' ? 'XG' : c);
+  for (const [c, l] of Object.entries(APELIDOS)) for (const n of l) mapaPaises[chaveP(n)] = c;
   return mapaPaises;
 }
-const codigoDe = titulo => mapaPaises && mapaPaises[sa(titulo)] || '';
+// país da coleção: o escolhido à mão (pais) vale mais que o nome; "-" = não é coleção de país
+const codigoDe = col => { if (!col) return ''; if (col.pais) return col.pais === '-' ? '' : col.pais; return mapaPaises && mapaPaises[chaveP(col.titulo)] || ''; };
 const nomePais = c => (window.CCPaises && window.CCPaises.nome(c)) || c;
 
 // capa 2:3 com a bandeira, montada aqui (canvas) e enviada ao Plex
@@ -90,32 +109,43 @@ function blocoConexao(){
       <div><span class="tag bom">${T('plex.conectado')}</span> <b>${esc(st.nome || 'Plex Media Server')}</b> <span class="d">· ${esc(st.versao || '')}</span></div>
       <button class="mini" data-px="desconectar">${T('plex.desconectar')}</button></div>
     <label class="liga" style="margin-top:10px"><input type="checkbox" id="pxAuto" ${st.auto ? 'checked' : ''}> ${T('plex.auto')}</label>
+    <label class="campo-mini" style="margin-top:10px">${T('plex.titulos')} <select id="pxTitulos">${[['plex', 'plex.t_plex'], ['kinoglaz', 'plex.t_kinoglaz'], ['original', 'plex.t_original']].map(([v, k]) =>
+      `<option value="${v}" ${(st.titulos || 'plex') === v ? 'selected' : ''}>${T(k)}</option>`).join('')}</select></label>
     ${st.erro ? `<p class="plex-erro">${esc(st.erro)}</p>` : ''}</div>`;
 }
 function blocoSecoes(){
   if (!st.conectado) return '';
   return `<div class="bloco" data-bloco="plex-secoes"><h3>${T('plex.bibliotecas')}</h3>
     ${secs && secs.length ? `<div class="plex-secoes">${secs.map(s => `<div class="plex-secao">
-      <div><b>${esc(s.titulo)}</b> <span class="d">${T('plex.n_filmes', {n: s.filmes})}</span></div>
+      <div><b>${esc(s.titulo)}</b> <span class="d">${nFilmes(s.filmes)}</span></div>
       <div class="d">${s.pastas.map(esc).join('<br>')}</div>
       <div class="d">${T('plex.varrida', {quando: quando(s.varrida)})}</div>
       ${s.nao_vistos ? `<div class="plex-novos">${T(s.nao_vistos === 1 ? 'plex.nao_vistos_1' : 'plex.nao_vistos_n', {n: s.nao_vistos})}</div>` : ''}
       <button class="mini" data-px="atualizar" data-sec="${esc(s.id)}" ${ocupado === 'sec' + s.id ? 'disabled' : ''}>${T(ocupado === 'sec' + s.id ? 'plex.atualizando' : 'plex.atualizar')}</button></div>`).join('')}</div>` :
       `<p class="vazio2">${T('plex.sem_secoes')}</p>`}</div>`;
 }
+const nFilmes = n => T(Number(n) === 1 ? 'plex.n_filme_1' : 'plex.n_filmes', {n});
 function cartaoCol(c){
   return `<button class="plex-col ${aberta === c.id ? 'on' : ''}" data-col="${esc(c.id)}">
     ${c.capa ? `<img src="${esc(c.capa)}" alt="" loading="lazy">` : '<div class="semimg"></div>'}
-    <b>${esc(c.titulo)}</b><span class="d">${T('plex.n_filmes', {n: c.n})}${c.inteligente ? ' · ' + T('plex.automatica') : ''}${c.inicio ? ' · ' + T('plex.no_inicio') : ''}</span></button>`;
+    <b>${esc(c.titulo)}</b><span class="d">${nFilmes(c.n)} · ${T(c.inteligente ? 'plex.automatica' : 'plex.manual_curto')}${c.inicio ? ' · ' + T('plex.no_inicio') : ''}</span></button>`;
+}
+function opcoesPais(c){
+  const auto = c.pais ? '' : codigoDe(c);
+  const lista = (window.CCPaises && window.CCPaises.lista ? window.CCPaises.lista() : []).filter(([k]) => k !== 'DD');
+  return `<option value="" ${c.pais ? '' : 'selected'}>${auto ? T('plex.pais_auto', {pais: esc(nomePais(auto))}) : T('plex.pais_nenhum_achado')}</option>
+    <option value="-" ${c.pais === '-' ? 'selected' : ''}>${T('plex.pais_nao_e')}</option>
+    ${lista.map(([k, n]) => `<option value="${esc(k)}" ${c.pais === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}`;
 }
 function painelCol(){
   const c = cols.find(x => x.id === aberta); if (!c) return '';
-  const cod = codigoDe(c.titulo);
+  const cod = codigoDe(c);
   return `<div class="plex-painel">
     <div class="lin" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h3 class="plex-h">${esc(c.titulo)}</h3>
       <div class="lin" style="gap:6px"><button class="mini" data-px="renomear">${T('plex.renomear')}</button><button class="mini" data-px="apagar">${T('plex.apagar')}</button>
         <button class="mini" data-px="fecharCol">${T('ficha.fechar')}</button></div></div>
     <label class="liga"><input type="checkbox" id="pxInicio" ${c.inicio ? 'checked' : ''}> ${T('plex.mostrar_inicio')}</label>
+    <label class="campo-mini">${T('plex.pais_colecao')} <select id="pxPais">${opcoesPais(c)}</select></label>
     <div class="plex-capa"><span class="d">${T('plex.trocar_capa')}:</span>
       <button class="mini" data-px="capaArquivo">${T('plex.capa_arquivo')}</button><button class="mini" data-px="capaLink">${T('plex.capa_link')}</button>
       ${cod ? `<button class="mini" data-px="capaBandeira" data-cod="${cod}">${T('plex.capa_bandeira', {pais: esc(nomePais(cod))})}</button>` : ''}
@@ -126,8 +156,8 @@ function painelCol(){
     ${busca ? blocoBusca(false) : ''}
     <div class="plex-filmes">${itens == null ? `<p class="d">${T('ficha.buscando')}</p>` : itens.length ? itens.map(f => `<div class="plex-filme">
       ${f.capa ? `<img src="${esc(f.capa)}" alt="" loading="lazy">` : '<div class="semimg"></div>'}
-      <b>${esc(f.titulo)}</b><span class="d">${esc(f.ano)}${f.paises.length ? ' · ' + f.paises.map(esc).join(', ') : ''}</span>
-      <div class="lin" style="gap:4px"><button class="mini" data-px="capaFilme" data-f="${esc(f.id)}" title="${esc(T('plex.usar_capa_dica'))}">${T('plex.usar_capa')}</button>
+      <b title="${esc(f.titulo)}${f.titulo_plex && f.titulo_plex !== f.titulo ? ' · Plex: ' + esc(f.titulo_plex) : ''}">${esc(f.titulo)}</b><span class="d" title="${esc(f.paises.join(', '))}">${esc(f.ano)}${f.paises.length ? ' · ' + f.paises.map(esc).join(', ') : ''}</span>
+      <div class="pf-bts"><button class="mini" data-px="capaFilme" data-f="${esc(f.id)}" title="${esc(T('plex.usar_capa_dica'))}">${T('plex.usar_capa')}</button>
       ${c.inteligente ? '' : `<button class="mini" data-px="tirar" data-f="${esc(f.id)}" title="${esc(T('plex.tirar_dica'))}">×</button>`}</div></div>`).join('') :
       `<p class="d">${T('plex.vazia')}</p>`}</div></div>`;
 }
@@ -151,13 +181,22 @@ function blocoNova(){
       <p class="d">${T('plex.auto_txt')}</p>` : `<p class="d">${T('plex.manual_txt')}</p>${blocoBusca(true)}`}
     <div class="lin" style="gap:8px;margin-top:10px"><button class="btn2 forte" data-px="criar">${T('plex.criar')}</button><button class="mini" data-px="fecharNova">${T('comum.cancelar')}</button></div></div>`;
 }
+function blocoRelatorio(){
+  const r = relatorio;
+  return `<div class="plex-painel plex-rel"><div class="lin" style="justify-content:space-between"><b>${T('plex.rel_feitas', {n: r.feitas.length})}</b>
+      <button class="mini" data-px="fecharRel">${T('ficha.fechar')}</button></div>
+    ${r.falhas.length ? `<div><b>${T('plex.rel_falhas', {n: r.falhas.length})}</b><ul>${r.falhas.map(([t, e]) => `<li>${esc(t)}: ${esc(e)}</li>`).join('')}</ul></div>` : ''}
+    ${r.puladas.length ? `<div><b>${T('plex.rel_puladas', {n: r.puladas.length})}</b> <span class="d">${T('plex.rel_puladas_x')}</span>
+      <div class="plex-faltam">${r.puladas.map(t => `<span class="tag">${esc(t)}</span>`).join(' ')}</div></div>` : ''}</div>`;
+}
 function blocoColecoes(){
   if (!st.conectado || !secs || !secs.length) return '';
-  const temPais = (cols || []).some(c => codigoDe(c.titulo));
+  const temPais = (cols || []).some(c => codigoDe(c));
   return `<div class="bloco" data-bloco="plex-colecoes"><div class="lin" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h3 class="plex-h">${T('plex.colecoes')}</h3>
     <div class="lin" style="gap:6px">${secs.length > 1 ? `<select id="pxSecao">${secs.map(s => `<option value="${esc(s.id)}" ${s.id === secao ? 'selected' : ''}>${esc(s.titulo)}</option>`).join('')}</select>` : ''}
       ${temPais ? `<button class="mini" data-px="bandeiras" ${ocupado === 'bandeiras' ? 'disabled' : ''}>${T(ocupado === 'bandeiras' ? 'plex.gerando' : 'plex.todas_bandeiras')}</button>` : ''}
       <button class="btn2" data-px="nova">${T('plex.nova')}</button></div></div>
+    ${relatorio ? blocoRelatorio() : ''}
     ${nova ? blocoNova() : ''}
     ${aberta ? painelCol() : ''}
     ${cols == null ? `<p class="d">${T('ficha.buscando')}</p>` : cols.length ? `<div class="plex-cols">${cols.map(cartaoCol).join('')}</div>` : `<p class="vazio2">${T('plex.sem_colecoes')}</p>`}</div>`;
@@ -241,11 +280,16 @@ el.addEventListener('click', async e => {
     return setTimeout(recarregarCols, 800);
   }
   if (a === 'bandeiras'){
-    ocupado = 'bandeiras'; desenhar(); let feitas = 0;
-    for (const x of cols){ const cod = codigoDe(x.titulo); if (!cod) continue;
-      try{ const r = await api({acao: 'capa', colecao: x.id, imagem: await capaBandeira(cod, x.titulo)}); if (!r.erro) feitas++; }catch(_){} }
-    ocupado = ''; await recarregarCols(); return window.avisar(T('plex.bandeiras_feitas', {n: feitas}));
+    ocupado = 'bandeiras'; relatorio = null; desenhar(); await paises();
+    const feitas = [], puladas = [], falhas = [];
+    for (const x of cols){ const cod = codigoDe(x);
+      if (!cod){ puladas.push(x.titulo); continue; }
+      try{ const r = await api({acao: 'capa', colecao: x.id, imagem: await capaBandeira(cod, x.titulo)}); if (r.erro) falhas.push([x.titulo, r.erro]); else feitas.push(x.titulo); }
+      catch(_){ falhas.push([x.titulo, T('plex.e_bandeira_de', {pais: nomePais(cod)})]); } }
+    ocupado = ''; relatorio = {feitas, puladas, falhas}; await recarregarCols(); return;
   }
+  if (a === 'fecharRel'){ relatorio = null; return desenhar(); }
+
   if (a === 'faltam'){
     await paises(); const f = filtrosSec || (filtrosSec = await api({acao: 'filtros', secao}));
     const tem = new Set((itens || []).flatMap(x => x.paises.map(sa)));
@@ -284,6 +328,8 @@ el.addEventListener('change', async e => {
     const b = el.querySelector('[data-px="confirmarAdd"]'); if (b){ b.disabled = !busca.marcados.size; b.textContent = T('plex.add_n', {n: busca.marcados.size}); }
     return;
   }
+  if (id === 'pxPais'){ const c = cols.find(x => x.id === aberta); await api({acao: 'pais_colecao', colecao: c.id, pais: e.target.value}); c.pais = e.target.value; return desenhar(); }
+  if (id === 'pxTitulos'){ await api({acao: 'titulos', valor: e.target.value}); st.titulos = e.target.value; if (aberta) abrir(aberta); return; }
   if (id === 'pxAuto'){ await api({acao: 'auto', valor: e.target.checked}); st.auto = e.target.checked; return; }
   if (id === 'pxSecao'){ secao = e.target.value; aberta = null; filtrosSec = null; cols = null; desenhar(); return recarregarCols(); }
   if (id === 'pxInicio'){ const c = cols.find(x => x.id === aberta); if (erro(await api({acao: 'inicio', secao, colecao: c.id, valor: e.target.checked}))) return; return recarregarCols(); }
