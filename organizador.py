@@ -796,6 +796,11 @@ def tarefa_organizar(j):
             b.atualizar_um(v)
         except OSError:
             pass
+    try:  # o Plex varre só as pastas que mudaram (se estiver conectado e com "atualizar sozinho" ligado)
+        import plex
+        plex.avisar_em_segundo_plano([o["para"] for o in ops])
+    except Exception:
+        pass
     if p.get("tipo") == "reorganizar" and ops:
         b.srv.novo_job("ler_biblioteca", t("orgp.ler_biblioteca"), [t("orgp.ler_arquivos"), t("orgp.tmdb")], {}, "biblioteca")
     cache = b.ler_json(IDENT, {})

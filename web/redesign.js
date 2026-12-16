@@ -111,7 +111,7 @@ contar();
 
 // ---------------------------------------------------------------- menu: Acervo e Oficina
 const ACERVO = window.t('nav.g_acervo'), OFICINA = window.t('nav.g_oficina');
-const GRUPO = {biblioteca: ACERVO, entrada: ACERVO, organizar: ACERVO,
+const GRUPO = {biblioteca: ACERVO, entrada: ACERVO, organizar: ACERVO, plex: ACERVO,
   legendar: OFICINA, traduzir: OFICINA, sincronizar: OFICINA, baixar: OFICINA, ferramentas: OFICINA};
 const obsNav = new MutationObserver(() => rotular());
 function rotular(){

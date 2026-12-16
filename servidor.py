@@ -27,6 +27,7 @@ import biblioteca
 import cena
 import complementos
 import organizador
+import plex
 import textos
 from caminhos import (CENTRAL, DADOS, EXE_JANELA, EXE_MOTOR, INSTALADO, PROGRAMA, pasta_antiga, preparar_ferramentas,
                       versao)
@@ -89,7 +90,6 @@ SUBTITLE_EDIT = CINEMA / "Aplicativos" / "Subtitle Edit" / "SubtitleEdit.exe"  #
 CACHE_WHISPER = DADOS / "cache-whisper"
 
 APPS = [
-    ("plex", "Plex", "Abrir Plex Media Server.lnk"),
     ("qbittorrent", "qBittorrent", "Abrir qBittorrent.lnk"),
     ("subtitleedit", "Subtitle Edit", "Abrir Subtitle Edit.lnk"),
     ("letterboxd", "Letterboxd", "https://letterboxd.com/"),  # é um site: abre no navegador
@@ -1169,6 +1169,9 @@ def trabalhador(nome):
             else:
                 executar_legendas(j)
             atualiza(j, status="ok", pct=100.0, etapa=len(j["etapas"]) - 1, detalhe=j.get("resumo") or t("srv.pronto"))
+            if j["tipo"] in ("verificar", "traduzir_filme", "transcrever_filme", "sincronizar", "legendar", "traduzir"):
+                p = j.get("params") or {}
+                plex.avisar_em_segundo_plano([p.get("video"), p.get("arquivo"), *(p.get("arquivos") or [])])  # Plex vê a legenda nova
         except Cancelado:
             atualiza(j, status="cancelado", detalhe=t("srv.cancelado_voce"))
         except Exception as e:
@@ -1539,6 +1542,16 @@ class Handler(BaseHTTPRequestHandler):
                          ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml",
                          ".ico": "image/x-icon", ".json": "application/json; charset=utf-8", ".woff2": "font/woff2"}
                 return self.enviar(arq.read_bytes(), tipo=tipos.get(arq.suffix, "application/octet-stream"))
+        if rota in ("/api/plex/imagem", "/api/plex/bandeira"):
+            q = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
+            try:
+                if rota == "/api/plex/imagem":
+                    dados, tipo = plex.imagem((q.get("c") or [""])[0], int((q.get("w") or ["360"])[0]))
+                else:
+                    dados, tipo = plex.bandeira((q.get("c") or [""])[0]), "image/png"
+            except plex.ErroPlex:
+                return self.enviar({"erro": "imagem"}, 404)
+            return self.enviar(dados, tipo=tipo)
         if rota.startswith("/api/poster/"):
             nome = re.sub(r"[^\w-]", "", rota.rsplit("/", 1)[-1])
             arq = biblioteca.POSTERS / f"{nome}.jpg"
@@ -1639,6 +1652,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.enviar({"cancelados": cancelar_fila(bool(d.get("rodando")))})
             if rota == "/api/idioma":
                 return self.enviar(biblioteca.idioma_falado(d.get("arquivo", "")))
+            if rota == "/api/plex":
+                if d.get("acao") == "abrir":  # o Plex Web do servidor deste computador
+                    return self.enviar({"ok": webbrowser.open(plex.url_servidor() + "/web/index.html")})
+                return self.enviar(plex.acao(d))
             if rota == "/api/organizar/previa":
                 return self.enviar(organizador.previa(d.get("estrutura", "")))
             if rota == "/api/organizar/reorganizar":

@@ -248,3 +248,28 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--lamp);flex:none}
 .modelo-barra{height:8px;margin-top:16px;border-radius:99px;background:var(--panel2);overflow:hidden}
 .modelo-barra i{display:block;height:100%;border-radius:99px;background:var(--lamp);transition:width .4s}
 .campo-mini{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+/* aba Plex */
+.plex-txt{max-width:70ch;line-height:1.5}
+.plex-erro{color:var(--erro,#e66)}
+.plex-pin{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:6px}
+.plex-pin b{font-size:40px;letter-spacing:.25em;font-family:ui-monospace,Consolas,monospace;color:var(--acc)}
+.plex-secoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.plex-secao{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.plex-secao .d,.plex-painel .d,.plex-col .d,.plex-filme .d{color:var(--mute);font-size:13px}
+.plex-novos{color:var(--acc);font-weight:600;font-size:13px}
+.plex-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin-top:12px}
+.plex-col{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;border-radius:10px;padding:6px;border:1px solid transparent}
+.plex-col:hover,.plex-col.on{border-color:var(--acc);background:var(--panel2)}
+.plex-col img,.plex-col .semimg,.plex-filme img,.plex-filme .semimg{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--panel2)}
+.plex-col b{font-size:14px;line-height:1.25}
+.plex-painel{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;display:flex;flex-direction:column;gap:8px}
+.plex-capa{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.plex-filmes{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:6px}
+.plex-filme{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.plex-faltam{line-height:2}
+.plex-busca{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.plex-res{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.plex-r{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+.bloco h3.plex-h{font-size:20px;font-weight:700;color:var(--ink);margin:0;letter-spacing:0}
+.campo-mini{white-space:nowrap} .campo-mini select{width:auto;min-width:200px}
+.plex-aviso a.btn2{text-decoration:none;display:inline-block;color:var(--ink)}

@@ -1170,6 +1170,7 @@ window.CCX = {mostrar(v){
   if (v === 'biblioteca'){ if (bib) desenharBib(); else carregarBib().then(desenharBib); if (!cfg) carregarCfg().then(() => CC.vista === 'biblioteca' && desenharBib()); }
   if (v === 'organizar'){ if (org) desenharOrg(); Promise.all([carregarOrg(), cfg || carregarCfg()]).then(() => CC.vista === 'organizar' && desenharOrg()); }
   if (v === 'entrada') Promise.resolve(desenharEntrada()).then(() => CC.vista === 'entrada' && aplicarOrdens());
+  if (v === 'plex' && window.CCPlex) window.CCPlex.mostrar();
   if (v === 'config') desenharConfig().then(() => CC.vista === 'config' && aplicarOrdens());
 }};
 (async () => {
@@ -1177,7 +1178,7 @@ window.CCX = {mostrar(v){
   migrarLayout();
   aplicarLayout();
   await Promise.all([carregarCfg(), carregarBib(), paisesProntos]);
-  if (['biblioteca', 'entrada', 'config', 'organizar'].includes(CC.vista)) CC.mostrar(CC.vista);
+  if (['biblioteca', 'entrada', 'config', 'organizar', 'plex'].includes(CC.vista)) CC.mostrar(CC.vista);
   vigiarFila();
   setInterval(vigiarFila, 3000);
 })();

@@ -41,6 +41,12 @@ const PASSOS = {
     {sel: '[data-bloco="org-hist"]', titulo: T('tut.organizar.7'), texto: T('tut.organizar.7_x')},
     dica(T('tut.organizar.8'), T('tut.organizar.8_x')),
   ],
+  plex: [
+    {titulo: T('tut.plex.1'), texto: T('tut.plex.1_x')},
+    {sel: '[data-bloco="plex-secoes"]', titulo: T('tut.plex.2'), texto: T('tut.plex.2_x')},
+    {sel: '[data-bloco="plex-colecoes"]', titulo: T('tut.plex.3'), texto: T('tut.plex.3_x')},
+    dica(T('tut.plex.4'), T('tut.plex.4_x')),
+  ],
   legendar: [
     {titulo: T('tut.legendar.1'), texto: T('tut.legendar.1_x')},
     {sel: '#arquivos', titulo: T('tut.legendar.2'), texto: T('tut.legendar.2_x')},

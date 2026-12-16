@@ -1,0 +1,437 @@
+"""Aba Plex: conversa com o Plex Media Server deste computador pela API dele (http://127.0.0.1:32400).
+
+Login uma vez pelo código do plex.tv (o app nunca vê a senha): o token fica guardado criptografado na config local.
+Daqui saem: o estado da conexão, as bibliotecas de filmes (atualizar a varredura, filmes organizados que o Plex
+ainda não viu), as coleções (criar, renomear, apagar, pôr e tirar filmes, trocar a capa, mostrar na tela inicial)
+e a atualização automática depois de organizar um filme ou terminar uma legenda.
+"""
+import json
+import os
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from pathlib import Path
+
+import biblioteca as b
+from textos import t
+
+PLEX_TV = "https://plex.tv/api/v2"
+PRODUTO = "Kinoglaz"
+DOWNLOAD = "https://www.plex.tv/media-server-downloads/"
+BANDEIRAS = b.DADOS / "bandeiras"
+
+
+class ErroPlex(RuntimeError):
+    pass
+
+
+# ------------------------------------------------------------------ configuração e chamadas
+def cliente_id():
+    c = b.config()
+    if not c.get("plex_cliente"):
+        c["plex_cliente"] = "kinoglaz-" + uuid.uuid4().hex
+        b.salvar_config(c)
+    return c["plex_cliente"]
+
+
+def url_servidor():
+    return (os.environ.get("KINOGLAZ_PLEX_URL") or b.config().get("plex_url") or "http://127.0.0.1:32400").rstrip("/")
+
+
+def token():
+    return b.revelar(b.config().get("segredos", {}).get("plex", ""))
+
+
+def guardar_token(tk):
+    c = b.config()
+    c.setdefault("segredos", {})
+    if tk:
+        c["segredos"]["plex"] = b.proteger(tk)
+    else:
+        c["segredos"].pop("plex", None)
+    b.salvar_config(c)
+
+
+def cabecalhos(com_token=True):
+    h = {"Accept": "application/json", "X-Plex-Product": PRODUTO, "X-Plex-Client-Identifier": cliente_id(),
+         "X-Plex-Version": "1.4", "X-Plex-Device-Name": PRODUTO}
+    if com_token and token():
+        h["X-Plex-Token"] = token()
+    return h
+
+
+def chamar(metodo, caminho, params=None, corpo=None, tipo=None, base=None, com_token=True, timeout=20):
+    url = (base or url_servidor()) + caminho
+    if params:
+        url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params, doseq=True)
+    h = cabecalhos(com_token)
+    if tipo:
+        h["Content-Type"] = tipo
+    req = urllib.request.Request(url, data=corpo, method=metodo, headers=h)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            dados = r.read()
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            raise ErroPlex(t("plex.e_token")) from e
+        raise ErroPlex(t("plex.e_http", codigo=e.code)) from e
+    except (urllib.error.URLError, OSError) as e:
+        raise ErroPlex(t("plex.e_offline")) from e
+    if not dados:
+        return {}
+    try:
+        return json.loads(dados.decode("utf-8"))
+    except ValueError:
+        return {}
+
+
+def mc(d):
+    return (d or {}).get("MediaContainer") or {}
+
+
+# ------------------------------------------------------------------ conexão
+def estado():
+    out = {"url": url_servidor(), "download": DOWNLOAD, "auto": b.config().get("plex_auto", True),
+           "alcancavel": False, "conectado": False, "tem_token": bool(token())}
+    try:
+        ident = mc(chamar("GET", "/identity", com_token=False, timeout=4))
+        out.update(alcancavel=True, versao=ident.get("version", ""), maquina=ident.get("machineIdentifier", ""))
+    except ErroPlex:
+        out["instalado"] = programa_instalado()
+        return out
+    if token():
+        try:
+            d = mc(chamar("GET", "/", timeout=6))
+            out.update(conectado=True, nome=d.get("friendlyName", ""))
+        except ErroPlex as e:
+            out["erro"] = str(e)
+    return out
+
+
+def programa_instalado():
+    for p in (r"%ProgramFiles%\Plex\Plex Media Server\Plex Media Server.exe", r"%ProgramFiles(x86)%\Plex\Plex Media Server\Plex Media Server.exe",
+              "/Applications/Plex Media Server.app"):
+        if Path(os.path.expandvars(p)).exists():
+            return True
+    return False
+
+
+_pin = {}
+
+
+def login_inicio():
+    """Pede um código de 4 letras ao plex.tv; a pessoa digita em plex.tv/link (já logada na conta dela)."""
+    d = chamar("POST", "/pins", {"strong": "false"}, base=PLEX_TV, com_token=False)
+    _pin.update(id=d.get("id"), code=d.get("code"), ate=time.time() + 15 * 60)
+    return {"codigo": d.get("code", ""), "link": "https://plex.tv/link"}
+
+
+def login_checar():
+    if not _pin.get("id"):
+        return {"ok": False, "erro": t("plex.e_sem_codigo")}
+    if time.time() > _pin.get("ate", 0):
+        _pin.clear()
+        return {"ok": False, "expirou": True, "erro": t("plex.e_expirou")}
+    d = chamar("GET", f"/pins/{_pin['id']}", base=PLEX_TV, com_token=False)
+    tk = d.get("authToken")
+    if not tk:
+        return {"ok": False, "esperando": True}
+    guardar_token(tk)
+    _pin.clear()
+    return {"ok": True, "estado": estado()}
+
+
+def desconectar():
+    guardar_token("")
+    return {"ok": True}
+
+
+# ------------------------------------------------------------------ bibliotecas
+def secoes():
+    out = []
+    for s in mc(chamar("GET", "/library/sections")).get("Directory") or []:
+        if s.get("type") != "movie":
+            continue
+        sid = s["key"]
+        total = mc(chamar("GET", f"/library/sections/{sid}/all", {"type": 1, "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 0}))
+        pastas = [x.get("path", "") for x in s.get("Location") or []]
+        varrida = int(s.get("scannedAt") or s.get("updatedAt") or 0)
+        out.append({"id": sid, "titulo": s.get("title", ""), "pastas": pastas, "filmes": total.get("totalSize", total.get("size", 0)),
+                    "varrida": varrida, "atualizando": bool(s.get("refreshing")), "nao_vistos": nao_vistos(pastas, varrida)})
+    return {"secoes": out}
+
+
+def _dentro(caminho, pastas):
+    c = os.path.normcase(os.path.normpath(caminho))
+    return any(c.startswith(os.path.normcase(os.path.normpath(p)) + os.sep) for p in pastas if p)
+
+
+def nao_vistos(pastas, varrida):
+    """Filmes que o Organizar pôs nas pastas desta biblioteca depois da última varredura do Plex."""
+    import organizador
+    n = 0
+    for lote in b.ler_json(organizador.HIST, []):
+        if lote.get("desfeito") or lote.get("quando", 0) <= varrida:
+            continue
+        for op in lote.get("ops") or []:
+            para = op.get("para") or ""
+            if _dentro(para, pastas) and Path(para).suffix.lower() in b.EXT_VIDEO:
+                n += 1
+    return n
+
+
+def atualizar(sid=None, caminho=None):
+    if sid:
+        chamar("GET", f"/library/sections/{sid}/refresh", {"path": caminho} if caminho else None)
+    else:
+        for s in mc(chamar("GET", "/library/sections")).get("Directory") or []:
+            if s.get("type") == "movie":
+                chamar("GET", f"/library/sections/{s['key']}/refresh")
+    return {"ok": True}
+
+
+def atualizar_pasta(caminho):
+    """Depois de organizar ou legendar: varre só a pasta do filme, na biblioteca do Plex que a contém."""
+    if not token() or not b.config().get("plex_auto", True):
+        return False
+    pasta = str(Path(caminho).parent if Path(caminho).suffix else Path(caminho))
+    for s in mc(chamar("GET", "/library/sections", timeout=6)).get("Directory") or []:
+        if s.get("type") == "movie" and _dentro(pasta, [x.get("path", "") for x in s.get("Location") or []]):
+            chamar("GET", f"/library/sections/{s['key']}/refresh", {"path": pasta}, timeout=6)
+            return True
+    return False
+
+
+def avisar_em_segundo_plano(caminhos):
+    """Chamado pelo Organizar e pelas legendas: não atrasa a tarefa nem falha por causa do Plex."""
+    caminhos = [str(c) for c in caminhos if c]
+    if not caminhos:
+        return
+
+    def vai():
+        for c in dict.fromkeys(str(Path(x).parent) for x in caminhos):
+            try:
+                atualizar_pasta(c)
+            except Exception:
+                pass
+    threading.Thread(target=vai, daemon=True).start()
+
+
+# ------------------------------------------------------------------ coleções
+def maquina():
+    return mc(chamar("GET", "/identity", com_token=False)).get("machineIdentifier", "")
+
+
+def uri_itens(ids):
+    return f"server://{maquina()}/com.plexapp.plugins.library/library/metadata/{','.join(str(i) for i in ids)}"
+
+
+def foto(caminho):
+    return f"/api/plex/imagem?c={urllib.parse.quote(caminho)}" if caminho else ""
+
+
+def colecoes(sid):
+    d = mc(chamar("GET", f"/library/sections/{sid}/collections", {"includeCollections": 1}))
+    promovidas = promocoes(sid)
+    return {"colecoes": [{"id": c["ratingKey"], "titulo": c.get("title", ""), "n": int(c.get("childCount") or 0), "capa": foto(c.get("thumb")),
+                          "inteligente": str(c.get("smart", "0")) == "1", "inicio": promovidas.get(str(c["ratingKey"]), False)}
+                         for c in d.get("Metadata") or []]}
+
+
+def filme_publico(m):
+    return {"id": m["ratingKey"], "titulo": m.get("title", ""), "ano": m.get("year", ""), "capa": foto(m.get("thumb")),
+            "paises": [x.get("tag", "") for x in m.get("Country") or []]}
+
+
+def colecao_itens(cid):
+    d = mc(chamar("GET", f"/library/collections/{cid}/children", {"includeGuids": 0}))
+    return {"filmes": [filme_publico(m) for m in d.get("Metadata") or []]}
+
+
+def filmes_secao(sid, busca=""):
+    p = {"type": 1}
+    if busca:
+        p["title"] = busca
+    d = mc(chamar("GET", f"/library/sections/{sid}/all", p))
+    return {"filmes": [filme_publico(m) for m in (d.get("Metadata") or [])[:400]]}
+
+
+def filtros(sid):
+    """Valores para as regras das coleções automáticas: países, diretores, gêneros e décadas da biblioteca."""
+    out = {}
+    for campo in ("country", "director", "genre", "decade"):
+        d = mc(chamar("GET", f"/library/sections/{sid}/{campo}"))
+        out[campo] = [{"id": x.get("key"), "nome": x.get("title", "")} for x in d.get("Directory") or []]
+    return out
+
+
+def criar_colecao(sid, titulo, ids=None, regra=None):
+    titulo = str(titulo or "").strip()
+    if not titulo:
+        raise ErroPlex(t("plex.e_titulo"))
+    p = {"type": 1, "title": titulo, "sectionId": sid}
+    if regra:  # coleção automática: o Plex mantém a lista sozinho pela regra
+        campo, valor = regra.get("campo"), regra.get("valor")
+        if campo not in ("country", "director", "genre", "decade") or not valor:
+            raise ErroPlex(t("plex.e_regra"))
+        filtro = urllib.parse.urlencode({"type": 1, campo: valor})
+        p.update(smart=1, uri=f"server://{maquina()}/com.plexapp.plugins.library/library/sections/{sid}/all?{filtro}")
+    else:
+        p.update(smart=0)
+        if ids:
+            p["uri"] = uri_itens(ids)
+    d = mc(chamar("POST", "/library/collections", p))
+    novo = (d.get("Metadata") or [{}])[0]
+    return {"ok": True, "id": novo.get("ratingKey", "")}
+
+
+def renomear(cid, titulo):
+    titulo = str(titulo or "").strip()
+    if not titulo:
+        raise ErroPlex(t("plex.e_titulo"))
+    chamar("PUT", f"/library/metadata/{cid}", {"type": 18, "title.value": titulo, "title.locked": 1})
+    return {"ok": True}
+
+
+def apagar(cid):
+    chamar("DELETE", f"/library/collections/{cid}")
+    return {"ok": True}
+
+
+def adicionar(cid, ids):
+    chamar("PUT", f"/library/collections/{cid}/items", {"uri": uri_itens(ids)})
+    return {"ok": True}
+
+
+def tirar(cid, item):
+    chamar("DELETE", f"/library/collections/{cid}/items/{item}")
+    return {"ok": True}
+
+
+def capa(cid, dados=None, url=None, de_filme=None):
+    """Troca a capa: bytes de uma imagem, um link, ou o pôster de um filme (copiado do próprio Plex)."""
+    if de_filme:
+        m = (mc(chamar("GET", f"/library/metadata/{de_filme}")).get("Metadata") or [{}])[0]
+        if not m.get("thumb"):
+            raise ErroPlex(t("plex.e_sem_poster"))
+        dados = imagem(m["thumb"])[0]
+    if url:
+        chamar("POST", f"/library/metadata/{cid}/posters", {"url": url})
+    elif dados:
+        chamar("POST", f"/library/metadata/{cid}/posters", corpo=dados, tipo="image/jpeg")
+    else:
+        raise ErroPlex(t("plex.e_sem_imagem"))
+    return {"ok": True}
+
+
+def imagem(caminho, largura=360):
+    """Pôster vindo do Plex, redimensionado por ele (o token não vai para a página)."""
+    if not caminho.startswith("/"):
+        raise ErroPlex(t("plex.e_sem_imagem"))
+    url = url_servidor() + "/photo/:/transcode?" + urllib.parse.urlencode(
+        {"url": caminho, "width": largura, "height": largura * 3 // 2, "minSize": 1, "upscale": 1})
+    req = urllib.request.Request(url, headers=cabecalhos())
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.read(), r.headers.get("Content-Type", "image/jpeg")
+    except (urllib.error.URLError, OSError) as e:
+        raise ErroPlex(t("plex.e_offline")) from e
+
+
+def bandeira(codigo):
+    """Bandeira do país (PNG, de flagcdn.com), guardada depois da primeira vez. A página monta a capa 2:3 com ela."""
+    codigo = "".join(ch for ch in str(codigo).lower() if ch.isalpha())[:2]
+    if len(codigo) != 2:
+        raise ErroPlex(t("plex.e_sem_imagem"))
+    BANDEIRAS.mkdir(parents=True, exist_ok=True)
+    arq = BANDEIRAS / f"{codigo}.png"
+    if not arq.exists():
+        req = urllib.request.Request(f"https://flagcdn.com/w640/{codigo}.png", headers={"User-Agent": b.UA})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                arq.write_bytes(r.read())
+        except (urllib.error.URLError, OSError) as e:
+            raise ErroPlex(t("plex.e_bandeira")) from e
+    return arq.read_bytes()
+
+
+# ------------------------------------------------------------------ tela inicial (hubs)
+def promocoes(sid):
+    try:
+        d = mc(chamar("GET", f"/hubs/sections/{sid}/manage"))
+    except ErroPlex:
+        return {}
+    out = {}
+    for h in d.get("Hub") or []:
+        idf = str(h.get("identifier", ""))
+        if idf.startswith("custom.collection."):
+            cid = idf.split(".")[-1]
+            out[cid] = bool(h.get("promotedToOwnHome") or h.get("promotedToRecommended"))
+    return out
+
+
+def tela_inicial(sid, cid, ligar):
+    v = 1 if ligar else 0
+    ja = str(cid) in promocoes(sid)
+    if ja:
+        chamar("PUT", f"/hubs/sections/{sid}/manage/custom.collection.{sid}.{cid}",
+               {"promotedToRecommended": v, "promotedToOwnHome": v, "promotedToSharedHome": 0})
+    elif ligar:
+        chamar("POST", f"/hubs/sections/{sid}/manage",
+               {"metadataItemId": cid, "promotedToRecommended": 1, "promotedToOwnHome": 1, "promotedToSharedHome": 0})
+    return {"ok": True}
+
+
+# ------------------------------------------------------------------ entrada da API
+def acao(d):
+    a = d.get("acao")
+    try:
+        if a == "estado":
+            return estado()
+        if a == "login":
+            return login_inicio()
+        if a == "login_checar":
+            return login_checar()
+        if a == "desconectar":
+            return desconectar()
+        if a == "auto":
+            c = b.config()
+            c["plex_auto"] = bool(d.get("valor"))
+            b.salvar_config(c)
+            return {"ok": True}
+        if a == "secoes":
+            return secoes()
+        if a == "atualizar":
+            return atualizar(d.get("secao"))
+        if a == "colecoes":
+            return colecoes(d["secao"])
+        if a == "itens":
+            return colecao_itens(d["colecao"])
+        if a == "filmes":
+            return filmes_secao(d["secao"], d.get("busca", ""))
+        if a == "filtros":
+            return filtros(d["secao"])
+        if a == "criar":
+            return criar_colecao(d["secao"], d.get("titulo"), d.get("filmes"), d.get("regra"))
+        if a == "renomear":
+            return renomear(d["colecao"], d.get("titulo"))
+        if a == "apagar":
+            return apagar(d["colecao"])
+        if a == "adicionar":
+            return adicionar(d["colecao"], d.get("filmes") or [])
+        if a == "tirar":
+            return tirar(d["colecao"], d["filme"])
+        if a == "capa":
+            import base64
+            dados = base64.b64decode(d["imagem"].split(",", 1)[-1]) if d.get("imagem") else None
+            return capa(d["colecao"], dados=dados, url=d.get("url"), de_filme=d.get("filme"))
+        if a == "inicio":
+            return tela_inicial(d["secao"], d["colecao"], d.get("valor"))
+    except ErroPlex as e:
+        return {"ok": False, "erro": str(e)}
+    except KeyError:
+        return {"ok": False, "erro": t("plex.e_pedido")}
+    return {"ok": False, "erro": t("plex.e_pedido")}

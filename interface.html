@@ -106,6 +106,7 @@ pre.log{margin:9px 0 0;max-height:230px;overflow:auto;background:#0f0709;border-
     <button data-v="biblioteca">{{nav.biblioteca}} <span class="badge hide" id="badgeBib"></span></button>
     <button data-v="entrada">{{nav.entrada}}</button>
     <button data-v="organizar">{{nav.organizar}} <span class="badge hide" id="badgeOrg"></span></button>
+    <button data-v="plex">Plex</button>
     <button data-v="legendar" class="on">{{nav.legendar}}</button>
     <button data-v="traduzir">{{nav.traduzir}}</button>
     <button data-v="sincronizar">{{nav.sincronizar}}</button>
@@ -243,7 +244,7 @@ async function api(rota, corpo){
   return r.json();
 }
 
-const LARGAS = ['biblioteca', 'entrada', 'organizar', 'config'];
+const LARGAS = ['biblioteca', 'entrada', 'organizar', 'plex', 'config'];
 function mostrar(v){
   if (v === 'transcrever'){ v = 'legendar'; $('#traduzirJunto').checked = false; }
   vista = v;
@@ -536,6 +537,7 @@ setInterval(atualizar, 1500);
 }
 </script>
 <script src="/web/extra.js"></script>
+<script src="/web/plex.js"></script>
 <script src="/web/tutorial.js"></script>
 <script src="/web/assistente.js"></script>
 <script src="/web/icones.js"></script>
