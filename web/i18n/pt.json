@@ -1311,5 +1311,7 @@
  "as.l_os_conta": "Criar conta no OpenSubtitles",
  "as.l_os_chave": "Pegar a chave do OpenSubtitles",
  "as.l_azure_conta": "Criar conta grátis no Azure",
- "as.l_azure_recurso": "Criar o recurso Translator"
+ "as.l_azure_recurso": "Criar o recurso Translator",
+ "lb.conferir": "Conferir",
+ "lb.conferir_dica": "O Letterboxd não informou qual é este filme no TMDB; ele foi achado pelo título e ano. Abra a ficha e use Corrigir correspondência se estiver errado."
 }

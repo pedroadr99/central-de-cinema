@@ -1311,5 +1311,7 @@
  "as.l_os_conta": "Create an OpenSubtitles account",
  "as.l_os_chave": "Get the OpenSubtitles key",
  "as.l_azure_conta": "Create a free Azure account",
- "as.l_azure_recurso": "Create the Translator resource"
+ "as.l_azure_recurso": "Create the Translator resource",
+ "lb.conferir": "Check",
+ "lb.conferir_dica": "Letterboxd didn't say which TMDB film this is; it was found by title and year. Open the card and use Fix match if it's wrong."
 }

@@ -290,6 +290,7 @@ div.lb-cont{cursor:default}
 .lb-selo{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff}
 .lb-selo.tenho{background:var(--ok);color:#06140a}
 .lb-selo.visto{color:#ffd76a}
+.lb-selo.conferir{background:var(--warn,#e0a526);color:#1a1200}
 .lbcard{cursor:default;display:flex;flex-direction:column}
 .lbcard .lb-bts{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
 .lbcard.tenho .cap{opacity:.75}

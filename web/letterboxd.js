@@ -22,11 +22,11 @@ async function carregar(){
 const estrelas = n => { n = parseFloat(n); if (!n) return ''; return '★'.repeat(Math.floor(n)) + (n % 1 ? '½' : ''); };
 const botoesBusca = f => `<button class="mini" data-lba="bitsearch" data-k="${esc(f.k)}">bitsearch</button><button class="mini" data-lba="rutracker" data-k="${esc(f.k)}">RuTracker</button>`;
 function cartao(f){
-  const poster = f.poster ? `https://image.tmdb.org/t/p/w342${f.poster}` : '';
+  const poster = f.poster_url || '';
   return `<div class="card lbcard ${f.tenho ? 'tenho' : ''}" data-lbk="${esc(f.k)}" tabindex="0">
-    <div class="cap">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy">` : `<div class="ph">${esc(f.nome)}<small>${esc(f.ano)}</small></div>`}
-      <div class="lb-selos">${f.tenho ? `<span class="lb-selo tenho">${T('lb.ja_tenho')}</span>` : ''}${f.visto ? `<span class="lb-selo visto">${T('lb.ja_vi')}${f.nota ? ' ' + estrelas(f.nota) : ''}</span>` : ''}</div></div>
-    <div class="nm" title="${esc(f.nome)}">${esc(f.nome)}</div><div class="mt" title="${esc(f.original)}">${esc(f.ano)}${f.original && f.original !== f.nome ? ' · ' + esc(f.original) : ''}</div>
+    <div class="cap">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy">` : `<div class="ph">${esc(f.titulo)}<small>${esc(f.ano)}</small></div>`}
+      <div class="lb-selos">${f.conferir ? `<span class="lb-selo conferir" title="${esc(T('lb.conferir_dica'))}">${T('lb.conferir')}</span>` : ''}${f.tenho ? `<span class="lb-selo tenho">${T('lb.ja_tenho')}</span>` : ''}${f.visto ? `<span class="lb-selo visto">${T('lb.ja_vi')}${f.nota ? ' ' + estrelas(f.nota) : ''}</span>` : ''}</div></div>
+    <div class="nm" title="${esc(f.titulo)}">${esc(f.titulo)}</div><div class="mt" title="${esc(f.original)}">${esc(f.ano)}${f.original && f.original !== f.titulo ? ' · ' + esc(f.original) : ''}</div>
     <div class="lb-bts">${f.tenho ? `<button class="mini" data-lba="abrir" data-id="${esc(f.tenho)}">${T('lb.abrir_bib')}</button>` : botoesBusca(f)}</div></div>`;
 }
 function blocoImportar(primeira){
@@ -46,7 +46,7 @@ function desenhar(){
   const todos = L.filmes.map(k => st.filmes[k]);
   const q = busca.trim().toLowerCase();
   const vis = todos.filter(f => (fTenho === 'todos' || (fTenho === 'sim') === !!f.tenho) && (fVi === 'todos' || (fVi === 'sim') === !!f.visto)
-    && (!q || (f.nome + ' ' + f.original).toLowerCase().includes(q)));
+    && (!q || (f.titulo + ' ' + f.nome + ' ' + f.original).toLowerCase().includes(q)));
   const seg = (id, atual, ops) => `<div class="seg" role="group" data-seg="${id}">${ops.map(([v, k, n]) =>
     `<button class="${atual === v ? 'on' : ''}" data-segv="${v}">${T(k)} <b>${n}</b></button>`).join('')}</div>`;
   const r = st.resolvendo || {};
@@ -125,33 +125,34 @@ async function abrirFicha(f){
   fundo.dataset.k = f.k;
   const nome = c => (window.CCPaises && window.CCPaises.nome(c)) || c;
   const corpo = d => {
-    const poster = (d && d.poster) || f.poster;
+    const poster = f.poster_url;  // o mesmo do cartão
     const info = d ? [[T('ficha.diretor'), d.diretores.join(', ')], [T('ficha.pais'), d.paises.map(nome).join(', ')], [T('ficha.genero'), d.generos.join(', ')],
       [T('ficha.duracao'), d.duracao ? T('ficha.min', {n: d.duracao}) : ''], ['TMDB', d.nota ? d.nota.toFixed(1) : '']].filter(x => x[1])
       .map(([k, v]) => `<span>${k}: <b>${esc(v)}</b></span>`).join('') : '';
-    return `<div class="ficha ficha2" ${poster ? `style="--pst:url('https://image.tmdb.org/t/p/w342${esc(poster)}')"` : ''}><button class="fechar" data-lbf="fechar" title="${T('ficha.fechar_esc')}">×</button>
-      <div><div class="pst">${poster ? `<img src="https://image.tmdb.org/t/p/w342${esc(poster)}" alt="">` : ''}</div>
+    return `<div class="ficha ficha2" ${poster ? `style="--pst:url('${esc(poster)}')"` : ''}><button class="fechar" data-lbf="fechar" title="${T('ficha.fechar_esc')}">×</button>
+      <div><div class="pst">${poster ? `<img src="${esc(poster)}" alt="">` : ''}</div>
         <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px"><button class="btn2" data-lbf="letterboxd">${T('lb.ver_letterboxd')}</button>
           <button class="btn2" data-lbf="corrigir">${T('ficha.corrigir')}</button>
           ${st.usuario ? `<button class="btn2" data-lbf="atividade" title="${T('lb.atividade_dica')}">${T('lb.atividade')}</button>` : ''}</div></div>
-      <div><h2>${esc((d && d.titulo) || f.nome)} <span style="color:var(--mute);font-weight:400">(${esc((d && d.ano) || f.ano)})</span></h2>
+      <div><h2>${esc(f.titulo)} <span style="color:var(--mute);font-weight:400">(${esc(f.ano)})</span></h2>
         ${corr ? corrHtml(f) : ''}
         <div class="orig" dir="auto">${esc((d && d.original) || f.original || '')}${f.visto ? ' · ' + T('lb.ja_vi') + (f.nota ? ' ' + estrelas(f.nota) : '') : ''}</div>
         ${d ? `<div class="info">${info}</div>${d.sinopse ? `<div class="sinopse">${esc(d.sinopse)}</div>` : ''}` : d === null ? `<p class="d">${T('ficha.buscando')}</p>` : ''}
         <div class="msg">${T('lb.nao_tenho_ficha')}</div>
         <div class="lb-bts lb-bts-ficha"><button class="btn2 forte" data-lbf="bitsearch">${T('lb.buscar_em', {site: 'bitsearch'})}</button><button class="btn2 forte" data-lbf="rutracker">${T('lb.buscar_em', {site: 'RuTracker'})}</button></div></div></div>`;
   };
-  redesenharFicha = () => { if (fundo.isConnected) fundo.innerHTML = corpo(dadosFicha); };
-  if (fichaTmdb !== f.tmdb || !dadosFicha){ dadosFicha = null; fichaTmdb = f.tmdb; }
-  if (!f.tmdb) dadosFicha = undefined;
-  fundo.innerHTML = corpo(f.tmdb ? dadosFicha : undefined);
-  if (!f.tmdb || dadosFicha) return;
+  // dados do TMDB guardados por filme: uma resposta atrasada nunca cai na ficha de outro
+  const dados = () => f.tmdb ? (fichas.has(f.tmdb) ? fichas.get(f.tmdb) : null) : undefined;
+  redesenharFicha = () => { if (fundo.isConnected && fundo.dataset.k === f.k) fundo.innerHTML = corpo(dados()); };
+  fundo.innerHTML = corpo(dados());
+  if (!f.tmdb || fichas.has(f.tmdb)) return;
   const d = await api({acao: 'ficha', tmdb: f.tmdb});
-  dadosFicha = d.erro ? undefined : d;
-  if (fundo.isConnected && fundo.dataset.k === f.k) fundo.innerHTML = corpo(dadosFicha);
+  fichas.set(f.tmdb, d.erro ? undefined : d);
+  redesenharFicha();
 }
 // corrigir a correspondência com o TMDB (como na Biblioteca)
-let corr = null, redesenharFicha = () => {}, dadosFicha = null, fichaTmdb = null;
+let corr = null, redesenharFicha = () => {};
+const fichas = new Map();
 function corrHtml(f){
   const rs = corr.resultados;
   return `<div class="bloco" style="margin:6px 0 14px"><h3>${T('ficha.corrigir')}</h3>

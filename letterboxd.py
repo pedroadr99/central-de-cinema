@@ -112,35 +112,86 @@ def apagar():
 
 # ------------------------------------------------------------------ TMDB e biblioteca
 def _refazer(info):
-    """Casamentos de antes da 2.0 (só pelo primeiro resultado) são refeitos uma vez com a regra nova."""
-    return not isinstance(info, dict) or info.get("v") != 2
+    """Casamentos de antes da 2.1 (adivinhados pelo título) são refeitos uma vez pela página do Letterboxd."""
+    if not isinstance(info, dict) or info.get("v") != 3:
+        return True
+    return not info.get("tmdb") and time.time() - (info.get("quando") or 0) > 86400  # não achado: tenta de novo uma vez por dia
+
+
+def _pagina_letterboxd(uri):
+    """Código do TMDB que o próprio Letterboxd mostra na página do filme ("More at TMDB"), e o endereço da página.
+    Devolve (None, "") se não deu para ler (sem internet ou o site recusou): aí tenta de novo depois."""
+    if not re.match(r"^https://(boxd\.it|letterboxd\.com)/", uri or ""):
+        return "", ""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(uri, headers={"User-Agent": "Mozilla/5.0 Kinoglaz"}), timeout=20) as r:
+            html = r.read(600_000).decode("utf-8", "ignore")
+            final = r.geturl()
+    except urllib.error.HTTPError as e:
+        return ("", "") if e.code == 404 else (None, "")
+    except Exception:
+        return None, ""
+    m = re.search(r'data-tmdb-type="movie"[^>]*data-tmdb-id="(\d+)"|data-tmdb-id="(\d+)"[^>]*data-tmdb-type="movie"', html) \
+        or re.search(r"themoviedb\.org/movie/(\d+)", html)
+    slug = re.search(r"letterboxd\.com/film/([^/]+)/", final)
+    return (next(g for g in m.groups() if g) if m else ""), (slug.group(1) if slug else "")
+
+
+def _info_tmdb(tmdb_id, **extra):
+    """Pôster nos três idiomas e títulos do filme no TMDB, para o cartão e a ficha seguirem as Configurações."""
+    meta = b.tmdb_filme(tmdb_id) or {}
+    if not meta:
+        return None
+    try:
+        posters = b.posters_por_idioma(tmdb_id, meta)
+    except Exception:
+        posters = {}
+    tit = dict(meta.get("titulos") or {})
+    if meta.get("titulo_pt"):
+        tit.setdefault("pt", meta["titulo_pt"])
+    return dict({"tmdb": str(tmdb_id), "poster": meta.get("poster") or "", "posters": posters, "titulos": tit,
+                 "original": meta.get("titulo_original") or "", "ano": meta.get("ano") or "", "v": 3}, **extra)
 
 
 def _tmdb(f, cache):
     k = chave(f["nome"], f["ano"])
     if k in cache and not _refazer(cache[k]):
         return cache[k]
+    # 1) o jeito certo: o Letterboxd diz qual é o filme no TMDB
+    tid, slug = _pagina_letterboxd(f.get("uri"))
+    if tid:
+        try:
+            info = _info_tmdb(tid, fonte="letterboxd", slug=slug)
+        except Exception:
+            return None
+        if not info:  # o Letterboxd aponta para um código que o TMDB não tem mais: fica sem, e tenta de novo amanhã
+            info = {"v": 3, "quando": time.time()}
+        elif slug:
+            cache.setdefault("_slugs", {})[tid] = slug
+        cache[k] = info
+        return info
+    if tid is None:
+        return None  # página fora do ar: tenta de novo depois, sem adivinhar
+    # 2) sem página (filme apagado do Letterboxd): pelo título e ano, com regra estrita, e fica marcado para conferir
     alvo = norm(f["nome"])
     ano = lambda x: (x.get("release_date") or "")[:4]
     dist = lambda x: abs(int(ano(x)) - int(f["ano"])) if f["ano"].isdigit() and ano(x).isdigit() else 9
     parecido = lambda x: max(difflib.SequenceMatcher(None, alvo, norm(t)).ratio() for t in (x.get("title"), x.get("original_title"), "x"))
-
-    def melhor(res):
-        # o Letterboxd usa os dados do TMDB: o título quase sempre é igual. Só aceita título parecido e ano a no máximo 1 de distância
-        bons = [x for x in res if (parecido(x) >= 0.85 and dist(x) <= 1) or (parecido(x) >= 0.97 and dist(x) <= 3) or (parecido(x) >= 0.85 and not f["ano"])]
-        return min(bons, key=lambda x: (dist(x), -parecido(x)), default=None)
+    bons = lambda res: [x for x in res if parecido(x) >= 0.9 and dist(x) <= 1]
     info, r = {}, None
     try:
         for extra in ({"year": f["ano"]}, {}) if f["ano"] else ({},):
-            r = melhor((b.tmdb_get("/search/movie", dict({"query": f["nome"], "language": "en-US"}, **extra)) or {}).get("results") or [])
+            r = min(bons((b.tmdb_get("/search/movie", dict({"query": f["nome"], "language": "en-US"}, **extra)) or {}).get("results") or []),
+                    key=lambda x: (dist(x), -parecido(x)), default=None)
             if r:
                 break
         if r:
-            info = {"tmdb": str(r["id"]), "poster": r.get("poster_path") or "", "original": r.get("original_title") or "",
-                    "en": r.get("title") or "", "ano": ano(r)}
+            info = _info_tmdb(r["id"], fonte="titulo", conferir=True) or {}
     except Exception:
         return None  # sem chave ou sem internet: tenta de novo depois
-    info["v"] = 2
+    info["v"] = 3
+    if not info.get("tmdb"):
+        info["quando"] = time.time()
     cache[k] = info
     return info
 
@@ -159,6 +210,7 @@ def resolver_em_segundo_plano():
             try:
                 for i, f in enumerate(faltam, 1):
                     _tmdb(f, cache)
+                    time.sleep(0.25)  # com calma com o site do Letterboxd
                     _resolvendo["feitos"] = i
                     if i % 20 == 0:
                         b.gravar_json(CACHE_TMDB, cache)
@@ -170,7 +222,7 @@ def resolver_em_segundo_plano():
 
 def _indice_biblioteca():
     por_tmdb, por_nome = {}, {}
-    for f in b.cache_biblioteca().get("filmes") or []:
+    for f in b.biblioteca_publica().get("filmes") or []:
         if f.get("tmdb"):
             por_tmdb[str(f["tmdb"])] = f
         nomes = {f.get("titulo"), f.get("titulo_original"), f.get("titulo_pt")}
@@ -178,7 +230,7 @@ def _indice_biblioteca():
         if isinstance(tit, dict):
             nomes |= set(tit.values())
         for n in nomes:
-            if n:
+            if n and norm(n):  # título só em outro alfabeto vira vazio: não serve para comparar (era o bug da ficha de outro filme)
                 for a in (f.get("ano"), str(int(f["ano"]) - 1) if str(f.get("ano") or "").isdigit() else None,
                           str(int(f["ano"]) + 1) if str(f.get("ano") or "").isdigit() else None):
                     if a:
@@ -193,6 +245,8 @@ def estado():
     cache = b.ler_json(CACHE_TMDB, {})
     por_tmdb, por_nome = _indice_biblioteca()
     correcoes = b.ler_json(CORRECOES, {})
+    c = b.config()
+    idioma, pref = c.get("idioma_titulos") or "en", c.get("idioma_posters") or "original"
     vistos = dados.get("vistos") or {}
     filmes = {}
     listas = []
@@ -205,12 +259,25 @@ def estado():
                 continue
             corr = correcoes.get(f["uri"]) or correcoes.get(k)
             info = corr or cache.get(k) or {}
-            meu = por_tmdb.get(info.get("tmdb", "")) or (None if corr else por_nome.get(k) or por_nome.get(chave(info.get("original"), f["ano"])))
+            meu = por_tmdb.get(info.get("tmdb", ""))
+            if not meu and not corr:  # pelo nome só quando um dos dois lados não tem o código do TMDB
+                meu = por_nome.get(k) or (por_nome.get(chave(info.get("original"), f["ano"])) if norm(info.get("original")) else None)
+                if meu and info.get("tmdb") and meu.get("tmdb") and str(meu["tmdb"]) != info["tmdb"]:
+                    meu = None
             visto = k in vistos or f["uri"] in vistos
             nota = vistos.get(f["uri"]) or vistos.get(k) or ""
-            filmes[k] = {"k": k, "nome": f["nome"], "ano": f["ano"], "uri": f["uri"], "tmdb": info.get("tmdb", ""),
-                         "original": info.get("original", ""), "poster": info.get("poster", ""),
-                         "tenho": meu["id"] if meu else "", "visto": visto, "nota": nota, "corrigido": bool(corr)}
+            if meu:  # já tenho: o cartão mostra o título e o pôster da Biblioteca, iguais aos da ficha que abre
+                titulo, poster = meu.get("titulo_exibir") or f["nome"], meu.get("poster_url") or ""
+            else:  # o título e o pôster seguem o idioma escolhido em Configurações (o nome do Letterboxd já é o inglês)
+                tits = info.get("titulos") or {}
+                titulo = (info.get("original") if idioma == "original" else tits.get(idioma) if idioma != "en" else "") or f["nome"]
+                ps = info.get("posters") or {}
+                cam = ps.get(pref) or ps.get("original") or info.get("poster") or ""
+                poster = f"https://image.tmdb.org/t/p/w342{cam}" if cam else ""
+            filmes[k] = {"k": k, "nome": f["nome"], "titulo": titulo, "ano": f["ano"], "uri": f["uri"], "tmdb": info.get("tmdb", ""),
+                         "original": info.get("original", ""), "poster_url": poster,
+                         "tenho": meu["id"] if meu else "", "visto": visto, "nota": nota, "corrigido": bool(corr),
+                         "conferir": bool(info.get("conferir")) and not corr, "sem_tmdb": bool(info) and not info.get("tmdb")}
         listas.append({"id": l["id"], "nome": l["nome"], "filmes": ids})
     return {"importado": True, "importado_em": dados.get("importado_em", 0), "listas": listas, "filmes": filmes,
             "resolvendo": dict(_resolvendo), "usuario": dados.get("usuario", ""), "tem_tmdb": bool(b.segredo("tmdb"))}
@@ -236,11 +303,11 @@ def ficha(tmdb_id):
             generos = [g.get("name") for g in en.get("genres") or []] or generos
         except Exception:
             pass
-    f = dict(m, titulo=m.get("titulo_pt") or m.get("titulo_original") or "")
-    return {"tmdb": tmdb_id, "titulo": b.titulo_exibir(f, c.get("idioma_titulos") or "en"), "original": m.get("titulo_original") or "",
+    # título e pôster não vêm daqui: a ficha usa os mesmos do cartão (que seguem as Configurações)
+    return {"tmdb": tmdb_id, "original": m.get("titulo_original") or "",
             "ano": m.get("ano") or "", "diretores": m.get("diretores") or [], "paises": m.get("pais_origem") or m.get("paises") or [],
             "generos": generos, "duracao": m.get("duracao") or 0, "sinopse": sinopse, "nota": m.get("nota") or 0,
-            "poster": m.get("poster") or "", "idioma": m.get("idioma_original") or ""}
+            "idioma": m.get("idioma_original") or ""}
 
 
 def _slug(tmdb_id):
@@ -287,10 +354,9 @@ def corrigir(k, uri, tmdb_id):
         corr.pop(x, None)
     tmdb_id = str(tmdb_id or "")
     if tmdb_id:
-        m = b.tmdb_filme(tmdb_id)
-        if not m:
+        info = _info_tmdb(tmdb_id, fonte="manual")
+        if not info:
             raise RuntimeError(t("lb.e_sem_tmdb_filme"))
-        info = {"tmdb": tmdb_id, "poster": m.get("poster") or "", "original": m.get("titulo_original") or "", "ano": m.get("ano") or ""}
         corr[uri or k] = info
     b.gravar_json(CORRECOES, corr)
     return {"ok": True}
@@ -313,7 +379,7 @@ def acao(d):
             e = estado()
             if e.get("importado") and not _resolvendo["ativo"]:
                 cache = b.ler_json(CACHE_TMDB, {})
-                if any(k not in cache for k in e["filmes"]):
+                if any(k not in cache or _refazer(cache[k]) for k in e["filmes"]):
                     resolver_em_segundo_plano()
                     e["resolvendo"] = dict(_resolvendo, ativo=True)
             return e
