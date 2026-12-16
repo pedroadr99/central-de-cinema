@@ -12,7 +12,8 @@ Aplicativo de computador para organizar uma biblioteca de filmes e cuidar das le
 | --- | --- |
 | **Biblioteca** | Grade de pôsteres com diretor, país e gênero (TMDB), situação das legendas de cada filme, filtros combináveis, visões salvas e ações em lote. A ficha de cada filme busca legendas no OpenSubtitles (pelo código do filme e pela impressão digital do arquivo), verifica e corrige a sincronia, traduz, ajusta a correspondência com o TMDB e troca o pôster. |
 | **Entrada** | Vigia a pasta Downloads e separa vídeos, legendas e arquivos .torrent numa pasta de entrada. No Windows, a vigia (Kinoglaz Vigia) funciona mesmo com o app fechado. |
-| **Organizar** | Identifica os filmes novos, renomeia no padrão `Título (Ano) {tmdb-ID}` e move cada um para a estrutura de pastas escolhida (país, década, diretor...). Torrents entram como link e continuam semeando. Toda operação pode ser desfeita. |
+| **Organizar** | Identifica os filmes novos, renomeia no padrão `Título (Ano) {tmdb-ID}` e move cada um para a estrutura de pastas escolhida (país, década, diretor...). Leva junto as legendas soltas. Toda operação pode ser desfeita. |
+| **Plex** | Conecta ao Plex Media Server do computador pelo código do plex.tv (sem senha). Mostra as bibliotecas e os filmes que o Plex ainda não viu, atualiza a varredura e cuida das coleções: criar (à mão ou automática por país, diretor, gênero ou década), renomear, apagar, trocar a capa (inclusive pela bandeira do país) e mostrar na tela inicial. |
 | **Legendar filme** | Transcreve o áudio com o Whisper e, se desejado, traduz a legenda com IA. |
 | **Traduzir .srt** | Traduz legendas pelo Claude ou ChatGPT da sua assinatura, pelo Azure Translator ou por APIs pagas. |
 | **Sincronizar legenda** | Ajusta o tempo da legenda ao filme com ffsubsync, alass ou uma referência gerada pelo Whisper. |
@@ -58,7 +59,7 @@ Tudo roda no seu computador. Os dados pessoais ficam separados do programa e nun
 | Mac | `~/Library/Application Support/Kinoglaz` |
 | Código-fonte (desenvolvimento) | `dados\`, dentro da pasta do repositório |
 
-Ali ficam chaves de API (criptografadas pelo Windows ou guardadas no Keychain), configurações, caches, pôsteres e histórico. Os programas baixados ficam em `tools\`, também fora do repositório.
+Ali ficam chaves de API e a permissão do Plex (criptografadas pelo Windows ou guardadas no Keychain), configurações, caches, pôsteres e histórico. Os programas baixados ficam em `tools\`, também fora do repositório.
 
 ## Estrutura do projeto
 
@@ -70,6 +71,7 @@ Ali ficam chaves de API (criptografadas pelo Windows ou guardadas no Keychain), 
 | `app.py` | Ponto de entrada do app instalado. O mesmo executável abre o painel, a janela ou o motor de tarefas, conforme o argumento. |
 | `janela.py` | Janela própria do app (pywebview), com a barra de título na cor do tema. Se faltar algo, abre no Edge. |
 | `biblioteca.py` | Biblioteca, Entrada, Configurações e integrações com TMDB e OpenSubtitles. |
+| `plex.py` | Conversa com o Plex Media Server local (http://127.0.0.1:32400): login pelo código do plex.tv, bibliotecas, coleções, capas e atualização automática depois de organizar ou legendar. |
 | `organizador.py` | Identifica os filmes e as legendas que chegam na Entrada (também pelo nome em cirílico), renomeia e organiza as pastas, com histórico para desfazer. |
 | `transcrever.py` | Transcrição com faster-whisper (Windows) ou mlx-whisper (Mac). |
 | `tradutor.py` | Tradução de legendas .srt por Claude, ChatGPT, Azure Translator ou APIs pagas. |
@@ -86,7 +88,8 @@ Ali ficam chaves de API (criptografadas pelo Windows ou guardadas no Keychain), 
 
 | Arquivo | Função |
 | --- | --- |
-| `extra.js`, `extra.css` | Biblioteca, Entrada, Configurações e modo Editar layout. |
+| `extra.js`, `extra.css` | Biblioteca, Entrada, Organizar e Configurações. |
+| `plex.js` | Aba Plex. As capas com bandeira são montadas aqui (bandeiras de flagcdn.com). |
 | `redesign.js`, `redesign.css` | Estrutura visual: marca no topo, troca rápida de tema, Fila recolhível e paletas dos temas. |
 | `temas.css`, `visual.css` | Variáveis de cor, tipografia, cards, ícones e animações. |
 | `temas-imagens.css`, `temas/` | Temas com imagens (The Black Lodge, The Swan, Mosfilm). |
@@ -94,7 +97,7 @@ Ali ficam chaves de API (criptografadas pelo Windows ou guardadas no Keychain), 
 | `tutorial.js` | Tutorial de cada aba. |
 | `ingrid.js`, `ingrid/` | Ingrid: avatar, falas e imagens. |
 | `i18n.js`, `i18n/pt.json`, `i18n/en.json` | Todos os textos da interface, um arquivo por idioma, lidos por `t('chave')`. Falta uma chave no en.json? Vale o português. |
-| `paises.json` | Lista de países para o campo do país dos filmes nacionais. |
+| `paises.json` | Lista de países (lista suspensa do país dos filmes nacionais e nomes das coleções de país). |
 | `logos/` | Ícones dos programas e sites da lista Abrir, baixados dos sites oficiais. |
 | `icones.js`, `icone.svg`, `icone.png` | Ícones do menu e logotipo do app. |
 | `fontes/` | Fontes Sofia Sans (licença OFL, em `fontes/OFL.txt`). |
