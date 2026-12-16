@@ -4,6 +4,22 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.0] - 2026-12-15
+
+- **Aba Plex**: o Kinoglaz conversa com o Plex Media Server do seu computador. Conecte uma vez com o código de 4 letras em plex.tv/link (o app nunca vê a sua senha) e, sem abrir o Plex:
+  - veja cada biblioteca de filmes, com as pastas, o total, a última varredura e quantos filmes organizados o Plex ainda não viu, e atualize com um clique;
+  - cuide das coleções: crie escolhendo os filmes ou automáticas por país, diretor, gênero ou década; renomeie, apague, ponha e tire filmes;
+  - troque a capa por um arquivo, um link, o pôster de um dos filmes ou a bandeira do país (uma coleção ou todas as de país de uma vez);
+  - mostre a coleção na tela inicial do Plex e veja quais países da biblioteca faltam numa coleção.
+- **Plex atualizado sozinho**: depois de organizar um filme ou terminar uma legenda, o Plex varre só aquela pasta. Dá para desligar na aba Plex.
+- **Sem o Plex instalado**, a aba explica o que é e mostra o botão para baixar. O Plex saiu da lista Abrir (agora tem aba própria).
+- **País dos filmes nacionais numa lista suspensa** com todos os países, em ordem alfabética, igual em Configurações e na configuração inicial.
+- **Estrutura de pastas por listas suspensas**: escolha o Modelo (por país, década / país, por diretor ou personalizado) e acrescente níveis pela lista Adicionar nível.
+- **Botões do Organizar do mesmo tamanho** em todos os itens.
+- **Trocar o idioma em Configurações** só recarrega a tela, sem reabrir a configuração inicial.
+- **Itens de torrents com link** não aparecem mais no Organizar quando essa origem está desligada.
+- **Editar layout saiu**: os temas ficam como estão; vale o tema escolhido.
+
 ## [1.3.8] - 2026-12-15
 
 - **Kinoglaz em inglês**: o primeiro passo da configuração inicial pergunta o idioma (Português ou English). Dá para trocar depois em **Configurações**. Todos os textos ficam em arquivos por idioma, então outras línguas podem vir depois.
