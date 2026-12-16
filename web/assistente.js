@@ -29,6 +29,7 @@ function chave(id, rotulo, ajuda, teste){
     <input type="password" data-seg="${id}" class="${tem ? 'tem' : ''}" placeholder="${tem ? '••••••••••••••••' : T('cfg.cole')}" autocomplete="off">
     ${teste ? `<button class="mini" data-teste="${teste}">${T('cfg.testar')}</button>` : ''}</div><small>${ajuda}</small></div>`;
 }
+const link = (u, rot) => `<a href="${esc(u)}" target="_blank" rel="noopener" class="mini">${rot} ↗</a>`;
 const chk = (id, marcado, rot, ajuda) => `<label class="chk"><input type="checkbox" id="${id}" ${marcado ? 'checked' : ''}><span>${rot}${ajuda ? `<small>${ajuda}</small>` : ''}</span></label>`;
 
 // id: o nome do passo (as falas da Ingrid seguem a mesma ordem)
@@ -39,10 +40,12 @@ const PASSOS = [
   {id: 'bemvindo', t: T('as.bemvindo_t'), h: () => T('as.bemvindo_x')},
   {id: 'progs', t: T('as.progs_t'), h: () => `<p>${T('as.progs_x')}</p>
     <div class="progs">${progs.map(p => `<div class="prog ${p.ok ? 'ok' : ''}"><span>${p.ok ? '✓' : '○'}</span><b>${esc(p.nome)}</b>
+      <button class="ajuda" data-ajuda="${esc(p.id)}" title="${esc(T('as.prog_' + p.id))}" aria-label="${esc(T('as.o_que_e'))}">?</button>
       ${p.ok ? `<small>${T('as.instalado')}</small>` : p.via === 'instalador' ? `<small>${T('as.falta_rode', {arq: mac ? 'instalar.sh' : 'instalar.ps1'})}</small>` :
-        `<a href="${esc(p.link)}" target="_blank" class="mini">${T('as.baixar')}</a>`}</div>`).join('')}</div>
+        `<a href="${esc(p.link)}" target="_blank" class="mini">${T('as.baixar')}</a>`}
+      <small class="prog-x hide" data-ajuda-x="${esc(p.id)}">${T('as.prog_' + p.id)}</small></div>`).join('')}</div>
     <p style="color:var(--mute);font-size:13px">${T('as.progs_rodape')}</p>`},
-  {id: 'pastas', t: T('as.pastas_t'), h: () => ['biblioteca', 'entrada', 'vigiar', 'legendas'].map(pastaAs).join('\n')},
+  {id: 'pastas', t: T('as.pastas_t'), h: () => `<p class="as-nunca">${T('as.pastas_nunca')}</p>` + ['biblioteca', 'entrada', 'vigiar', 'legendas'].map(pastaAs).join('\n')},
   {id: 'tor', t: T('as.tor_t'), h: () => `${chk('asTor', s.usaTorrent, T('as.tor_uso'))}
     <div id="asTorBox" class="${s.usaTorrent ? '' : 'hide'}">
     <div class="passo-a-passo">${T('as.tor_qb', {menu: T(mac ? 'as.tor_menu_mac' : 'as.tor_menu_win')})}
@@ -63,6 +66,8 @@ const PASSOS = [
     <div class="campo"><label>${T('as.pais')}</label><div class="lin">${window.CCPaises ? window.CCPaises.campo(s.pais_nacional, 'data-pais') : ''}</div>
       <small>${T('as.pais_x')}</small></div>`},
   {id: 'chaves', t: T('as.chaves_t'), h: () => `<p>${T('as.chaves_x', {onde: T(mac ? 'as.chaves_mac' : 'as.chaves_win')})}</p>
+    <p class="as-links">${link('https://www.themoviedb.org/signup', T('as.l_tmdb_conta'))}${link('https://www.themoviedb.org/settings/api', T('as.l_tmdb_chave'))}
+      ${link('https://www.opensubtitles.com/users/sign_up', T('as.l_os_conta'))}${link('https://www.opensubtitles.com/consumers', T('as.l_os_chave'))}</p>
     ${chave('tmdb', 'TMDB', T('as.tmdb_x'), 'tmdb')}${guia('tmdb')}
     ${chave('os_chave', T('as.os'), T('as.os_x'), 'os')}${guia('os')}
     <div class="campo"><label>${T('cfg.os_usuario')}</label><div class="lin"><input type="text" data-k="os_usuario" value="${esc(s.os_usuario || '')}" autocomplete="off"></div></div>
@@ -70,7 +75,7 @@ const PASSOS = [
     <div class="msg" id="asMsg"></div>`},
   {id: 'trad', t: T('as.trad_t'), h: () => `<div class="motores">${MOTORES.map(([v, n, a]) => `<label class="motor ${s.tradutor === v ? 'on' : ''}"><input type="radio" name="asMotor" value="${v}" ${s.tradutor === v ? 'checked' : ''}>
       <span><b>${n}</b><small>${a}</small></span>${['claude_cli', 'codex_cli'].includes(v) ? `<button class="mini" data-teste="${v}">${T('cfg.testar')}</button>` : ''}</label>`).join('')}</div>
-    <div id="asAzure" class="${s.tradutor === 'azure' ? '' : 'hide'}">${chave('azure', T('as.azure'), T('as.azure_x'), 'azure')}${guia('azure')}
+    <div id="asAzure" class="${s.tradutor === 'azure' ? '' : 'hide'}"><p class="as-links">${link('https://azure.microsoft.com/free/', T('as.l_azure_conta'))}${link('https://portal.azure.com/#create/Microsoft.CognitiveServicesTextTranslation', T('as.l_azure_recurso'))}</p>${chave('azure', T('as.azure'), T('as.azure_x'), 'azure')}${guia('azure')}
       <div class="campo"><label>${T('as.azure_regiao')}</label><div class="lin"><input type="text" data-k="azure_regiao" value="${esc(s.azure_regiao || '')}" placeholder="${T('cfg.azure_regiao_ex')}"></div></div></div>
     <div id="asApi">${s.tradutor === 'claude_api' ? chave('anthropic', T('as.claude_api'), '', 'claude_api') : ''}${s.tradutor === 'openai_api' ? chave('openai', T('as.openai_api'), '', 'openai_api') : ''}</div>
     <div class="msg" id="asMsg"></div>`},
@@ -132,6 +137,8 @@ function desenhar(){
       <button class="btn2 forte" data-as="seguir">${T(passo === 1 ? 'as.comecar' : passo === PASSOS.length - 1 ? 'as.concluir' : 'as.proximo')}</button></div></div>`;
 }
 async function clique(e){
+  const aj = e.target.closest('[data-ajuda]');
+  if (aj){ const x = aj.closest('.prog').querySelector('[data-ajuda-x]'); if (x) x.classList.toggle('hide'); return; }
   const b = e.target.closest('[data-as], [data-pasta], [data-teste], [data-tira], [data-idioma]'); if (!b) return;
   if (b.dataset.idioma){
     // o idioma muda todos os textos: salva e recarrega a página no passo seguinte
