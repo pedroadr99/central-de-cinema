@@ -41,6 +41,13 @@ const PASSOS = {
     {sel: '[data-bloco="org-hist"]', titulo: T('tut.organizar.7'), texto: T('tut.organizar.7_x')},
     dica(T('tut.organizar.8'), T('tut.organizar.8_x')),
   ],
+  quero: [
+    {titulo: T('tut.quero.1'), texto: T('tut.quero.1_x')},
+    {sel: '[data-bloco="lb-listas"]', titulo: T('tut.quero.2'), texto: T('tut.quero.2_x')},
+    {sel: '[data-bloco="lb-contadores"]', titulo: T('tut.quero.3'), texto: T('tut.quero.3_x')},
+    {sel: '.lb-grade', titulo: T('tut.quero.4'), texto: T('tut.quero.4_x')},
+    {sel: '[data-bloco="lb-importar"]', titulo: T('tut.quero.5'), texto: T('tut.quero.5_x')},
+  ],
   plex: [
     {titulo: T('tut.plex.1'), texto: T('tut.plex.1_x')},
     {sel: '[data-bloco="plex-secoes"]', titulo: T('tut.plex.2'), texto: T('tut.plex.2_x')},
@@ -137,7 +144,7 @@ function mostrar(){
   }
 }
 function iniciar(){
-  const v = window.CC.vista;
+  const v = window.CC.vista === 'biblioteca' && window.CC.subBib === 'quero' ? 'quero' : window.CC.vista;
   passos = (PASSOS[v] || [{titulo: T('tut.titulo'), texto: T('tut.sem')}]).filter(p => !p.sel || alvo(p));
   i = 0; fechar(); document.addEventListener('keydown', tecla); mostrar();
 }

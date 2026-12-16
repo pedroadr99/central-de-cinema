@@ -273,3 +273,23 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--lamp);flex:none}
 .bloco h3.plex-h{font-size:20px;font-weight:700;color:var(--ink);margin:0;letter-spacing:0}
 .campo-mini{white-space:nowrap} .campo-mini select{width:auto;min-width:200px}
 .plex-aviso a.btn2{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);box-sizing:border-box;min-height:42px;line-height:1.2}
+/* Biblioteca: subabas e Quero ver (Letterboxd) */
+.abas-bib{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 16px}
+.abas-bib button{all:unset;cursor:pointer;padding:10px 16px;font-weight:600;font-size:15px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
+.abas-bib button.on{color:var(--ink);border-bottom-color:var(--lamp)}
+.abas-bib button:hover{color:var(--ink)}
+.lb-passos{margin:0 0 12px 18px;padding:0;line-height:1.7}
+.lb-listas{margin:6px 0 12px}
+.lb-listas .chip b{margin-left:4px;opacity:.7}
+.lb-contadores{display:flex;gap:10px;flex-wrap:wrap}
+.lb-cont{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:120px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--mute);font-size:13px}
+div.lb-cont{cursor:default}
+.lb-cont b{font-size:22px;color:var(--ink)}
+.lb-cont.on{border-color:var(--lamp)}
+.lb-selos{position:absolute;top:6px;left:6px;right:6px;display:flex;flex-wrap:wrap;gap:4px;z-index:1}
+.lb-selo{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff}
+.lb-selo.tenho{background:var(--ok);color:#06140a}
+.lb-selo.visto{color:#ffd76a}
+.lbcard{cursor:default;display:flex;flex-direction:column}
+.lbcard .lb-bts{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.lbcard.tenho .cap{opacity:.75}

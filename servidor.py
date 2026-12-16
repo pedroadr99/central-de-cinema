@@ -27,6 +27,7 @@ import biblioteca
 import cena
 import complementos
 import organizador
+import letterboxd
 import plex
 import textos
 from caminhos import (CENTRAL, DADOS, EXE_JANELA, EXE_MOTOR, INSTALADO, PROGRAMA, pasta_antiga, preparar_ferramentas,
@@ -1652,6 +1653,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.enviar({"cancelados": cancelar_fila(bool(d.get("rodando")))})
             if rota == "/api/idioma":
                 return self.enviar(biblioteca.idioma_falado(d.get("arquivo", "")))
+            if rota == "/api/letterboxd":
+                return self.enviar(letterboxd.acao(d))
             if rota == "/api/plex":
                 if d.get("acao") == "abrir":  # o Plex Web do servidor deste computador
                     return self.enviar({"ok": webbrowser.open(plex.url_servidor() + "/web/index.html")})
@@ -1738,11 +1741,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.enviar({"ok": True})
             if rota == "/api/abrir":
                 alvo = d.get("caminho") or ""
+                if d.get("busca") in ("bitsearch", "rutracker"):  # Quero ver: procurar o filme nos sites de torrent
+                    return self.enviar({"ok": webbrowser.open(letterboxd.busca_url(d["busca"], d.get("filme") or {}))})
                 if d.get("google"):  # Organizar: procurar o nome do arquivo no Google (ex.: achar o título em cirílico)
                     return self.enviar({"ok": webbrowser.open("https://www.google.com/search?q=" + urllib.parse.quote(str(d["google"])[:200]))})
                 if d.get("app"):
                     lnk = {a: l for a, _, l in APPS}.get(d["app"])
                     if lnk and lnk.startswith("https://"):
+                        if d["app"] == "letterboxd" and d.get("pagina") == "export":
+                            lnk += "settings/data/"  # onde o Letterboxd gera o arquivo com a watchlist e as listas
                         if d["app"] == "letterboxd" and str(d.get("tmdb") or "").isdigit():
                             lnk += f"tmdb/{d['tmdb']}"  # o Letterboxd leva à página do filme
                         return self.enviar({"ok": webbrowser.open(lnk)})

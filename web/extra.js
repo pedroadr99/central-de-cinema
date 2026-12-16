@@ -342,7 +342,19 @@ function avisoChaves(){
 }
 
 const BLOCOS = {pendencias: blocoPend, filtros: blocoFiltros, visoes: blocoVisoes, grade: blocoGrade};
+// subabas da Biblioteca: Meus filmes e Quero ver (Letterboxd, em letterboxd.js)
+const abasBib = () => `<div class="abas-bib" role="tablist">${[['meus', 'lb.meus'], ['quero', 'lb.quero']].map(([v, k]) =>
+  `<button role="tab" data-subbib="${v}" class="${(CC.subBib || 'meus') === v ? 'on' : ''}">${T(k)}</button>`).join('')}</div>`;
+window.CCAbasBib = abasBib;
+window.CCAbrirFicha = id => abrirFicha(id);
+try{ CC.subBib = localStorage.getItem('kg-subbib') || 'meus'; }catch(_){}
+el.addEventListener('click', e => {
+  const b = e.target.closest('[data-subbib]'); if (!b || CC.vista !== 'biblioteca') return;
+  CC.subBib = b.dataset.subbib; try{ localStorage.setItem('kg-subbib', CC.subBib); }catch(_){}
+  desenharBib();
+});
 function desenharBib(){
+  if (CC.vista === 'biblioteca' && CC.subBib === 'quero' && window.CCLb) return window.CCLb.desenhar();
   if (!bib) return;
   const ordemBlocos = ['pendencias', 'filtros', 'visoes', 'grade'];
   const lido = bib.lido_em ? new Date(bib.lido_em * 1000).toLocaleString(LOC, {dateStyle: 'short', timeStyle: 'short'}) : T('bib.nunca');
@@ -350,10 +362,10 @@ function desenharBib(){
   const foco = document.activeElement && document.activeElement.id === 'bBusca' ? document.activeElement.selectionStart : null;
   // a faixa do carrossel só é refeita quando muda a lista de pendências (filtrar e buscar não mexem nela)
   const faixaAntes = el.querySelector('.faixa'), sigAntes = carVistos, faixa = faixaHtml(), manter = faixaAntes && sigAntes === carVistos;
-  el.innerHTML = `${manter ? '' : faixa}<div class="corpo-bib">${avisoChaves()}${ordemBlocos.map(b => BLOCOS[b]()).join('')}
+  el.innerHTML = `${abasBib()}${manter ? '' : faixa}<div class="corpo-bib">${avisoChaves()}${ordemBlocos.map(b => BLOCOS[b]()).join('')}
     <div class="rodape-bib"><p class="sub">${n !== bib.filmes.length ? T('bib.n_de', {n}) : ''}${T('bib.rodape', {total: bib.filmes.length, raiz: esc(bib.raiz), quando: esc(lido)})} <span id="bLendo"></span></p>
       <button class="btn2" id="bLer">${T('bib.ler')}</button></div></div>`;
-  if (manter) el.prepend(faixaAntes);
+  if (manter) el.querySelector('.abas-bib').after(faixaAntes);
   ligarFaixa();
   aplicarOrdens();
   mostrarLeitura();
@@ -410,8 +422,8 @@ el.addEventListener('click', async e => {
       cfg.visoes = (cfg.visoes || []).filter(v => v.nome !== nome).concat([{nome, filtro: {...filtro}, busca, ordem}]);
       await api('/api/config', {visoes: cfg.visoes}); visaoAtiva = nome; return desenharBib();
     }
-    const card = t.closest('.card');
-    if (card && !document.body.classList.contains('editando')) return abrirFicha(card.dataset.id);
+    const card = t.closest('.card[data-id]');
+    if (card && CC.subBib !== 'quero') return abrirFicha(card.dataset.id);
   }
   const ir = t.closest('[data-ir]'); if (ir) CC.mostrar(ir.dataset.ir);
 });
