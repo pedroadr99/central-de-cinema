@@ -154,12 +154,11 @@ main.largo{grid-template-columns:236px minmax(0,1fr)}
 .nav-marca{padding:0 14px 10px;flex:none}
 /* sem filete sob o nome: o logotipo já identifica o app (pedido do Pedro, dez/2026) */
 /* logotipo Kinoglaz: some quando a pessoa dá outro nome ao app no modo de edição */
-.nav-marca .logo-k .logo-cir{display:none;font:800 66px "Sofia Sans Condensada","Arial Narrow",sans-serif;fill:var(--ink)}
-/* Mosfilm: o nome em cirílico, em letras de cartaz soviético */
-:root[data-tema="mosfilm"] .nav-marca .logo-k .logo-cir{display:inline}
-:root[data-tema="mosfilm"] .nav-marca .logo-k path[transform]{display:none}
 .nav-marca .logo-k{display:none;height:44px;width:auto;max-width:100%;overflow:visible}
 body:not(.editando) .nav-marca.padrao .logo-k{display:block}
+/* Mosfilm: a versão em cirílico (КИНОГЛАЗ); nos outros temas, a latina */
+body:not(.editando) .nav-marca.padrao .logo-k.k-cir,:root[data-tema="mosfilm"] body:not(.editando) .nav-marca.padrao .logo-k.k-lat{display:none}
+:root[data-tema="mosfilm"] body:not(.editando) .nav-marca.padrao .logo-k.k-cir{display:block}
 body:not(.editando) .nav-marca.padrao h1.marca{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 h1.marca{font-family:var(--fonte-marca);font-size:var(--marca-tam);line-height:.92;font-weight:var(--marca-peso);letter-spacing:var(--marca-esp);text-transform:var(--marca-caixa);color:var(--ink);margin:0}
 .lado nav{background:none;border:0;padding:0;gap:2px;flex:1 0 auto}
