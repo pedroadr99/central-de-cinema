@@ -43,16 +43,16 @@ jobs:
           P=$PWD/tools/pacote; mkdir -p $P/ffmpeg/bin $P/yt-dlp $P/deno $P/alass baixados; cd baixados
           trap 'echo "::error title=Pacote::linha $LINENO: $BASH_COMMAND"' ERR
           abre(){ python -m zipfile -e "$1" "$2"; }
-          pega(){ curl -fsSL --retry 3 -o "$2" "$1"; }
+          pega(){ curl -fsSL --retry 3 --retry-all-errors --connect-timeout 30 --max-time 600 -o "$2" "$1"; }  # download travado falha em 10 min e tenta de novo
           confere(){ [ "$(sha256sum "$1" | cut -d' ' -f1)" = "$(echo "$2" | tr 'A-F' 'a-f')" ] || { echo "::error::$1 não confere com o original"; exit 1; }; }
           G=https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
-          pega $G ffmpeg.zip; confere ffmpeg.zip "$(curl -fsSL $G.sha256 | grep -oE '[0-9a-fA-F]{64}' | head -1)"
+          pega $G ffmpeg.zip; confere ffmpeg.zip "$(curl -fsSL --retry 3 --max-time 60 $G.sha256 | grep -oE '[0-9a-fA-F]{64}' | head -1)"
           abre ffmpeg.zip ff; cp ff/*/bin/ffmpeg.exe ff/*/bin/ffprobe.exe $P/ffmpeg/bin/; cp ff/*/LICENSE* $P/ffmpeg/LICENSE.txt
           Y=https://github.com/yt-dlp/yt-dlp/releases/latest/download
           pega $Y/yt-dlp.exe $P/yt-dlp/yt-dlp.exe
-          confere $P/yt-dlp/yt-dlp.exe "$(curl -fsSL $Y/SHA2-256SUMS | awk '$2=="yt-dlp.exe"{print $1}')"
+          confere $P/yt-dlp/yt-dlp.exe "$(curl -fsSL --retry 3 --max-time 60 $Y/SHA2-256SUMS | awk '$2=="yt-dlp.exe"{print $1}')"
           D=https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip
-          pega $D deno.zip; confere deno.zip "$(curl -fsSL $D.sha256sum | grep -oE '[0-9a-fA-F]{64}' | head -1)"
+          pega $D deno.zip; confere deno.zip "$(curl -fsSL --retry 3 --max-time 60 $D.sha256sum | grep -oE '[0-9a-fA-F]{64}' | head -1)"
           abre deno.zip $P/deno
           pega https://github.com/kaegi/alass/releases/download/v2.0.0/alass-windows64.zip alass.zip; abre alass.zip al
           cp "$(find al -name alass-cli.exe | head -1)" $P/alass/; confere $P/alass/alass-cli.exe 9bc1f13a923590047603858149414d49d718a0629738cccf1bb35a2a6cee3f60
