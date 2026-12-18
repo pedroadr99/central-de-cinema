@@ -26,7 +26,9 @@ function voar(de, para, ida){
     boxShadow: '0 24px 60px rgba(0,0,0,.55)', filter: 'none'});
   document.body.appendChild(v);
   const de0 = `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})`;
-  return v.animate([{transform: de0}, {transform: 'none'}], {duration: ida ? 520 : 380, easing: CURVA});
+  if (!ida) v.style.boxShadow = 'none';  // na volta, sem sombra: pintar sombra numa imagem encolhendo pesa e trava
+  v.style.willChange = 'transform';
+  return v.animate([{transform: de0}, {transform: 'none'}], {duration: ida ? 520 : 300, easing: CURVA});
 }
 
 function abrir(fundo){
@@ -61,8 +63,12 @@ function fechar(fundo, tirar){
     const r = volta.getBoundingClientRect();
     if (r.bottom > 0 && r.top < innerHeight){ a = voar(img, volta, false); if (a){ volta.style.visibility = 'hidden'; img.style.visibility = 'hidden'; } }
   }
-  if (ficha) ficha.animate([{opacity: 1}, {opacity: 0, transform: 'scale(.985)'}], {duration: 200, easing: 'ease-in', fill: 'forwards'});
-  const f = fundo.animate([{opacity: 1}, {opacity: 0}], {duration: a ? 360 : 220, easing: 'ease-in', fill: 'forwards'});
+  // fechar com curva que começa rápida e assenta (a antiga, ease-in, começava parada e parecia travar);
+  // o desfoque do fundo sai de uma vez, porque animar a opacidade de um backdrop-filter pesa no Windows
+  fundo.style.backdropFilter = 'none'; fundo.style.webkitBackdropFilter = 'none';
+  if (ficha){ ficha.style.willChange = 'transform, opacity';
+    ficha.animate([{opacity: 1}, {opacity: 0, transform: 'translateY(10px) scale(.97)'}], {duration: 180, easing: CURVA, fill: 'forwards'}); }
+  const f = fundo.animate([{opacity: 1}, {opacity: 0}], {duration: a ? 300 : 200, easing: CURVA, fill: 'forwards'});
   const fim = () => { if (a){ a.effect.target.remove(); volta.style.visibility = ''; } fundo._fechando = false; tirar(); };
   f.onfinish = fim; f.oncancel = fim;
 }
