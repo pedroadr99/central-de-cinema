@@ -16,19 +16,21 @@ document.addEventListener('pointerdown', e => guardar(e.target), true);
 document.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') guardar(e.target); }, true);
 
 function voar(de, para, ida){
-  const r0 = de.getBoundingClientRect(), r1 = para.getBoundingClientRect();
-  if (!r0.width || !r1.width) return null;
-  const [a, b] = ida ? [r0, r1] : [r1, r0];
+  const a = de.getBoundingClientRect(), b = para.getBoundingClientRect();
+  if (!a.width || !b.width) return null;
+  // na ida o clone fica no destino e sai do tamanho do cartão; na volta fica onde está o pôster grande e encolhe
+  // até o cartão (antes a volta usava a mesma conta da ida e o pôster saía do cartão de novo, como se abrisse)
+  const base = ida ? b : a;
   const v = de.cloneNode();
   v.removeAttribute('loading');
-  Object.assign(v.style, {position: 'fixed', left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px',
+  Object.assign(v.style, {position: 'fixed', left: base.left + 'px', top: base.top + 'px', width: base.width + 'px', height: base.height + 'px',
     margin: 0, objectFit: 'cover', borderRadius: '10px', zIndex: 300, pointerEvents: 'none', transformOrigin: '0 0',
-    boxShadow: '0 24px 60px rgba(0,0,0,.55)', filter: 'none'});
+    boxShadow: ida ? '0 24px 60px rgba(0,0,0,.55)' : 'none', filter: 'none'});  // na volta, sem sombra: pesa e trava
   document.body.appendChild(v);
-  const de0 = `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})`;
-  if (!ida) v.style.boxShadow = 'none';  // na volta, sem sombra: pintar sombra numa imagem encolhendo pesa e trava
+  const longe = (r, s) => `translate(${r.left - s.left}px, ${r.top - s.top}px) scale(${r.width / s.width}, ${r.height / s.height})`;
   v.style.willChange = 'transform';
-  return v.animate([{transform: de0}, {transform: 'none'}], {duration: ida ? 520 : 300, easing: CURVA});
+  const quadros = ida ? [{transform: longe(a, b)}, {transform: 'none'}] : [{transform: 'none'}, {transform: longe(b, a)}];
+  return v.animate(quadros, {duration: ida ? 520 : 320, easing: CURVA, fill: ida ? 'none' : 'forwards'});
 }
 
 function abrir(fundo){
@@ -68,7 +70,7 @@ function fechar(fundo, tirar){
   fundo.style.backdropFilter = 'none'; fundo.style.webkitBackdropFilter = 'none';
   if (ficha){ ficha.style.willChange = 'transform, opacity';
     ficha.animate([{opacity: 1}, {opacity: 0, transform: 'translateY(10px) scale(.97)'}], {duration: 180, easing: CURVA, fill: 'forwards'}); }
-  const f = fundo.animate([{opacity: 1}, {opacity: 0}], {duration: a ? 300 : 200, easing: CURVA, fill: 'forwards'});
+  const f = fundo.animate([{opacity: 1}, {opacity: 0}], {duration: a ? 320 : 200, easing: CURVA, fill: 'forwards'});
   const fim = () => { if (a){ a.effect.target.remove(); volta.style.visibility = ''; } fundo._fechando = false; tirar(); };
   f.onfinish = fim; f.oncancel = fim;
 }
