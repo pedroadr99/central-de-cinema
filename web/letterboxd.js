@@ -26,7 +26,7 @@ function cartao(f){
   return `<div class="card lbcard ${f.tenho ? 'tenho' : ''}" data-lbk="${esc(f.k)}" tabindex="0">
     <div class="cap">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy">` : `<div class="ph">${esc(f.titulo)}<small>${esc(f.ano)}</small></div>`}
       <div class="lb-selos">${f.conferir ? `<span class="lb-selo conferir" title="${esc(T('lb.conferir_dica'))}">${T('lb.conferir')}</span>` : ''}${f.tenho ? `<span class="lb-selo tenho">${T('lb.ja_tenho')}</span>` : ''}${f.visto ? `<span class="lb-selo visto">${T('lb.ja_vi')}${f.nota ? ' ' + estrelas(f.nota) : ''}</span>` : ''}</div></div>
-    <div class="nm" title="${esc(f.titulo)}">${esc(f.titulo)}</div><div class="mt" title="${esc(f.original)}">${esc(f.ano)}${f.original && f.original !== f.titulo ? ' · ' + esc(f.original) : ''}</div>
+    <div class="nm" title="${esc(f.titulo)}">${esc(f.titulo)}</div><div class="mt" title="${esc(f.original)}">${esc(f.ano)}${f.original && f.original !== f.titulo ? ' | ' + esc(f.original) : ''}</div>
     <div class="lb-bts">${f.tenho ? `<button class="mini" data-lba="abrir" data-id="${esc(f.tenho)}">${T('lb.abrir_bib')}</button>` : botoesBusca(f)}</div></div>`;
 }
 function blocoImportar(primeira){
@@ -103,9 +103,10 @@ async function abrirFicha(f){
   if (!f) return;
   if (f.tenho && window.CCAbrirFicha) return window.CCAbrirFicha(f.tenho);
   let fundo = $('#lbFicha');
+  const nova = !fundo;
   if (!fundo){ fundo = document.createElement('div'); fundo.id = 'lbFicha'; fundo.className = 'fundo'; document.body.appendChild(fundo);
     fundo.addEventListener('click', async e => {
-      if (e.target === fundo || e.target.closest('[data-lbf="fechar"]')) return fundo.remove();
+      if (e.target === fundo || e.target.closest('[data-lbf="fechar"]')) return fecharLb();
       const b = e.target.closest('[data-lbf]'); if (!b) return;
       const fm = st.filmes[fundo.dataset.k]; if (!fm) return;
       if (b.dataset.lbf === 'letterboxd') return abrirLetterboxd(fm);
@@ -131,12 +132,12 @@ async function abrirFicha(f){
       .map(([k, v]) => `<span>${k}: <b>${esc(v)}</b></span>`).join('') : '';
     return `<div class="ficha ficha2" ${poster ? `style="--pst:url('${esc(poster)}')"` : ''}><button class="fechar" data-lbf="fechar" title="${T('ficha.fechar_esc')}">×</button>
       <div><div class="pst">${poster ? `<img src="${esc(poster)}" alt="">` : ''}</div>
-        <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px"><button class="btn2" data-lbf="letterboxd">${T('lb.ver_letterboxd')}</button>
-          <button class="btn2" data-lbf="corrigir">${T('ficha.corrigir')}</button>
-          ${st.usuario ? `<button class="btn2" data-lbf="atividade" title="${T('lb.atividade_dica')}">${T('lb.atividade')}</button>` : ''}</div></div>
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px"><button class="btn2" data-lbf="letterboxd" title="${T('ficha.letterboxd_dica')}">${T('ficha.letterboxd')}</button>
+          ${st.usuario ? `<button class="btn2" data-lbf="atividade" title="${T('lb.atividade_dica')}">${T('lb.atividade')}</button>` : ''}
+          <button class="btn2" data-lbf="corrigir">${T('ficha.corrigir')}</button></div></div>
       <div><h2>${esc(f.titulo)} <span style="color:var(--mute);font-weight:400">(${esc(f.ano)})</span></h2>
         ${corr ? corrHtml(f) : ''}
-        <div class="orig" dir="auto">${esc((d && d.original) || f.original || '')}${f.visto ? ' · ' + T('lb.ja_vi') + (f.nota ? ' ' + estrelas(f.nota) : '') : ''}</div>
+        <div class="orig" dir="auto">${esc((d && d.original) || f.original || '')}${f.visto ? ' | ' + T('lb.ja_vi') + (f.nota ? ' ' + estrelas(f.nota) : '') : ''}</div>
         ${d ? `<div class="info">${info}</div>${d.sinopse ? `<div class="sinopse">${esc(d.sinopse)}</div>` : ''}` : d === null ? `<p class="d">${T('ficha.buscando')}</p>` : ''}
         <div class="msg">${T('lb.nao_tenho_ficha')}</div>
         <div class="lb-bts lb-bts-ficha"><button class="btn2 forte" data-lbf="bitsearch">${T('lb.buscar_em', {site: 'bitsearch'})}</button><button class="btn2 forte" data-lbf="rutracker">${T('lb.buscar_em', {site: 'RuTracker'})}</button></div></div></div>`;
@@ -145,10 +146,16 @@ async function abrirFicha(f){
   const dados = () => f.tmdb ? (fichas.has(f.tmdb) ? fichas.get(f.tmdb) : null) : undefined;
   redesenharFicha = () => { if (fundo.isConnected && fundo.dataset.k === f.k) fundo.innerHTML = corpo(dados()); };
   fundo.innerHTML = corpo(dados());
+  if (nova && window.CCVoo) window.CCVoo.abrir(fundo);
   if (!f.tmdb || fichas.has(f.tmdb)) return;
   const d = await api({acao: 'ficha', tmdb: f.tmdb});
   fichas.set(f.tmdb, d.erro ? undefined : d);
   redesenharFicha();
+}
+function fecharLb(){
+  const f = $('#lbFicha'); if (!f) return;
+  f.removeAttribute('id');
+  window.CCVoo ? window.CCVoo.fechar(f, () => f.remove()) : f.remove();
 }
 // corrigir a correspondência com o TMDB (como na Biblioteca)
 let corr = null, redesenharFicha = () => {};
@@ -170,7 +177,7 @@ async function buscarCorr(f, daTela){
   if (corr){ corr.resultados = r.resultados || []; redesenharFicha(); }
 }
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape'){ const f = $('#lbFicha'); if (f) f.remove(); }
+  if (e.key === 'Escape') fecharLb();
   if (e.key === 'Enter' && (e.target.id === 'lbcBusca' || e.target.id === 'lbcAno')){ const fm = st.filmes[($('#lbFicha') || {}).dataset.k]; if (fm) buscarCorr(fm, true); }
 });
 

@@ -1,24 +1,25 @@
 /* Temas pré-definidos: cada um é só uma paleta (variáveis). O desenho fica em visual.css.
    Escolha em Configurações > Aparência e layout > Tema. Sem tema = Cinema. */
 
-/* Cinema (Escuro), o padrão: vinho de poltrona; o amarelo é só o da legenda */
-:root{
-  --bg:#2b0b16;--side:#220810;--panel:#38101e;--panel2:#431424;--line:#6b2d40;
-  --ink:#fbf3f0;--mute:#d3b9bf;--dim:#bb9aa3;--seat:#b3244f;--lamp:#ffe27a;--ok:#8fe3b4;--bad:#ffa3ab;--roxo:#dcc2ff;
-  --on-seat:#fff;--on-lamp:#2b0b16;
-  --grad:#2b0b16;--head:transparent;--log:#1a060c;
+/* Cinema (Escuro), o padrão: vinho de poltrona com a luz apagada, bordô fechado; o amarelo é só o da legenda */
+/* [data-mini="..."]: a miniatura do tema (seletor do topo e Configurações) usa a mesma paleta */
+:root,[data-mini="cinema"]{
+  --bg:#1a060c;--side:#140409;--panel:#250a13;--panel2:#2f0e19;--line:#4f1c2c;
+  --ink:#fbf3f0;--mute:#d3b9bf;--dim:#b2919a;--seat:#8e1a3c;--lamp:#ffe27a;--ok:#8fe3b4;--bad:#ffa3ab;--roxo:#dcc2ff;
+  --on-seat:#fff;--on-lamp:#1a060c;
+  --grad:#1a060c;--head:transparent;--log:#100307;
 }
 
-/* Escuro: par do Claro. azuis bem escuros, quase pretos */
-:root[data-tema="escuro"]{
-  --bg:#0a1120;--side:#070d19;--panel:#0f1a2e;--panel2:#152339;--line:#263a5c;
+/* Escuro: par do Claro. quase preto, só um fio de azul */
+:root[data-tema="escuro"],[data-mini="escuro"]{
+  --bg:#05070c;--side:#030509;--panel:#0b1018;--panel2:#111824;--line:#1f2a3c;
   --ink:#eef3fb;--mute:#a9b8d2;--dim:#8494b2;--seat:#cfe0ff;--lamp:#8fb4ff;--ok:#8fe3b4;--bad:#ffa3ab;--roxo:#c9c4ff;
-  --on-seat:#0a1120;--on-lamp:#0a1120;
-  --grad:#0a1120;--log:#060b15;
+  --on-seat:#05070c;--on-lamp:#05070c;
+  --grad:#05070c;--log:#020306;
 }
 
 /* Claro (id papel): branco com azuis claros, botão azul-marinho */
-:root[data-tema="papel"]{
+:root[data-tema="papel"],[data-mini="papel"]{
   --bg:#ffffff;--side:#eef3fb;--panel:#eef3fb;--panel2:#e0e9f7;--line:#c2d0e8;
   --ink:#0d1a33;--mute:#3f4f6e;--dim:#5a6a88;--seat:#163a80;--lamp:#2456c8;--ok:#0f6b48;--bad:#b3243c;--roxo:#5d3fc0;
   --on-seat:#fff;--on-lamp:#fff;

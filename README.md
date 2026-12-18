@@ -80,7 +80,7 @@ Ali ficam chaves de API e a permissão do Plex (criptografadas pelo Windows ou g
 | `cena.py` | Extrai uma cena do vídeo (`/api/cena`). Desde a 1.3.8 o topo da Biblioteca é o carrossel de pendências; fica para os testes do Mac. |
 | `complementos.py` | Baixa sob demanda o modelo de transcrição e o pacote NVIDIA, conferindo a soma SHA-256. |
 | `caminhos.py` | Define onde ficam programa, dados e ferramentas em cada sistema, e migra os dados do nome antigo. |
-| `ingrid_chat.py` | Conversa com a Ingrid pela assinatura do Claude ou do ChatGPT. |
+| `ingrid_chat.py` | Conversa com a Ingrid pela assinatura do Claude ou do ChatGPT. A IA lê (sem alterar nada) uma pasta de consulta refeita a cada conversa, com a biblioteca, o manual e a fila, e a própria pasta dos filmes. |
 | `textos.py` | `t('chave')` do lado Python: lê os textos do idioma escolhido em `web/i18n/`. |
 | `vigia.ps1` | Kinoglaz Vigia: leva os downloads novos para a Entrada no Windows, mesmo com o app fechado. |
 | `interface.html` | Página principal da interface. |
@@ -92,6 +92,9 @@ Ali ficam chaves de API e a permissão do Plex (criptografadas pelo Windows ou g
 | --- | --- |
 | `extra.js`, `extra.css` | Biblioteca, Organizar (com a Entrada) e Configurações. |
 | `listas.js` | Listas suspensas e sugestões com o visual do app, em todos os temas. |
+| `seletor.js` | Seletores no estilo do iPhone: a pílula desliza até a opção escolhida (Meus filmes / Letterboxd, situações da Biblioteca, índice de Configurações). |
+| `voo.js` | Abertura da ficha: o pôster sai do cartão clicado e cresce até a ficha, e volta ao fechar. |
+| `dica.js` | Dicas (tooltips) com o visual do tema no lugar da caixinha do sistema. |
 | `letterboxd.js` | Subaba Quero ver da Biblioteca. |
 | `bandeiras/` | Bandeiras de países que não existem mais (Wikimedia Commons, domínio público; créditos em `bandeiras/CREDITOS.md`). |
 | `plex.js` | Aba Plex. As capas com bandeira são montadas aqui (bandeiras de flagcdn.com). |
@@ -100,8 +103,8 @@ Ali ficam chaves de API e a permissão do Plex (criptografadas pelo Windows ou g
 | `temas-imagens.css`, `temas/` | Temas com imagens (The Black Lodge, The Swan, Mosfilm). |
 | `assistente.js` | Assistente de primeira configuração. |
 | `tutorial.js` | Tutorial de cada aba. |
-| `ingrid.js`, `ingrid/` | Ingrid: avatar, falas e imagens. |
-| `i18n.js`, `i18n/pt.json`, `i18n/en.json` | Todos os textos da interface, um arquivo por idioma, lidos por `t('chave')`. Falta uma chave no en.json? Vale o português. |
+| `ingrid.js`, `ingrid/` | Ingrid: avatar, falas e imagens. Figurino por tema em `ingrid/<tema>/` (Cinema, Cinema (Claro), Escuro e Claro usam `ingrid/classica/`). |
+| `i18n.js`, `i18n/pt.json`, `i18n/en.json` | Todos os textos da interface, um arquivo por idioma, lidos por `t('chave')`. Falta uma chave no en.json? Vale o português. Uma chave `<chave>@mac` substitui a original no Mac. |
 | `paises.json` | Lista de países (lista suspensa do país dos filmes nacionais e nomes das coleções de país). |
 | `logos/` | Ícones dos programas e sites da lista Abrir, baixados dos sites oficiais. |
 | `icones.js`, `icone.svg`, `icone.png` | Ícones do menu e logotipo do app. |

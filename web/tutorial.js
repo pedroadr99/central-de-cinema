@@ -127,7 +127,9 @@ function mostrar(){
   const ing = window.Ingrid && window.Ingrid.ativa();
   const expr = i === 0 ? 'feliz' : i === passos.length - 1 ? 'comemorando' : p.dica ? 'pensando' : 'explicando';
   bal.className = (p.dica ? 'dica' : '') + (ing ? ' com-ing' : '');
-  bal.innerHTML = (ing ? `<div class="ing-lado">${window.Ingrid.avatar(expr)}</div><div class="ing-corpo">` : '') + `<div class="tt">${ing ? '' : p.dica ? '💡 ' : ''}${esc(p.titulo)}<span>${ing ? 'Ingrid · ' : ''}${T('tut.de', {i: i + 1, n: passos.length})}</span></div>
+  // barrinhas no alto, uma por passo (como nos stories): as já vistas cheias, a do passo atual enchendo
+  const barras = passos.length > 1 ? `<div class="tut-barras" aria-hidden="true">${passos.map((_, k) => `<i class="${k < i ? 'cheia' : k === i ? 'agora' : ''}"><b></b></i>`).join('')}</div>` : '';
+  bal.innerHTML = barras + (ing ? `<div class="ing-lado">${window.Ingrid.avatar(expr)}</div><div class="ing-corpo">` : '') + `<div class="tt">${ing ? '' : p.dica ? '💡 ' : ''}${esc(p.titulo)}<span>${ing ? 'Ingrid | ' : ''}${T('tut.de', {i: i + 1, n: passos.length})}</span></div>
     <div class="tx">${p.dica ? p.texto : preencher(p.texto).replace(/\n\n/g, '<br><br>')}</div>
     <div class="tb"><button data-t="x" class="mini">${T('tut.fechar')}</button><span style="flex:1"></span>
       ${i ? `<button data-t="-" class="mini">${T('tut.anterior')}</button>` : ''}<button data-t="+" class="btn2 forte">${T(i === passos.length - 1 ? 'tut.concluir' : 'tut.proximo')}</button></div>` + (ing ? '</div>' : '');

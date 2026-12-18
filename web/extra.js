@@ -11,6 +11,7 @@ const ROTULO = {}, SELO = {}, PENDENTE = {};
 for (const s of ['ok', 'verificar', 'traduzir', 'sem_legenda', 'nacional', 'ignorado']){ ROTULO[s] = T('bst.' + s); SELO[s] = T('selo.' + s); }
 for (const s of ['verificar', 'traduzir', 'sem_legenda']) PENDENTE[s] = ROTULO[s];  // o que o pôster avisa
 const ORDEM_STATUS = ['sem_legenda', 'traduzir', 'verificar', 'ok', 'nacional', 'ignorado'];
+const NO_MENU = ['sem_legenda', 'traduzir', 'verificar', 'ignorado'];  // Legendados e Nacionais saíram do menu (dez/2026): ficam em Todos
 
 // países (código ISO -> nome em inglês, o das pastas); o nome na tela vem no idioma do app
 let PAISES = {};
@@ -87,7 +88,6 @@ function filtrados(ignorar){
     (!usa('genero') || (f.generos || []).includes(filtro.genero)) &&
     (!usa('idioma') || f.idioma_original === filtro.idioma) &&
     (!usa('qualidade') || f.qualidade === filtro.qualidade) &&
-    (!usa('imagem') || (filtro.imagem === 'sim') === !!f.queimada) &&
     (!q || [f.titulo, f.titulo_exibir, f.titulo_pt, f.titulo_original, ...Object.values(f.titulos || {}), ...(f.diretores || [])].some(x => (x || '').toLowerCase().includes(q))));
   const cmp = {
     titulo: (a, b) => a.titulo_exibir.localeCompare(b.titulo_exibir, LOC),
@@ -114,7 +114,7 @@ function blocoPend(){
   if (atual === 'sem_legenda' || atual === 'traduzir') lote.push(`<button class="btn2" data-lote="buscar_auto" ${bib.tem_os ? '' : `disabled title="${T('bib.sem_os')}"`}>${T('bib.lote_buscar', {n})}</button>`);
   if (atual === 'traduzir') lote.push(`<button class="btn2" data-lote="traduzir">${T('bib.lote_traduzir', {n})}</button>`);
   if (atual === 'sem_legenda') lote.push(`<button class="btn2" data-lote="transcrever">${T('bib.lote_transcrever', {n})}</button>`);
-  return `<div class="bloco" data-bloco="pendencias"><div class="abas"><button class="todos ${atual ? '' : 'on'}" data-st="">${T('bib.todos')} <b>${bib.filmes.length}</b></button><div class="pend">${ORDEM_STATUS.filter(s => cont[s] || atual === s || editando()).map(s =>
+  return `<div class="bloco" data-bloco="pendencias"><div class="abas"><div class="seg" data-seg="status" role="tablist"><button class="todos ${atual ? '' : 'on'}" data-st="">${T('bib.todos')} <b>${bib.filmes.length}</b></button>${ORDEM_STATUS.filter(s => (NO_MENU.includes(s) && cont[s]) || atual === s).map(s =>
     `<button class="s-${s} ${atual === s ? 'on' : ''}" data-st="${s}"><span data-txt="aba.${s}">${esc(ROTULO[s])}</span> <b>${cont[s]}</b></button>`).join('')}</div>${pendOkHtml()}</div>
     ${lote.length ? `<div class="lote">${lote.join('')}</div>` : ''}</div>`;
 }
@@ -122,7 +122,7 @@ function blocoPend(){
 function blocoFiltros(){
   // cada lista só mostra o que existe nos filmes que passam pelos outros filtros (País = Alemanha → diretores com filme alemão)
   const de = (k, pega) => { const v = opcoes(filtrados(k).flatMap(f => [].concat(pega(f) || []))); if (filtro[k] && !v.includes(filtro[k])) v.unshift(filtro[k]); return v; };
-  const extras = ['diretor', 'pais', 'decada', 'genero', 'idioma', 'qualidade', 'imagem'].filter(k => filtro[k]).length;
+  const extras = ['diretor', 'pais', 'decada', 'genero', 'idioma', 'qualidade'].filter(k => filtro[k]).length;
   const algum = extras || busca || filtro.status;
   return `<div class="bloco" data-bloco="filtros"><div class="filtros">
     <input type="search" id="bBusca" aria-label="${T('bib.busca_rot')}" placeholder="${T('bib.busca')}" value="${esc(busca)}">
@@ -136,7 +136,6 @@ function blocoFiltros(){
     ${sel('genero', T('bib.f_genero'), T('bib.todos'), de('genero', f => f.generos), filtro.genero)}
     ${sel('idioma', T('bib.f_idioma'), T('bib.todos'), de('idioma', f => f.idioma_original), filtro.idioma, nomeIdioma)}
     ${sel('qualidade', T('bib.f_qualidade'), T('bib.todas'), de('qualidade', f => f.qualidade), filtro.qualidade)}
-    ${sel('imagem', T('bib.f_imagem'), T('bib.tanto_faz'), ['sim', 'nao'], filtro.imagem, v => T(v === 'sim' ? 'bib.com' : 'bib.sem'))}
     <div class="acoes-f"><button class="mini" id="bLimpar" ${algum ? '' : 'disabled'}>${T('comum.limpar')}</button><button class="mini" id="bSalvarVisao" title="${T('bib.salvar_visao_dica')}" ${algum ? '' : 'disabled'}>${T('bib.salvar_visao')}</button></div></div>` : ''}</div>`;
 }
 
@@ -195,8 +194,8 @@ function faixaHtml(){
 }
 // o painel embaixo do carrossel: o que falta no filme do meio e os botões que resolvem
 function painelCarHtml(f){
-  const sub = [original(f) ? `<bdi>${esc(original(f))}</bdi>` : '', esc(f.ano)].filter(Boolean).join(' · ');
-  const sub2 = [f.pais_nome, (f.diretores || [])[0]].filter(Boolean).map(esc).join(' · ');
+  const sub = [original(f) ? `<bdi>${esc(original(f))}</bdi>` : '', esc(f.ano)].filter(Boolean).join(' | ');
+  const sub2 = [f.pais_nome, (f.diretores || [])[0]].filter(Boolean).map(esc).join(' | ');
   const b = (a, t, forte, dica) => `<button class="btn2 ${forte ? 'forte' : ''}" data-cena="${a}" ${dica ? `disabled title="${dica}"` : ''}>${t}</button>`;
   const semOs = bib.tem_os ? '' : T('bib.sem_os');
   let fala, bts = [];
@@ -346,8 +345,8 @@ function avisoChaves(){
 
 const BLOCOS = {pendencias: blocoPend, filtros: blocoFiltros, visoes: blocoVisoes, grade: blocoGrade};
 // subabas da Biblioteca: Meus filmes e Quero ver (Letterboxd, em letterboxd.js)
-const abasBib = () => `<div class="abas-bib" role="tablist">${[['meus', 'lb.meus'], ['quero', 'lb.quero']].map(([v, k]) =>
-  `<button role="tab" data-subbib="${v}" class="${(CC.subBib || 'meus') === v ? 'on' : ''}">${T(k)}</button>`).join('')}</div>`;
+const abasBib = () => `<div class="abas-bib"><div class="seg" data-seg="subbib" role="tablist">${[['meus', 'lb.meus'], ['quero', 'lb.aba']].map(([v, k]) =>
+  `<button role="tab" data-subbib="${v}" aria-selected="${(CC.subBib || 'meus') === v}" class="${(CC.subBib || 'meus') === v ? 'on' : ''}">${T(k)}</button>`).join('')}</div></div>`;
 window.CCAbasBib = abasBib;
 window.CCCfg = () => cfg;
 window.CCOrg = () => org;
@@ -454,6 +453,7 @@ function abrirFicha(id, manter){
   fichaAberta = id;
   if (!manter) osResultados = null;
   let fundo = $('#fichaFundo');
+  const nova = !fundo;
   if (!fundo){ fundo = document.createElement('div'); fundo.id = 'fichaFundo'; fundo.className = 'fundo'; document.body.appendChild(fundo);
     fundo.addEventListener('click', e => { if (e.target === fundo) fecharFicha(); acaoFicha(e); }); }
   const aceitos = bib.aceitos;
@@ -461,8 +461,8 @@ function abrirFicha(id, manter){
     let est = '', cls = '';
     if (s.tipo === 'queimada'){ est = T('ficha.queimada'); cls = 'ok'; }
     else if (s.tipo === 'embutida'){ est = T('ficha.embutida'); cls = 'ok'; }
-    else if (s.sync === 'ok'){ est = T('ficha.sincronizada') + (s.sync_info && s.sync_info !== 'sincronizada' && s.sync_info !== T('ficha.sincronizada') ? ' · ' + s.sync_info : ''); cls = 'ok'; }
-    else if (s.sync === 'fora'){ est = T('ficha.fora') + ' · ' + (s.sync_info || ''); cls = 'fora'; }
+    else if (s.sync === 'ok'){ est = T('ficha.sincronizada') + (s.sync_info && s.sync_info !== 'sincronizada' && s.sync_info !== T('ficha.sincronizada') ? ' | ' + s.sync_info : ''); cls = 'ok'; }
+    else if (s.sync === 'fora'){ est = T('ficha.fora') + ' | ' + (s.sync_info || ''); cls = 'fora'; }
     else { est = ['srt', 'ass', 'ssa'].includes(s.formato) ? T('ficha.nao_verificada') : T('ficha.formato', {f: s.formato}); cls = 'nv'; }
     const bts = [];
     if (s.tipo === 'arquivo' && ['srt', 'ass', 'ssa'].includes(s.formato)) bts.push(`<button data-fa="verificar" data-l="${esc(s.caminho)}">${T(s.sync ? 'ficha.verificar_de_novo' : 'ficha.verificar')}</button>`);
@@ -470,25 +470,27 @@ function abrirFicha(id, manter){
     if (!aceitos.includes(s.idioma) && (s.formato === 'srt' || ['subrip', 'ass', 'mov_text'].includes(s.formato))) bts.push(`<button data-fa="traduzir" data-l="${esc(s.caminho)}">${T('ficha.traduzir_para', {idioma: esc(nomeIdioma(aceitos[0]))})}</button>`);
     if (s.tipo === 'queimada') bts.push(`<button data-fa="qtirar">${T('ficha.desmarcar')}</button>`);
     if (s.tipo === 'arquivo' && ['srt', 'ass', 'ssa'].includes(s.formato)) bts.push(`<button data-fa="editor" data-l="${esc(s.caminho)}">${T('ficha.abrir_se')}</button>`);
-    return `<div class="leg"><div class="n" title="${esc(s.caminho)}"><b>${esc(nomeIdioma(s.idioma))}</b> · ${esc(s.nome)}</div><div class="e ${cls}">${esc(est)}</div>
+    return `<div class="leg"><div class="n" title="${esc(s.caminho)}"><b>${esc(nomeIdioma(s.idioma))}</b> | ${esc(s.nome)}</div><div class="e ${cls}">${esc(est)}</div>
       ${bts.length ? `<div class="bts">${bts.join('')}</div>` : ''}</div>`;
   }).join('') || `<div class="e" style="color:var(--mute);font-size:15px">${T('ficha.sem_legendas')}</div>`;
   const info = [
     [T('ficha.diretor'), (f.diretores || []).join(', ')], [T('ficha.pais'), f.pais_nome], [T('ficha.idioma'), f.idioma_original ? nomeIdioma(f.idioma_original) + (f.idioma_estimado ? T('ficha.pelo_pais') : '') : ''],
-    [T('ficha.genero'), (f.generos || []).join(', ')], [T('ficha.qualidade'), f.qualidade + ' · ' + f.ext.toUpperCase()],
+    [T('ficha.genero'), (f.generos || []).join(', ')], [T('ficha.qualidade'), f.qualidade + ' | ' + f.ext.toUpperCase()],
     [T('ficha.duracao'), f.duracao ? T('ficha.min', {n: Math.round(f.duracao / 60)}) : ''], [T('ficha.tamanho'), T('ficha.gb', {n: (f.tamanho / 1073741824).toLocaleString(LOC, {minimumFractionDigits: 1, maximumFractionDigits: 1})})],
   ].filter(x => x[1]).map(([k, v]) => `<span>${k}: <b>${esc(v)}</b></span>`).join('');
   const rod = rodandoPor[f.video];
   fundo.innerHTML = `<div class="ficha ficha2" ${f.poster_url ? `style="--pst:url('${esc(f.poster_url)}')"` : ''}><button class="fechar" data-fa="fechar" title="${T('ficha.fechar_esc')}">×</button>
     <div><div class="pst">${f.poster_url ? `<img src="${esc(f.poster_url)}" alt="">` : ''}</div>
       <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
-        <button class="btn2" data-fa="posters" ${f.tmdb ? '' : 'disabled'}>${T('ficha.trocar_poster')}</button>
-        <button class="btn2" data-fa="corrigir">${T('ficha.corrigir')}</button>
         <button class="btn2" data-fa="letterboxd" ${f.tmdb ? '' : 'disabled'} title="${T('ficha.letterboxd_dica')}">${T('ficha.letterboxd')}</button>
+        ${cfg && cfg.letterboxd_usuario ? `<button class="btn2" data-fa="atividade" ${f.tmdb ? '' : 'disabled'} title="${T('lb.atividade_dica')}">${T('lb.atividade')}</button>` : ''}
+        <button class="btn2" data-fa="corrigir">${T('ficha.corrigir')}</button>
+        <button class="btn2" data-fa="posters" ${f.tmdb ? '' : 'disabled'}>${T('ficha.trocar_poster')}</button>
         <button class="btn2" data-fa="pasta">${T('ficha.pasta')}</button></div></div>
     <div><h2>${esc(f.titulo_exibir)} <span style="color:var(--mute);font-weight:400">(${esc(f.ano)})</span></h2>
-      <div class="orig" dir="auto">${esc([f.titulo_original, f.titulos && f.titulos.pt].filter((x, i, a) => x && x !== f.titulo_exibir && a.indexOf(x) === i).join(' · '))}${f.status === 'nacional' ? ' · ' + T('ficha.nacional', {pais: esc(nomePais(cfg && cfg.pais_nacional))}) : ''}
-        ${f.tmdb ? `<span style="color:var(--dim)"> · TMDB ${esc(f.tmdb)}${f.corrigido ? T('ficha.corrigido') : ''}</span>` : ''}</div>
+      <div class="orig" dir="auto">${[esc([f.titulo_original, f.titulos && f.titulos.pt].filter((x, i, a) => x && x !== f.titulo_exibir && a.indexOf(x) === i).join(' | ')),
+        f.status === 'nacional' ? T('ficha.nacional', {pais: esc(nomePais(cfg && cfg.pais_nacional))}) : '',
+        f.tmdb ? `<span style="color:var(--dim)">TMDB ${esc(f.tmdb)}${f.corrigido ? T('ficha.corrigido') : ''}</span>` : ''].filter(Boolean).join(' | ')}</div>
       <div id="fPainel">${painelHtml(f)}</div>
       <div class="info">${info}</div>
       ${f.sinopse ? `<div class="sinopse">${esc(f.sinopse)}</div>` : ''}
@@ -503,8 +505,14 @@ function abrirFicha(id, manter){
       ${f.status === 'ignorado' ? `<div class="leg-op"><span>${T('ficha.ignorada', {o_que: esc(SELO[f.pendencia])})}</span><div><button class="btn2" data-fa="voltar">${T('ficha.voltar')}</button></div></div>` : ''}
       <div class="msg" id="fMsg"></div>
       <div class="os" id="fOs">${osHtml(f)}</div></div></div>`;
+  if (nova && window.CCVoo) window.CCVoo.abrir(fundo);  // o pôster sai do cartão clicado e cresce até a ficha
 }
-function fecharFicha(){ const f = $('#fichaFundo'); if (f) f.remove(); fichaAberta = null; painel = null; }
+function fecharFicha(){
+  const f = $('#fichaFundo'); fichaAberta = null; painel = null;
+  if (!f) return;
+  f.removeAttribute('id');  // uma ficha nova pode abrir enquanto esta some
+  window.CCVoo ? window.CCVoo.fechar(f, () => f.remove()) : f.remove();
+}
 
 // painéis da ficha: corrigir correspondência (como no Plex) e trocar pôster
 let painel = null;
@@ -547,7 +555,7 @@ function osHtml(f){
   return `<div style="font-size:14px;color:var(--mute);margin-bottom:4px">${T('os.resultados', {n: rs.length})}</div>` +
     rs.slice(0, 40).map(r => `<div class="linha"><div><div class="n">${esc(r.release || r.nome)}</div>
       <div class="d"><span class="tag">${esc(nomeIdioma(r.idioma))}</span>${r.hash ? `<span class="tag bom">${T('os.bate')}</span>` : ''}${r.ia ? `<span class="tag ruim">${T('os.ia')}</span>` : ''}${r.deficientes ? `<span class="tag">${T('os.surdos')}</span>` : ''}
-      ${T('os.downloads', {n: r.downloads.toLocaleString(LOC)})}${r.fps ? ' · ' + r.fps + ' fps' : ''}${r.enviado ? ' · ' + esc(r.enviado) : ''}</div></div>
+      ${T('os.downloads', {n: r.downloads.toLocaleString(LOC)})}${r.fps ? ' | ' + r.fps + ' fps' : ''}${r.enviado ? ' | ' + esc(r.enviado) : ''}</div></div>
       <button class="mini" data-fa="baixar" data-file="${esc(r.file_id)}" data-lang="${esc(r.idioma)}">${T('os.baixar')}</button></div>`).join('');
 }
 
@@ -596,6 +604,7 @@ async function acaoFicha(e){
     i.click(); return;
   }
   if (a === 'letterboxd'){ await api('/api/abrir', {app: 'letterboxd', tmdb: f.tmdb}); return; }
+  if (a === 'atividade'){ const r = await api('/api/letterboxd', {acao: 'atividade', filme: {tmdb: f.tmdb}}); if (r && r.url) await api('/api/abrir', {letterboxd_uri: r.url}); return; }
   if (a === 'pasta') return api('/api/abrir', {caminho: f.video});
   if (a === 'editor'){ const r = await api('/api/abrir', {caminho: b.dataset.l, editor: true}); if (!r.ok) avisar(T('ficha.erro_se')); return; }
   if (a === 'verificar'){ await api('/api/biblioteca/acao', {acao: 'verificar', id: f.id, legenda: b.dataset.l}); msg(T('ficha.verif_fila')); }
@@ -642,7 +651,7 @@ function janelaAntigos(){
     <div class="lin" style="margin-bottom:8px"><label class="chk" style="margin:0"><input type="checkbox" id="aTodos" checked><span>${T('ant.todos')}</span></label></div>
     <div class="antigos">${entAntigos.map((p, i) => `<label class="ant"><input type="checkbox" data-ai="${i}" checked>
       <span class="ic">${ic[p.destino] || '📄'}</span><span class="nm" title="${esc(p.nome)}">${esc(p.nome)}</span>
-      <span class="d">${esc(p.destino)} · ${fmt(p.tamanho)}${p.quando ? ' · ' + new Date(p.quando * 1000).toLocaleDateString(LOC) : ''}</span></label>`).join('')}</div>
+      <span class="d">${esc(p.destino)} | ${fmt(p.tamanho)}${p.quando ? ' | ' + new Date(p.quando * 1000).toLocaleDateString(LOC) : ''}</span></label>`).join('')}</div>
     <div class="lin" style="margin-top:12px"><button class="btn2 forte" data-mover>${T('ant.mover')}</button><button class="mini" data-abrirdl>${T('ant.abrir')}</button></div></div>`;
   document.body.appendChild(f);
   f.addEventListener('click', async e => {
@@ -695,14 +704,14 @@ function blocoEntrada(){
   if (!ent) return '';
   const quando = t => new Date(t * 1000).toLocaleString(LOC, {dateStyle: 'short', timeStyle: 'short'});
   const tot = Object.values(ent.pastas || {}).reduce((n, l) => n + l.length, 0);
-  return `<details class="bloco" data-bloco="org-entrada" ${entAberta ? 'open' : ''}><summary>${T('org.entrada', {n: tot})} <span class="d" style="font-weight:400">· ${T(ent.ativo ? 'org.vigia_ligada' : 'org.vigia_desligada')}</span></summary>
+  return `<details class="bloco" data-bloco="org-entrada" ${entAberta ? 'open' : ''}><summary>${T('org.entrada', {n: tot})} <span class="d" style="font-weight:400">| ${T(ent.ativo ? 'org.vigia_ligada' : 'org.vigia_desligada')}</span></summary>
     <p style="color:var(--mute);font-size:15px;margin:8px 0">${T('ent.sub', {vigiar: esc(ent.vigiar), entrada: esc(ent.entrada)})} ${T('org.vigia_onde')}</p>
     <div class="lin" style="gap:8px;flex-wrap:wrap"><button class="btn2" data-ea="abrir">${T('ent.abrir')}</button>
       ${ent.pendentes_antigos.length ? `<span class="aviso-chave" style="padding:6px 10px">${T('ent.antigos', {n: ent.pendentes_antigos.length})}</span><button class="mini" data-ea="lista">${T('ent.ver_lista')}</button>` : ''}</div>
     <div class="pastas3" style="margin-top:12px">${Object.entries(ent.pastas).map(([n, l]) => `<div class="bloco"><h3>${esc(n)} (${l.length})</h3>
       ${l.length ? `<ul>${l.slice(0, 50).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<span style="color:var(--dim);font-size:14px">${T('ent.vazia')}</span>`}</div>`).join('')}</div>
     <h3 style="margin:14px 0 6px">${T('ent.movs')}</h3><div class="movs" data-bloco="ent-movs">${ent.movimentos.map(m => `<div class="linha">
-      <div><div>${esc(m.para.split(/[\\/]/).pop())}</div><div class="d">${esc(quando(m.quando))} · ${T('ent.para', {pasta: esc(m.para.split(/[\\/]/).slice(-2, -1)[0])})}</div></div>
+      <div><div>${esc(m.para.split(/[\\/]/).pop())}</div><div class="d">${esc(quando(m.quando))} | ${T('ent.para', {pasta: esc(m.para.split(/[\\/]/).slice(-2, -1)[0])})}</div></div>
       ${m.existe ? `<button class="mini" data-ea="desfazer" data-p="${esc(m.para)}">${T('ent.devolver')}</button>` : `<span class="d">${T('ent.saiu')}</span>`}</div>`).join('') ||
       `<div class="d">${T('ent.nada')}</div>`}</div></details>`;
 }
@@ -720,8 +729,8 @@ function itemOrg(it){
     ${it.poster_url ? `<img src="${esc(it.poster_url)}" alt="">` : '<div class="semimg"></div>'}
     <div class="otx"><div class="n">${it.tipo === 'legenda' ? T('org.legenda') : ''}<b>${esc(it.titulo || it.lido.titulo || it.nome)}</b> ${it.ano ? `<span style="color:var(--mute)">(${esc(it.ano)})</span>` : ''}
         <span class="tag ${cls}">${esc(rot)}</span>${it.na_biblioteca ? `<span class="tag">${T('org.na_bib')}</span>` : ''}${it.ja_existe ? `<span class="tag">${T('org.ja_existe')}</span>` : ''}</div>
-      <div class="d" title="${esc(it.video)}">${T('org.arquivo', {nome: esc(it.nome)})}${it.diretor ? ' · ' + esc(it.diretor) : ''} · ${esc(it.como || '')}</div>
-      ${it.destino ? `<div class="d dest">${T(it.modo === 'link' ? 'org.link' : it.tipo === 'legenda' ? 'org.vai' : 'org.move')}${esc(curto(it.destino))}</div>` : ''}
+      <div class="d" title="${esc(it.video)}">${T('org.arquivo', {nome: esc(it.nome)})}${it.diretor ? ' | ' + esc(it.diretor) : ''} | ${esc(it.como || '')}</div>
+      ${it.destino ? `<div class="d dest">${T(it.tipo === 'legenda' ? 'org.vai' : 'org.move')}${esc(curto(it.destino))}</div>` : ''}
       ${leg ? `<div class="d">${T('org.leva', {legs: leg})}</div>` : ''}
       ${corr ? corrigirOrgHtml() : ''}${orgParear && orgParear.video === it.video ? parearOrgHtml() : ''}</div>
     <div class="obts">${it.tipo === 'legenda' ? `<button class="mini" data-oa="parear">${T('org.escolher_filme')}</button>` :
@@ -780,7 +789,7 @@ function desenharOrg(){
       <div class="lin" style="margin-top:8px;gap:10px;flex-wrap:wrap">
         <label class="campo-mini">${T('org.modelo')} <select id="oModelo">${ORG_MODELOS.map(([v, k]) => `<option value="${esc(v)}" ${org.estrutura === v ? 'selected' : ''}>${T(k)}</option>`).join('')}
           <option value="*" ${ORG_MODELOS.some(([v]) => v === org.estrutura) ? '' : 'selected'}>${T('org.mod_pers')}</option></select></label>
-        <label class="campo-mini">${T('org.add_nivel')} <select id="oNivel"><option value="">${T('org.escolha')}</option>${Object.entries(org.tokens).map(([k, v]) => `<option value="${k}">${esc(v)} · {${k}}</option>`).join('')}</select></label></div>
+        <label class="campo-mini">${T('org.add_nivel')} <select id="oNivel"><option value="">${T('org.escolha')}</option>${Object.entries(org.tokens).map(([k, v]) => `<option value="${k}">${esc(v)} | {${k}}</option>`).join('')}</select></label></div>
       <div class="previa" id="oPrev">${(orgPrevia || []).map(x => `<div>${esc(x)}</div>`).join('')}</div></div>
     <div class="bloco" data-bloco="org-reorg"><h3>${T('org.reorg')}</h3>
       <p style="color:var(--mute);font-size:15px;margin:0 0 8px">${T('org.reorg_txt')}</p>
@@ -792,12 +801,11 @@ function desenharOrg(){
     <details class="bloco" data-bloco="org-origens" ${orgAvancado ? 'open' : ''}><summary>${T('org.avancado')}</summary>
       <p style="color:var(--mute);font-size:15px;margin:8px 0">${T('org.avancado_txt')}</p>
       ${org.origens.map((o, i) => `<div class="lin" style="margin-bottom:8px"><label class="liga" style="margin:0"><input type="checkbox" data-oativo="${i}" ${o.ativo !== false ? 'checked' : ''}> ${T('org.ativa')}</label><input type="text" data-oorig="${i}" value="${esc(o.pasta)}">
-        <select data-omodo="${i}"><option value="mover" ${o.modo === 'mover' ? 'selected' : ''}>${T('org.mover')}</option><option value="link" ${o.modo === 'link' ? 'selected' : ''}>${T('org.criar_link')}</option></select>
         <button class="mini" data-oa="tirarOrig" data-i="${i}">${T('org.tirar')}</button></div>`).join('')}
       <div class="lin" style="margin:12px 0"><button class="btn2" data-oa="addOrig">${T('org.add')}</button><button class="btn2 forte" data-oa="salvarOrig">${T('cfg.salvar')}</button></div>
       <small style="color:var(--dim)">${T('org.soltas')}</small></details>
     ${org.historico.length ? `<div class="bloco" data-bloco="org-hist"><h3>${T('org.historico')}</h3><div class="movs">${org.historico.map(h => `<div class="linha">
-      <div><div>${esc(h.titulo)}</div><div class="d">${esc(quando(h.quando))} · ${T('org.operacoes', {n: h.n})}</div></div>
+      <div><div>${esc(h.titulo)}</div><div class="d">${esc(quando(h.quando))} | ${T('org.operacoes', {n: h.n})}</div></div>
       ${h.desfeito ? `<span class="d">${T('org.desfeito')}</span>` : `<button class="mini" data-oa="desfazer" data-l="${esc(h.id)}">${T('car.desfazer')}</button>`}</div>`).join('')}</div></div>` : ''}`;
   aplicarOrdens();
   if (!orgPrevia) atualizarPrevia();
@@ -853,8 +861,7 @@ el.addEventListener('click', async e => {
   }
   if (a === 'organizar'){
     const its = org.itens.filter(x => orgMarcados.has(x.video));
-    const links = its.filter(x => x.modo === 'link').length;
-    if (!await perguntar(T('org.perg', {n: its.length}) + (links ? '\n' + T('org.perg_links', {n: links}) : '') + '\n' + T('org.perg_desfazer'))) return;
+    if (!await perguntar(T('org.perg', {n: its.length}) + '\n' + T('org.perg_desfazer'))) return;
     const r = await api('/api/organizar', {acao: 'organizar', videos: its.map(x => x.video)});
     if (r.erro) return avisar(r.erro);
     orgMarcados = null; vigiarFila(); return;
@@ -876,7 +883,7 @@ el.addEventListener('click', async e => {
   if (a === 'google'){ const q = [it.lido.titulo || it.nome, it.lido.ano].filter(Boolean).join(' '); return api('/api/abrir', {google: T('org.google_q', {titulo: q})}); }
   if (a === 'excluir'){
     const pasta = it.video.slice(it.origem.length).replace(/^[\\/]/, '').split(/[\\/]/).length > 1;
-    const msg = T('org.excluir_perg', {nome: it.nome}) + (pasta ? '\n' + T('org.excluir_pasta') : '') + (it.modo === 'link' ? '\n\n' + T('org.excluir_link') : '');
+    const msg = T('org.excluir_perg', {nome: it.nome}) + (pasta ? '\n' + T('org.excluir_pasta') : '');
     if (!await perguntar(msg)) return;
     const r = await api('/api/organizar', {acao: 'excluir', videos: [it.video]});
     if (r.erros && r.erros.length) avisar(r.erros.join('\n'));
@@ -900,7 +907,6 @@ el.addEventListener('click', async e => {
 function guardarOrigensTela(){
   el.querySelectorAll('[data-oativo]').forEach(i => { org.origens[+i.dataset.oativo].ativo = i.checked; });
   el.querySelectorAll('[data-oorig]').forEach(i => { org.origens[+i.dataset.oorig].pasta = i.value; });
-  el.querySelectorAll('[data-omodo]').forEach(i => { org.origens[+i.dataset.omodo].modo = i.value; });
 }
 
 // ------------------------------------------------------------ Configurações
@@ -919,10 +925,10 @@ async function desenharConfig(){
   el.innerHTML = `<div class="cab"><div class="tit"><h2 data-txt="cfg.titulo">${T('cfg.titulo')}</h2>
     <p class="sub">${T('cfg.sub')}</p></div>
     <div class="acoes"><button class="btn2" id="cAssist">${T('cfg.assistente')}</button></div></div>
-    <div class="cfg-indice" role="navigation" data-bloco="cfg-indice">${[['tema', 'cfg.tema'], ['pastas', 'cfg.pastas'], ['vigia', 'cfg.vigia'], ['idiomas', 'cfg.idiomas_curto'], ['chaves', 'cfg.chaves'],
-      ['titulos', 'cfg.titulos'], ['tradutor', 'cfg.tradutor']].map(([b, k]) => `<button data-irbloco="cfg-${b}">${T(k)}</button>`).join('')}</div>
+    <div class="cfg-indice" role="navigation" data-bloco="cfg-indice"><div class="seg" data-seg="cfg">${[['tema', 'cfg.tema'], ['pastas', 'cfg.pastas'], ['vigia', 'cfg.vigia'], ['idiomas', 'cfg.idiomas_curto'], ['chaves', 'cfg.chaves'],
+      ['titulos', 'cfg.titulos'], ['tradutor', 'cfg.tradutor']].map(([b, k]) => `<button data-irbloco="cfg-${b}" class="${b === 'tema' ? 'on' : ''}">${T(k)}</button>`).join('')}</div></div>
     <div class="bloco" data-bloco="cfg-tema"><h3>${T('cfg.tema')}</h3><div class="temas">${TEMAS.map(([v, n]) =>
-      `<button class="tema ${(layout.tema || '') === v ? 'on' : ''}" data-escolher-tema="${v}"><span class="amostra" data-amostra="${v || 'cinema'}"><i></i><i></i><i></i></span>${n}</button>`).join('')}</div>
+      `<button class="tema ${(layout.tema || '') === v ? 'on' : ''}" data-escolher-tema="${v}">${miniTema(v)}<span>${n}</span></button>`).join('')}</div>
 </div>
     ${window.Ingrid ? window.Ingrid.blocoConfig() : ''}
     <div class="bloco" data-bloco="cfg-pastas"><h3>${T('cfg.pastas')}</h3>
@@ -999,11 +1005,27 @@ async function desenharModelo(){
         <button class="btn2 forte" data-modelo-baixar>${T('mod.baixar')}</button></div>`);
   if (tf) modeloT = setTimeout(desenharModelo, 1000);
 }
+// índice de Configurações: a pílula acompanha a seção que está na tela (e vai direto para a clicada)
+let indiceFixo = 0;
+function marcarIndice(bloco, segurar){
+  if (segurar) indiceFixo = Date.now() + segurar;
+  el.querySelectorAll('.cfg-indice [data-irbloco]').forEach(b => b.classList.toggle('on', b.dataset.irbloco === bloco));
+}
+document.addEventListener('scroll', e => {
+  if (CC.vista !== 'config' || Date.now() < indiceFixo || !e.target.querySelector) return;
+  const ind = el.querySelector('.cfg-indice'); if (!ind) return;
+  const linha = ind.getBoundingClientRect().bottom + 40;
+  let atual = 'cfg-tema';
+  ind.querySelectorAll('[data-irbloco]').forEach(b => { const n = el.querySelector(`[data-bloco="${b.dataset.irbloco}"]`); if (n && n.getBoundingClientRect().top <= linha) atual = b.dataset.irbloco; });
+  if (e.target.scrollTop + e.target.clientHeight >= e.target.scrollHeight - 4){ const ult = [...ind.querySelectorAll('[data-irbloco]')].pop(); if (ult) atual = ult.dataset.irbloco; }
+  const on = ind.querySelector('.on'); if (!on || on.dataset.irbloco !== atual) marcarIndice(atual);
+}, true);
 el.addEventListener('click', async e => {
   if (CC.vista !== 'config') return;
   const t = e.target;
   const ir = t.closest('[data-irbloco]');
-  if (ir){ const n = el.querySelector(`[data-bloco="${ir.dataset.irbloco}"]`); if (n) n.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
+  if (ir){ const n = el.querySelector(`[data-bloco="${ir.dataset.irbloco}"]`); marcarIndice(ir.dataset.irbloco, 900);
+    if (n) n.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
   if (t.closest('[data-modelo-baixar]')){ await api('/api/complementos', {}); return desenharModelo(); }
   const mc = t.closest('[data-modelo-cancelar]');
   if (mc){ await api('/api/cancelar', {id: mc.dataset.modeloCancelar}); modeloT = setTimeout(desenharModelo, 800); return; }
@@ -1057,7 +1079,11 @@ function migrarLayout(){ layout = {tema: layout.tema || ''}; }
 
 const TEMAS = [['', T('tema.cinema')], ['cinemateca', T('tema.cinemateca')], ['escuro', T('tema.escuro')], ['papel', T('tema.papel')],
   ['mosfilm', 'Mosfilm'], ['technicolor', 'Technicolor'], ['noir', 'Noir'], ['giallo', 'Giallo'], ['neon', 'Neon'],
-  ['budapeste', 'O Grande Hotel Budapeste'], ['twinpeaks', 'The Black Lodge'], ['swan', 'The Swan']];
+  ['budapeste', 'Wes Anderson'], ['twinpeaks', 'The Black Lodge'], ['swan', 'The Swan']];
+// miniatura do tema: uma janelinha do app nas cores dele (menu, título, cartão e botão); os temas com imagem
+// ganham um pedaço dela (temas-imagens.css). A paleta vem de [data-mini="<tema>"], a mesma do tema de verdade.
+const miniTema = v => `<span class="mini-tema" data-mini="${v || 'cinema'}" aria-hidden="true"><i class="m-lado"></i><i class="m-tit"></i><i class="m-txt"></i><i class="m-card"></i><i class="m-bt"></i></span>`;
+window.CCMiniTema = miniTema;
 function aplicarLayout(){
   const tema = new URLSearchParams(location.search).get('tema') ?? layout.tema;  // ?tema=... só para ver, sem salvar
   const raiz = document.documentElement;

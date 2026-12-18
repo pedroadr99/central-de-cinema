@@ -106,7 +106,7 @@ function blocoConexao(){
         <small>${T('plex.esperando')}</small></div>` :
       `<button class="btn2 forte" data-px="conectar">${T('plex.conectar')}</button>`}</div>`;
   return `<div class="bloco plex-ok"><div class="lin" style="justify-content:space-between;flex-wrap:wrap">
-      <div><span class="tag bom">${T('plex.conectado')}</span> <b>${esc(st.nome || 'Plex Media Server')}</b> <span class="d">· ${esc(st.versao || '')}</span></div>
+      <div><span class="tag bom">${T('plex.conectado')}</span> <b>${esc(st.nome || 'Plex Media Server')}</b> <span class="d">| ${esc(st.versao || '')}</span></div>
       <button class="mini" data-px="desconectar">${T('plex.desconectar')}</button></div>
     <label class="liga" style="margin-top:10px"><input type="checkbox" id="pxAuto" ${st.auto ? 'checked' : ''}> ${T('plex.auto')}</label>
     <label class="campo-mini" style="margin-top:10px">${T('plex.titulos')} <select id="pxTitulos">${[['plex', 'plex.t_plex'], ['kinoglaz', 'plex.t_kinoglaz'], ['original', 'plex.t_original']].map(([v, k]) =>
@@ -128,7 +128,7 @@ const nFilmes = n => T(Number(n) === 1 ? 'plex.n_filme_1' : 'plex.n_filmes', {n}
 function cartaoCol(c){
   return `<button class="plex-col ${aberta === c.id ? 'on' : ''}" data-col="${esc(c.id)}">
     ${c.capa ? `<img src="${esc(c.capa)}" alt="" loading="lazy">` : '<div class="semimg"></div>'}
-    <b>${esc(c.titulo)}</b><span class="d">${nFilmes(c.n)} · ${T(c.inteligente ? 'plex.automatica' : 'plex.manual_curto')}${c.inicio ? ' · ' + T('plex.no_inicio') : ''}</span></button>`;
+    <b>${esc(c.titulo)}</b><span class="d">${nFilmes(c.n)} | ${T(c.inteligente ? 'plex.automatica' : 'plex.manual_curto')}${c.inicio ? ' | ' + T('plex.no_inicio') : ''}</span></button>`;
 }
 function opcoesPais(c){
   const auto = c.pais ? '' : codigoDe(c);
@@ -156,7 +156,7 @@ function painelCol(){
     ${busca ? blocoBusca(false) : ''}
     <div class="plex-filmes">${itens == null ? `<p class="d">${T('ficha.buscando')}</p>` : itens.length ? itens.map(f => `<div class="plex-filme">
       ${f.capa ? `<img src="${esc(f.capa)}" alt="" loading="lazy">` : '<div class="semimg"></div>'}
-      <b title="${esc(f.titulo)}${f.titulo_plex && f.titulo_plex !== f.titulo ? ' · Plex: ' + esc(f.titulo_plex) : ''}">${esc(f.titulo)}</b><span class="d" title="${esc(f.paises.join(', '))}">${esc(f.ano)}${f.paises.length ? ' · ' + f.paises.map(esc).join(', ') : ''}</span>
+      <b title="${esc(f.titulo)}${f.titulo_plex && f.titulo_plex !== f.titulo ? ' | Plex: ' + esc(f.titulo_plex) : ''}">${esc(f.titulo)}</b><span class="d" title="${esc(f.paises.join(', '))}">${esc(f.ano)}${f.paises.length ? ' | ' + f.paises.map(esc).join(', ') : ''}</span>
       <div class="pf-bts"><button class="mini" data-px="capaFilme" data-f="${esc(f.id)}" title="${esc(T('plex.usar_capa_dica'))}">${T('plex.usar_capa')}</button>
       ${c.inteligente ? '' : `<button class="mini" data-px="tirar" data-f="${esc(f.id)}" title="${esc(T('plex.tirar_dica'))}">×</button>`}</div></div>`).join('') :
       `<p class="d">${T('plex.vazia')}</p>`}</div></div>`;

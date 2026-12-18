@@ -274,10 +274,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--lamp);flex:none}
 .campo-mini{white-space:nowrap} .campo-mini select{width:auto;min-width:200px}
 .plex-aviso a.btn2{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);box-sizing:border-box;min-height:42px;line-height:1.2}
 /* Biblioteca: subabas e Quero ver (Letterboxd) */
-.abas-bib{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 16px;min-height:62px;align-items:flex-end;box-sizing:border-box}  /* a linha fica abaixo dos botões fixos do topo (tema, Fila, Tutorial) */
-.abas-bib button{all:unset;cursor:pointer;padding:10px 16px;font-weight:600;font-size:15px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
-.abas-bib button.on{color:var(--ink);border-bottom-color:var(--lamp)}
-.abas-bib button:hover{color:var(--ink)}
+.abas-bib{display:flex;gap:4px;margin:0 0 16px;min-height:62px;align-items:center;box-sizing:border-box}  /* a linha fica abaixo dos botões fixos do topo (tema, Fila, Tutorial) */
 .lb-passos{margin:0 0 12px 18px;padding:0;line-height:1.7}
 .lb-listas{margin:6px 0 12px}
 .lb-listas .chip b{margin-left:4px;opacity:.7}
@@ -330,16 +327,15 @@ div.lb-cont{cursor:default}
 /* 2.0: listas suspensas com o visual do app (web/listas.js), em todos os temas */
 select{appearance:none;-webkit-appearance:none;padding-right:34px!important;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%)!important;background-position:calc(100% - 17px) 52%,calc(100% - 12px) 52%!important;background-size:5px 5px,5px 5px!important;background-repeat:no-repeat!important;cursor:pointer}
 select.kg-aberta,input.kg-aberta{border-color:var(--lamp)!important;outline:none}
-.kg-lista{position:fixed;z-index:200;background:var(--side,var(--panel));border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.45);overflow:auto;padding:5px;font-size:14px;color:var(--ink)}
-.kg-item{padding:8px 11px;border-radius:7px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:2px solid transparent}
+.kg-lista{position:fixed;z-index:200}  /* o visual fica em redesign.css (.kg-lista, .kg-pop) */
+.kg-item{padding:8px 11px;border-radius:7px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kg-item small{color:var(--mute);margin-left:8px;font-size:12px}
 .kg-item.foco{background:var(--panel2);color:var(--ink)}
-.kg-item.sel{color:var(--lamp);font-weight:600;border-left-color:var(--lamp)}
+.kg-item.sel{font-weight:600}
 .kg-item.desab{opacity:.45;cursor:default}
 .kg-grupo{padding:8px 11px 4px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
 .lb-filtros select{width:auto!important;max-width:none!important;min-width:200px}
 /* 2.0: índice das Configurações, como as subabas da Biblioteca */
-.cfg-indice{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin:0 0 18px;position:sticky;top:0;z-index:5;background:var(--bg);padding-top:4px}
-.cfg-indice button{all:unset;cursor:pointer;padding:10px 14px;font-weight:600;font-size:14.5px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
-.cfg-indice button:hover{color:var(--ink);border-bottom-color:var(--lamp)}
+.cfg-indice{position:sticky;top:-22px;z-index:5;margin:0 0 18px;padding:26px 0 12px;background:var(--bg);box-shadow:0 1px 0 var(--line),0 12px 18px -14px rgba(0,0,0,.6)}  /* top negativo = o recuo da coluna: nada aparece por cima ao rolar */
+.cfg-indice .seg{overflow-x:auto;scrollbar-width:none}
 [data-bloco^="cfg-"]{scroll-margin-top:64px}

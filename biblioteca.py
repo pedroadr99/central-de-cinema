@@ -346,6 +346,10 @@ def config_publica():
     except Exception:
         pass
     pub.setdefault("estrutura", "{pais}")
+    # figurinos da Ingrid por tema: pastas web/ingrid/<tema>/ com as imagens (ingrid.js escolhe pela do tema)
+    pub["ingrid_conjuntos"] = sorted(p.name for p in (CENTRAL / "web" / "ingrid").glob("*") if (p / "feliz.webp").exists())
+    # usuário do Letterboxd (do .zip importado): as fichas mostram "Minha atividade no Letterboxd" em todos os filmes
+    pub["letterboxd_usuario"] = (ler_json(DADOS / "letterboxd.json", {}) or {}).get("usuario") or ""
     return pub
 
 

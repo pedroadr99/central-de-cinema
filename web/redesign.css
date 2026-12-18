@@ -18,7 +18,7 @@
 }
 :root[data-tema]:not([data-tema="escuro"],[data-tema="papel"]){--marca-tam:24px;--titulo-escala:.8}
 /* Noir: preto e branco, vermelho de claquete; pôsteres em preto e branco até passar o mouse */
-:root[data-tema="noir"]{
+:root[data-tema="noir"],[data-mini="noir"]{
   --bg:#0a0a0a;--side:#0f0f0f;--panel:#151515;--panel2:#1e1e1e;--line:#2c2c2c;
   --ink:#f3f0e9;--mute:#b4afa5;--dim:#7c776f;--seat:#d32f2b;--lamp:#f3f0e9;--ok:#86d9a6;--bad:#ff7d73;--roxo:#c9b8ff;
   --on-seat:#fff;--on-lamp:#0a0a0a;
@@ -31,7 +31,7 @@
 :root[data-tema="noir"] .card:hover img{filter:none}
 
 /* Cinema (Claro), id cinemateca: papel creme, tinta preta, vermelho de catálogo, títulos com serifa */
-:root[data-tema="cinemateca"]{
+:root[data-tema="cinemateca"],[data-mini="cinemateca"]{
   --bg:#f3eee4;--side:#ebe4d6;--panel:#fffdf8;--panel2:#f1ebdf;--line:#ddd3c2;
   --ink:#191611;--mute:#5d5548;--dim:#8d8475;--seat:#a8231b;--lamp:#a8231b;--ok:#2d7a4b;--bad:#c2372b;--roxo:#6a4c9c;
   --on-seat:#fff;--on-lamp:#fff;
@@ -44,7 +44,7 @@
 }
 
 /* Giallo: thriller italiano dos anos 60 e 70. Preto, amarelo das capas de livro de bolso e vermelho sangue */
-:root[data-tema="giallo"]{
+:root[data-tema="giallo"],[data-mini="giallo"]{
   --bg:#0c0a07;--side:#110e09;--panel:#19150e;--panel2:#231d13;--line:#3e3320;
   --ink:#f8f1dc;--mute:#d2c6a2;--dim:#9a8e6c;--seat:#c8102e;--lamp:#f5c518;--ok:#9be3a0;--bad:#ff6b6b;--roxo:#d9b8ff;
   --on-seat:#fff;--on-lamp:#0c0a07;
@@ -57,7 +57,7 @@
 :root[data-tema="giallo"] .card:hover img{filter:saturate(1.25) contrast(1.05)}
 
 /* Mosfilm: vermelho da União Soviética, menu preto, dourado da foice e do martelo. Logo do estúdio em temas-imagens.css */
-:root[data-tema="mosfilm"]{
+:root[data-tema="mosfilm"],[data-mini="mosfilm"]{
   --bg:#b8140e;--side:#160404;--panel:#9c100b;--panel2:#850d09;--line:#d6493e;
   --ink:#fff3e0;--mute:#f6cfc2;--dim:#dca196;--seat:#f2c230;--lamp:#f2c230;--ok:#b9f5c0;--bad:#ffe36e;--roxo:#ffd9f0;
   --on-seat:#1a0505;--on-lamp:#1a0505;
@@ -70,7 +70,7 @@
 :root[data-tema="mosfilm"] .card:hover img{filter:none}
 
 /* The Swan (Lost): terminal de fósforo verde da estação Dharma. Imagens e o cursor dos campos em temas-imagens.css */
-:root[data-tema="swan"]{
+:root[data-tema="swan"],[data-mini="swan"]{
   --bg:#000;--side:#000;--panel:#050605;--panel2:#0a0c0a;--line:#183a21;
   --ink:#c9ffd6;--mute:#7fd498;--dim:#4f8a5f;--seat:#2fd35a;--lamp:#3bff6e;--ok:#3bff6e;--bad:#ff3b2f;--roxo:#b9ffcf;
   --on-seat:#021006;--on-lamp:#021006;
@@ -81,7 +81,7 @@
 :root[data-tema="swan"] :is(.form h2,.cab h2,.fila h2,.fx-tit h2){text-shadow:0 0 8px rgba(59,255,110,.55)}
 
 /* Technicolor: as três cores puras do processo (vermelho, amarelo, azul) sobre um índigo profundo */
-:root[data-tema="technicolor"]{
+:root[data-tema="technicolor"],[data-mini="technicolor"]{
   --bg:#13082f;--side:#0e0624;--panel:#1d0f46;--panel2:#271657;--line:#45308f;
   --ink:#fff6e8;--mute:#dcccf3;--dim:#a998cc;--seat:#ec1030;--lamp:#ffd21a;--ok:#22d68c;--bad:#ff6b7d;--roxo:#ffb3f0;
   --on-seat:#fff;--on-lamp:#13082f;
@@ -95,7 +95,7 @@
 :root[data-tema="technicolor"] .card:hover .cap{box-shadow:0 0 0 2px #ffd21a,0 10px 30px rgba(236,16,48,.45)}
 
 /* Neon: neo-noir dos anos 80. Azul-noite, magenta e ciano; títulos com brilho de letreiro */
-:root[data-tema="neon"]{
+:root[data-tema="neon"],[data-mini="neon"]{
   --bg:#0b0d1a;--side:#080a14;--panel:#11142a;--panel2:#181c36;--line:#2a2f55;
   --ink:#e6f3ff;--mute:#a9b5d3;--dim:#7884a6;--seat:#ff2e88;--lamp:#2de2e6;--ok:#7cf0b5;--bad:#ff7b9c;--roxo:#c9a8ff;
   --on-seat:#fff;--on-lamp:#0b0d1a;
@@ -111,7 +111,7 @@
 
 /* ---------------- temas de filmes e séries */
 /* O Grande Hotel Budapeste (Wes Anderson). Rosa da caixa da Mendl's, roxo do uniforme do mensageiro, vermelho do elevador (claro) */
-:root[data-tema="budapeste"]{
+:root[data-tema="budapeste"],[data-mini="budapeste"]{
   --bg:#f3c6cc;--side:#ebb3bd;--panel:#fbe4e7;--panel2:#f0ccd2;--line:#d79aa7;--ink:#3a1c3e;--mute:#6b4767;--dim:#8f6b8a;--seat:#5b2a6e;--lamp:#b8312f;--ok:#2e6b4f;--bad:#b8312f;--roxo:#5b2a6e;--on-seat:#fff;--on-lamp:#fff;--grad:linear-gradient(180deg,#ebb3bd,#f3c6cc 220px);--sombra:0 1px 2px rgba(40,20,40,.07),0 6px 18px rgba(40,20,40,.06);--sombra-alta:0 2px 4px rgba(40,20,40,.09),0 14px 34px rgba(40,20,40,.14);--log:#f0ccd2;--log-ink:#3a1c3e;
   --fonte-marca:"Futura","Century Gothic","Avenir Next",sans-serif;--marca-caixa:uppercase;--marca-esp:.14em;--marca-peso:700;
   --fonte-titulo:"Futura","Century Gothic","Avenir Next",sans-serif;--titulo-caixa:uppercase;--titulo-esp:.12em;--titulo-peso:700;
@@ -119,7 +119,7 @@
 :root[data-tema="budapeste"] .card img{filter:saturate(1.1) sepia(.12)}
 
 /* Twin Peaks (Lynch): a Sala Vermelha. Cortina em dobras, preto e creme */
-:root[data-tema="twinpeaks"]{
+:root[data-tema="twinpeaks"],[data-mini="twinpeaks"]{
   --bg:#3d0508;--side:#140304;--panel:#1c0506;--panel2:#2a0709;--line:#5e1418;--ink:#f4ece2;--mute:#d8c2b8;--dim:#a88e86;--seat:#d3202a;--lamp:#f4ece2;--ok:#8fe3b4;--bad:#ffa3ab;--roxo:#dcc2ff;--on-seat:#fff;--on-lamp:#140304;--grad:linear-gradient(180deg,rgba(0,0,0,.25),transparent 40%,rgba(0,0,0,.45)),repeating-linear-gradient(90deg,#3a0407 0,#560a0e 38px,#3a0407 76px);--log:#0c0202;
   --fonte-marca:"Sitka Display",Didot,"Bodoni 72",Georgia,serif;--marca-caixa:uppercase;--marca-esp:.12em;--marca-peso:700;
   --fonte-titulo:"Sitka Display",Didot,"Bodoni 72",Georgia,serif;--titulo-caixa:none;--titulo-esp:0;--titulo-peso:700;
@@ -127,7 +127,7 @@
 :root[data-tema="twinpeaks"] .card img{filter:contrast(1.1) saturate(.9)}
 
 /* amostras dos temas novos (Configurações e seletor do topo) */
-.amostra[data-amostra="escuro"] i:nth-child(1){background:#0a1120}.amostra[data-amostra="escuro"] i:nth-child(2){background:#263a5c}.amostra[data-amostra="escuro"] i:nth-child(3){background:#cfe0ff}
+.amostra[data-amostra="escuro"] i:nth-child(1){background:#05070c}.amostra[data-amostra="escuro"] i:nth-child(2){background:#1f2a3c}.amostra[data-amostra="escuro"] i:nth-child(3){background:#cfe0ff}
 .amostra[data-amostra="noir"] i:nth-child(1){background:#0a0a0a}.amostra[data-amostra="noir"] i:nth-child(2){background:#8a8a8a}.amostra[data-amostra="noir"] i:nth-child(3){background:#f3f0e9}
 .amostra[data-amostra="giallo"] i:nth-child(1){background:#0c0a07}.amostra[data-amostra="giallo"] i:nth-child(2){background:#f5c518}.amostra[data-amostra="giallo"] i:nth-child(3){background:#c8102e}
 .amostra[data-amostra="mosfilm"] i:nth-child(1){background:#b8140e;flex:4}.amostra[data-amostra="mosfilm"] i:nth-child(2){background:#f2c230}.amostra[data-amostra="mosfilm"] i:nth-child(3){display:none}
@@ -154,6 +154,10 @@ main.largo{grid-template-columns:236px minmax(0,1fr)}
 .nav-marca{padding:0 14px 10px;flex:none}
 /* sem filete sob o nome: o logotipo já identifica o app (pedido do Pedro, dez/2026) */
 /* logotipo Kinoglaz: some quando a pessoa dá outro nome ao app no modo de edição */
+.nav-marca .logo-k .logo-cir{display:none;font:800 66px "Sofia Sans Condensada","Arial Narrow",sans-serif;fill:var(--ink)}
+/* Mosfilm: o nome em cirílico, em letras de cartaz soviético */
+:root[data-tema="mosfilm"] .nav-marca .logo-k .logo-cir{display:inline}
+:root[data-tema="mosfilm"] .nav-marca .logo-k path[transform]{display:none}
 .nav-marca .logo-k{display:none;height:44px;width:auto;max-width:100%;overflow:visible}
 body:not(.editando) .nav-marca.padrao .logo-k{display:block}
 body:not(.editando) .nav-marca.padrao h1.marca{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -201,13 +205,10 @@ main:not(.largo)>.fila{background:var(--side);padding:84px 28px 40px}
 .movs .linha{font-size:15px}.movs .linha .d{font-size:14px}
 
 /* seletor de tema */
-#temaPop{position:fixed;z-index:70;width:290px;background:var(--side);border:1px solid var(--line);border-radius:8px;padding:8px;box-shadow:var(--sombra-alta);display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 80px);overflow:auto}
+#temaPop{position:fixed;z-index:70;width:300px;max-height:calc(100vh - 80px)}
 #temaPop .tp-tit{display:none}
-#temaPop button{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;text-align:left;background:none;border:0;border-radius:6px;padding:7px 8px;color:var(--ink);font-size:16px}
-#temaPop button:hover{background:var(--panel2)}
-#temaPop button.on{background:var(--panel2);font-weight:700}
-#temaPop button.on::after{content:"✓";font-weight:700}
-#temaPop .amostra{height:26px;border-radius:4px}
+#temaPop button{box-sizing:border-box;display:grid;grid-template-columns:64px 1fr 18px;gap:12px;align-items:center;width:100%;cursor:pointer;text-align:left;font:inherit;font-size:15px;box-shadow:none;transform:none}
+#temaPop .mini-tema{width:64px;height:40px}
 #temaPop .tp-pe{border-top:1px solid var(--line);margin-top:6px;padding:8px 8px 4px;font-size:14px;color:var(--mute)}
 #temaPop .tp-pe a{color:var(--ink);cursor:pointer;text-decoration:underline}
 
@@ -251,8 +252,13 @@ details.guia summary,details.guia li,.ing-nota,.bloco li{font-size:15px}.tag{fon
 
 /* ================================================================ Fila: coluna nas ferramentas, gaveta nas telas largas */
 main.largo>.largura{border:0}
-main.largo>.fila{position:fixed;top:0;right:0;bottom:0;width:min(420px,94vw);z-index:40;background:var(--side);border-left:1px solid var(--line);box-shadow:var(--sombra-alta);transform:translateX(104%);visibility:hidden;transition:transform .25s cubic-bezier(.2,.7,.3,1),visibility 0s .25s}
-body.fila-aberta main.largo>.fila{transform:none;visibility:visible;transition:transform .25s cubic-bezier(.2,.7,.3,1)}
+main.largo>.fila{position:fixed;top:0;right:0;bottom:0;width:min(420px,94vw);z-index:40;background:var(--side);border-left:1px solid var(--line);box-shadow:var(--sombra-alta);transform:translateX(104%);visibility:hidden;transition:transform .4s cubic-bezier(.32,.72,0,1),box-shadow .4s,visibility 0s .4s}
+body.fila-aberta main.largo>.fila{transform:none;visibility:visible;box-shadow:-30px 0 80px rgba(0,0,0,.45);transition:transform .55s cubic-bezier(.32,.72,0,1),box-shadow .55s}
+/* gaveta da Fila: as tarefas entram uma depois da outra, deslizando junto */
+body.fila-abrindo main.largo>.fila .job{animation:filaEntra .5s cubic-bezier(.32,.72,0,1) both}
+body.fila-abrindo main.largo>.fila .job:nth-child(2){animation-delay:.03s}body.fila-abrindo main.largo>.fila .job:nth-child(3){animation-delay:.06s}
+body.fila-abrindo main.largo>.fila .job:nth-child(4){animation-delay:.09s}body.fila-abrindo main.largo>.fila .job:nth-child(n+5){animation-delay:.12s}
+@keyframes filaEntra{from{opacity:0;transform:translateX(28px)}}
 .fila .fila-x{display:none;font-size:20px;line-height:1;padding:0 12px}
 main.largo>.fila .fila-x{display:inline-block}
 .fila.destaque{animation:destaque 1s}
@@ -264,13 +270,13 @@ main[data-vista="biblioteca"]>.largura{padding:0}
 .corpo-bib{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px 24px;padding:20px 28px 40px}
 .corpo-bib>*{flex:1 0 100%}
 /* a faixa do topo: carrossel com os filmes que precisam de você (só aparece se houver algum) */
-.faixa{background:var(--side);border-bottom:1px solid var(--line);padding:24px 0 18px}
+.faixa{padding:24px 0 18px}  /* sem fundo próprio (dez/2026): os pôsteres ficam direto sobre a página */
 .faixa.so-aviso{padding:76px 0 0;border:0;background:none}
 .fx-tit{padding:0 340px 0 28px}
 .largura .fx-tit h2{margin:0;font-family:var(--fonte-titulo);font-weight:var(--titulo-peso);text-transform:var(--titulo-caixa);letter-spacing:var(--titulo-esp);font-size:calc(34px*var(--titulo-escala));line-height:1.05;color:var(--ink)}
 .fx-tit p{margin:6px 0 0;color:var(--mute);font-size:16px}
 .palco{position:relative;height:440px;overflow:hidden;perspective:1100px;user-select:none;-webkit-user-select:none;touch-action:pan-y;outline-offset:-2px}
-.pc{all:unset;box-sizing:border-box;position:absolute;left:50%;top:26px;width:220px;margin-left:-110px;cursor:pointer;text-align:center;transform-origin:50% 40%;transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s,filter .5s;will-change:transform}
+.pc{all:unset;box-sizing:border-box;position:absolute;left:50%;top:26px;width:220px;margin-left:-110px;cursor:pointer;text-align:center;transform-origin:50% 40%;transition:transform .7s cubic-bezier(.22,1.22,.36,1),opacity .5s,filter .4s,scale .35s cubic-bezier(.34,1.5,.5,1);will-change:transform}
 .pc .cap{display:block;aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:var(--panel2);box-shadow:0 18px 40px rgba(0,0,0,.5)}
 .pc .cap img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .pc .ph,.cp-cap .ph{display:flex;flex-direction:column;justify-content:center;height:100%;padding:14px;color:var(--ink);font-weight:700;font-size:18px;line-height:1.2;background:var(--panel2)}
@@ -281,6 +287,11 @@ main[data-vista="biblioteca"]>.largura{padding:0}
 .pc.lado :is(.pc-tag,.nm){opacity:0}
 .pc.some{opacity:0;pointer-events:none}
 .pc.meio:hover .cap{box-shadow:0 0 0 2px var(--lamp),0 18px 40px rgba(0,0,0,.5)}
+/* o pôster sob o mouse cresce e acende (scale soma ao transform do carrossel, sem brigar com ele) */
+.pc:not(.some):hover{scale:1.07}
+.pc.lado:hover{filter:brightness(.95)}
+.pc .cap{transition:box-shadow .3s}
+.pc:hover .cap{box-shadow:0 26px 54px rgba(0,0,0,.6)}
 .pc:focus-visible .cap{outline:2px solid var(--lamp);outline-offset:3px}
 .seta{position:absolute;z-index:80;top:168px;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:var(--sombra-alta,0 10px 30px rgba(0,0,0,.4));font-size:30px;line-height:1;display:grid;place-items:center;padding:0 0 4px;cursor:pointer}
 .seta:hover{border-color:var(--ink)}
@@ -403,8 +414,95 @@ body.editando .corpo-bib>.bloco[data-bloco]{display:block;flex:1 0 100%}
   .faixa{padding-top:76px}
   main.largo>.largura{overflow:visible}
   main:not(.largo)>.fila{padding-top:28px}
+  /* tela estreita: a página rola inteira (antes o formulário e a Fila dividiam a altura e cada um rolava num pedaço) */
+  main{grid-template-rows:none;grid-auto-rows:max-content;align-content:start}
+  main>.form,main:not(.largo)>.fila{overflow:visible;min-height:0;height:auto}
   body:not([data-vista="biblioteca"]) .largura .cab{padding-right:0}
 }
 @media (max-width:1000px){.mais-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:820px){.leg-op{flex-wrap:wrap}.leg-acoes{grid-template-columns:1fr}.ficha.ficha2{grid-template-columns:1fr}.ficha2 .pst{max-width:200px}}
-@media (prefers-reduced-motion:reduce){.pc,.pc :is(.pc-tag,.nm){transition:none}}
+@media (prefers-reduced-motion:reduce){.pc,.pc :is(.pc-tag,.nm){transition:none}.pc:not(.some):hover{scale:none}}
+
+/* ---------------------------------------------------------------- seletores no estilo do iPhone (web/seletor.js)
+   trilho com os botões; a pílula (.seg-ind) desliza até o escolhido e assenta com um leve efeito de mola */
+.seg[data-seg]{position:relative;display:inline-flex;align-items:stretch;gap:2px;padding:3px;border:0;border-radius:11px;overflow:visible;
+  background:color-mix(in srgb,var(--ink) 7%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 6%,transparent);max-width:100%;box-sizing:border-box}
+.seg[data-seg] > button{all:unset;box-sizing:border-box;position:relative;z-index:1;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+  min-height:34px;padding:6px 14px;border-radius:8px;font-size:14px;font-weight:600;color:var(--mute);white-space:nowrap;text-align:center;
+  transition:color .2s;border:0!important;box-shadow:none!important;background:none!important}
+.seg[data-seg] > button:hover{color:var(--ink)}
+.seg[data-seg] > button.on{color:var(--ink)}
+.seg[data-seg] > button b{font:inherit;font-weight:500;color:var(--dim);margin:0}
+.seg[data-seg] > button.on b{color:var(--mute)}
+.seg[data-seg] > button:focus-visible{outline:2px solid var(--lamp);outline-offset:1px}
+.seg-ind{position:absolute;left:0;top:0;z-index:0;border-radius:8px;pointer-events:none;opacity:0;
+  background:color-mix(in srgb,var(--ink) 15%,var(--panel));box-shadow:0 1px 2px rgba(0,0,0,.25),0 3px 10px rgba(0,0,0,.18),inset 0 0 0 .5px color-mix(in srgb,var(--ink) 12%,transparent)}
+:root[data-tema="papel"] .seg-ind,:root[data-tema="cinemateca"] .seg-ind,:root[data-tema="budapeste"] .seg-ind{background:#fff}
+@media (prefers-reduced-motion: reduce){.seg-ind{transition:none!important}}
+
+/* ---------------------------------------------------------------- listas que abrem (listas suspensas, seletor de tema)
+   um visual só: caixa com cantos de 12px, itens de 8px, foco no item sob o mouse e ✓ no escolhido; abre crescendo */
+.kg-lista,.kg-pop{background:var(--side,var(--panel));border:1px solid var(--line);border-radius:12px;padding:6px;
+  box-shadow:0 2px 6px rgba(0,0,0,.18),0 18px 44px rgba(0,0,0,.42);overflow:auto;color:var(--ink);font-size:14.5px;
+  transform-origin:top center;animation:kgAbre .16s cubic-bezier(.2,.8,.3,1);display:flex;flex-direction:column;gap:2px}
+@keyframes kgAbre{from{opacity:0;transform:translateY(-4px) scale(.97)}}
+.kg-lista .kg-item,.kg-pop button{position:relative;padding:8px 32px 8px 12px;border-radius:8px;border:0;color:var(--ink);transition:background .12s}
+.kg-pop button{padding:6px 8px;background:none}
+.kg-lista .kg-item.foco,.kg-pop button:hover,.kg-pop button:focus-visible{background:var(--panel2)}
+.kg-lista .kg-item.sel,.kg-pop button.on{color:var(--ink);font-weight:700;background:color-mix(in srgb,var(--lamp) 12%,transparent)}
+.kg-lista .kg-item.sel::after,.kg-pop button.on::after{content:"";position:absolute;right:11px;top:50%;width:6px;height:11px;margin-top:-7px;
+  border:solid var(--lamp);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.kg-pop button.on::after{position:static;margin:0 0 0 4px;justify-self:center}
+.kg-grupo{padding:9px 12px 4px}
+@media (prefers-reduced-motion:reduce){.kg-lista,.kg-pop{animation:none}}
+
+/* ---------------------------------------------------------------- miniatura do tema: uma janelinha do app nas cores dele */
+.mini-tema{position:relative;display:block;width:100%;aspect-ratio:16/10;border-radius:7px;overflow:hidden;background:var(--bg);
+  box-shadow:0 0 0 1px rgba(128,128,128,.28),0 1px 3px rgba(0,0,0,.25);transition:transform .25s cubic-bezier(.34,1.5,.5,1),box-shadow .25s}
+.mini-tema i{position:absolute;display:block}
+.mini-tema .m-lado{left:0;top:0;bottom:0;width:24%;background:var(--side)}
+.mini-tema .m-tit{left:31%;top:14%;width:38%;height:9%;border-radius:2px;background:var(--ink)}
+.mini-tema .m-txt{left:31%;top:30%;width:55%;height:5%;border-radius:2px;background:var(--mute);opacity:.7}
+.mini-tema .m-card{left:31%;top:46%;width:61%;height:24%;border-radius:3px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.mini-tema .m-bt{left:31%;bottom:10%;width:26%;height:12%;border-radius:3px;background:var(--seat)}
+/* temas com imagem: um pedaço dela na miniatura */
+.mini-tema[data-mini="twinpeaks"]{background:url(/web/temas/twinpeaks/piso.webp) center 80%/140% auto,#0a0a0a}
+.mini-tema[data-mini="twinpeaks"] .m-lado{background:url(/web/temas/twinpeaks/cortina.webp) center/cover}
+.mini-tema[data-mini="swan"]{background:#000}
+.mini-tema[data-mini="swan"] .m-lado{background:#000 url(/web/temas/swan/dharma.webp) center/80% auto no-repeat;box-shadow:inset -1px 0 0 #142a19}
+.mini-tema[data-mini="swan"] :is(.m-tit,.m-txt){background:#3bff6e;box-shadow:0 0 4px rgba(59,255,110,.7)}
+.mini-tema[data-mini="mosfilm"] .m-card{background:var(--panel) url(/web/temas/mosfilm/logo-creme.webp) 8% center/auto 80% no-repeat}
+.mini-tema[data-mini="technicolor"] .m-tit{background:linear-gradient(90deg,#ff3b55,#ffd21a 50%,#4d8dff)}
+.mini-tema[data-mini="neon"] .m-bt{box-shadow:0 0 6px #ff2e88}
+/* ao passar o mouse a miniatura sobe um pouco, com mola */
+.tema:hover .mini-tema,.kg-pop button:hover .mini-tema{transform:translateY(-2px) scale(1.04);box-shadow:0 0 0 1px rgba(128,128,128,.35),0 8px 18px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){.mini-tema{transition:none}.tema:hover .mini-tema,.kg-pop button:hover .mini-tema{transform:none}}
+.kg-lista > *,.kg-pop > *{flex:none}
+
+/* ---------------------------------------------------------------- Tutorial: barrinhas de progresso e passagem suave entre passos */
+.tut-barras{grid-column:1/-1;display:flex;gap:4px;margin:-2px 0 12px}
+.tut-barras i{flex:1;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 16%,transparent);overflow:hidden}
+.tut-barras b{display:block;height:100%;width:0;background:var(--lamp);border-radius:inherit}
+.tut-barras i.cheia b{width:100%}
+.tut-barras i.agora b{width:100%;animation:tutEnche .55s cubic-bezier(.3,.7,.2,1) both}
+@keyframes tutEnche{from{width:0}}
+#tutBalao{transition:top .45s cubic-bezier(.32,.72,0,1),left .45s cubic-bezier(.32,.72,0,1),width .45s cubic-bezier(.32,.72,0,1)}
+#tutBalao :is(.tt,.tx,.ing-lado){animation:tutTexto .35s ease-out both}
+@keyframes tutTexto{from{opacity:0;transform:translateY(4px)}}
+#tutFundo.foco{transition:left .45s cubic-bezier(.32,.72,0,1),top .45s cubic-bezier(.32,.72,0,1),width .45s cubic-bezier(.32,.72,0,1),height .45s cubic-bezier(.32,.72,0,1)}
+@media (prefers-reduced-motion:reduce){.tut-barras i.agora b,#tutBalao :is(.tt,.tx,.ing-lado){animation:none}#tutBalao,#tutFundo.foco{transition:none}}
+
+/* ---------------------------------------------------------------- dicas (web/dica.js): no lugar da caixinha preta do sistema */
+#kgDica{position:fixed;z-index:400;max-width:min(340px,calc(100vw - 16px));padding:8px 12px;border-radius:9px;pointer-events:none;
+  background:var(--side);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.4);
+  font:500 13.5px/1.45 var(--fonte);text-align:left;white-space:pre-line;
+  opacity:0;transform:translateY(4px) scale(.98);transition:opacity .14s,transform .18s cubic-bezier(.32,.72,0,1);visibility:hidden}
+#kgDica.on{opacity:1;transform:none;visibility:visible}
+#kgDica.baixo{transform-origin:top}#kgDica.baixo:not(.on){transform:translateY(-4px) scale(.98)}
+#kgDica::after{content:"";position:absolute;left:var(--seta,50%);bottom:-6px;width:10px;height:10px;margin-left:-5px;background:var(--side);
+  border:solid var(--line);border-width:0 1px 1px 0;transform:rotate(45deg)}
+#kgDica.baixo::after{bottom:auto;top:-6px;border-width:1px 0 0 1px}
+:root[data-tema="swan"] #kgDica{font-family:"Cascadia Mono",Consolas,monospace;color:#7dff9e;border-color:#1f5a30}
+
+/* links com cara de botão (as chaves na configuração inicial, os programas): texto no meio, na vertical e na horizontal */
+a.mini,a.btn,a.btn2{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;line-height:1.2;box-sizing:border-box;vertical-align:middle}
