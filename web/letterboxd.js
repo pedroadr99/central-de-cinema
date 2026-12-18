@@ -53,14 +53,14 @@ function desenhar(){
   const r = st.resolvendo || {};
   const foco = document.activeElement && document.activeElement.id === 'lbBusca' ? document.activeElement.selectionStart : null;
   por(abas + `<div class="corpo-bib"><div class="cab"><div class="tit"><h2>${T('lb.quero')}</h2>
-      <p class="sub">${T('lb.importado_em', {quando: new Date(st.importado_em * 1000).toLocaleString(LOC, {dateStyle: 'short', timeStyle: 'short'})})}</p></div>
-      <div class="acoes"><button class="btn2" data-lba="mostrarImportar">${T('lb.reimportar')}</button></div></div>
+      <p class="sub">${T('lb.importado_em', {quando: new Date(st.importado_em * 1000).toLocaleString(LOC, {dateStyle: 'short', timeStyle: 'short'})})}</p></div></div>
     <div class="lb-reimportar hide">${blocoImportar(false)}</div>
     <div class="filtros lb-filtros" data-bloco="lb-filtros">
       <label class="campo-mini" data-bloco="lb-listas">${T('lb.lista')} <select id="lbLista">${st.listas.map(l => `<option value="${esc(l.id)}" ${l.id === lista ? 'selected' : ''}>${esc(l.nome)} (${l.filmes.length})</option>`).join('')}</select></label>
       ${seg('tenho', fTenho, [['todos', 'lb.todos', todos.length], ['sim', 'lb.tenho', todos.filter(f => f.tenho).length], ['nao', 'lb.nao_tenho', todos.filter(f => !f.tenho).length]])}
       ${seg('vi', fVi, [['todos', 'lb.todos', todos.length], ['sim', 'lb.vi', todos.filter(f => f.visto).length], ['nao', 'lb.nao_vi', todos.filter(f => !f.visto).length]])}
       <input type="search" id="lbBusca" value="${esc(busca)}" placeholder="${esc(T('lb.buscar'))}">
+      <button class="btn2" data-lba="mostrarImportar">${T('lb.reimportar')}</button>
       ${r.ativo ? `<span class="d">${T('lb.procurando_tmdb', {feitos: r.feitos, total: r.total})}</span>` : ''}</div>
     ${vis.length ? `<div class="grade lb-grade">${vis.map(cartao).join('')}</div>` : `<p class="vazio2">${T('lb.vazio')}</p>`}</div>`);
   if (foco !== null){ const i = $('#lbBusca'); i.focus(); i.setSelectionRange(foco, foco); }
