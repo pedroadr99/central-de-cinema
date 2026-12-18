@@ -1027,8 +1027,10 @@ function marcarIndice(bloco, segurar){
   el.querySelectorAll('.cfg-indice [data-irbloco]').forEach(b => b.classList.toggle('on', b.dataset.irbloco === bloco));
 }
 document.addEventListener('scroll', e => {
-  if (CC.vista !== 'config' || Date.now() < indiceFixo || !e.target.querySelector) return;
-  const ind = el.querySelector('.cfg-indice'); if (!ind) return;
+  if (CC.vista !== 'config' || !e.target.querySelector) return;
+  const ind = el.querySelector('.cfg-indice'); if (!ind || !e.target.contains(ind)) return;
+  ind.classList.toggle('preso', ind.getBoundingClientRect().top - e.target.getBoundingClientRect().top < 2);  // grudou em cima
+  if (Date.now() < indiceFixo) return;
   const linha = ind.getBoundingClientRect().bottom + 40;
   let atual = 'cfg-tema';
   ind.querySelectorAll('[data-irbloco]').forEach(b => { const n = el.querySelector(`[data-bloco="${b.dataset.irbloco}"]`); if (n && n.getBoundingClientRect().top <= linha) atual = b.dataset.irbloco; });
