@@ -92,7 +92,7 @@ const EXPR = {idioma: 'feliz', bemvindo: 'feliz', progs: 'explicando', pastas: '
 function falaIngrid(){
   if (!window.Ingrid || !window.Ingrid.ativa()) return '';
   const id = PASSOS[passo].id, e = EXPR[id], f = T('as.f_' + id);
-  const img = passo === 0 ? '<img class="ing-corpo-img" src="/web/ingrid/corpo.webp" alt="Ingrid">' : window.Ingrid.avatar(e, 'grande');
+  const img = passo === 0 ? `<img class="ing-corpo-img" data-ing-expr="corpo" src="${window.Ingrid.src('corpo')}" alt="Ingrid">` : window.Ingrid.avatar(e, 'grande');
   return `<div class="as-ing">${img}<div class="ing-fala balao"><b>Ingrid</b>${f}</div></div>`;
 }
 

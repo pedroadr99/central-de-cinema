@@ -11,7 +11,16 @@ const MODOS = [
 let tem = false;  // as imagens existem nesta instalação?
 const modo = () => tem ? (localStorage.getItem('ingrid') || 'completa') : 'classico';
 const ativa = () => modo() !== 'classico';
-const avatar = (e = 'feliz', cls = '') => `<img class="ing-av ${cls}" src="/web/ingrid/${EXPR.includes(e) ? e : 'feliz'}.webp" alt="Ingrid" draggable="false">`;
+// figurino por tema: web/ingrid/<tema>/<expressão>.webp, quando o conjunto do tema existir (lista vem de /api/config);
+// sem ele, as imagens de sempre (web/ingrid/<expressão>.webp). Os temas Cinema, Cinema (Claro), Escuro e Claro usam "classica".
+let conjuntos = [];
+const CLASSICOS = ['', 'cinemateca', 'escuro', 'papel'];
+const conjunto = () => { const t = document.documentElement.dataset.tema || ''; const c = CLASSICOS.includes(t) ? 'classica' : t; return conjuntos.includes(c) ? c + '/' : ''; };
+const src = nome => `/web/ingrid/${conjunto()}${nome}.webp`;
+const avatar = (e = 'feliz', cls = '') => `<img class="ing-av ${cls}" data-ing-expr="${EXPR.includes(e) ? e : 'feliz'}" src="${src(EXPR.includes(e) ? e : 'feliz')}" alt="Ingrid" draggable="false">`;
+// trocou o tema: quem já está na tela troca de figurino
+function vestir(){ document.querySelectorAll('img[data-ing-expr]').forEach(i => { const n = src(i.dataset.ingExpr); if (!i.src.endsWith(n)) i.src = n; }); }
+new MutationObserver(vestir).observe(document.documentElement, {attributes: true, attributeFilter: ['data-tema']});
 
 // ---------------------------------------------------------------- canto da tela
 function canto(){
@@ -51,8 +60,7 @@ function fecharMenu(){ const m = $('#ingMenu'); if (m) m.remove(); document.remo
 
 // ---------------------------------------------------------------- conversa (ChatGPT ou Claude da assinatura)
 const IAS = [['codex_cli', 'ChatGPT', T('ing.ia_codex')], ['claude_cli', 'Claude', T('ing.ia_claude')]];
-let ia = 'codex_cli', assuntos = 'foco';
-const ASSUNTOS = [['foco', T('ing.foco')], ['livre', T('ing.livre')]];
+let ia = 'codex_cli';  // os assuntos ficam sempre no app e no cinema (a opção Livre saiu em dez/2026)
 const conversa = [];
 const nomeIA = () => (IAS.find(x => x[0] === ia) || IAS[0])[1];
 function formatar(txt){
@@ -137,12 +145,10 @@ function blocoConfig(){
       ${v === 'classico' ? '<span class="ing-cl">Aa</span>' : avatar(v === 'completa' ? 'feliz' : 'atenta')}<b>${n}</b><small>${d}</small></button>`).join('')}</div>
     <div class="ing-ia">
       <div class="ing-ia-tx"><b>${T('ing.conversa')}</b><small>${T('ing.conversa_x')}</small></div>
-      <div class="ing-ia-ct"><div class="ing-ia-op">${IAS.map(([v, n, d]) => `<button class="${ia === v ? 'on' : ''}" data-ingrid-ia="${v}" title="${d}">${n}</button>`).join('')}</div>
+      <div class="ing-ia-ct"><div class="ing-ia-op seg" data-seg="ingia">${IAS.map(([v, n, d]) => `<button class="${ia === v ? 'on' : ''}" data-ingrid-ia="${v}" title="${d}">${n}</button>`).join('')}</div>
         <button class="btn2" data-ingrid-chat>${T('ing.conversar')}</button></div>
       <div class="ing-nota">${T('ing.custo')}</div></div>
-    <div class="ing-ia">
-      <div class="ing-ia-tx"><b>${T('ing.assuntos')}</b><small>${T('ing.assuntos_x')}</small></div>
-      <div class="ing-ia-ct"><div class="ing-ia-op">${ASSUNTOS.map(([v, n]) => `<button class="${assuntos === v ? 'on' : ''}" data-ingrid-assuntos="${v}">${n}</button>`).join('')}</div></div></div></div>`;
+</div>`;
 }
 document.addEventListener('click', async e => {
   if (e.target.closest('[data-ingrid-chat]')) return abrirChat();
@@ -150,9 +156,6 @@ document.addEventListener('click', async e => {
   if (bi){ ia = bi.dataset.ingridIa; document.querySelectorAll('[data-ingrid-ia]').forEach(x => x.classList.toggle('on', x === bi));
     await window.CC.api('/api/config', {ingrid_ia: ia}); const s = $('#ingChat small'); if (s) s.textContent = T('ing.pelo', {ia: nomeIA()});
     const n = $('#ingChat .ic-nota'); if (n) n.textContent = T('ing.nota', {ia: nomeIA()}); return; }
-  const ba = e.target.closest('[data-ingrid-assuntos]');
-  if (ba){ assuntos = ba.dataset.ingridAssuntos; document.querySelectorAll('[data-ingrid-assuntos]').forEach(x => x.classList.toggle('on', x === ba));
-    await window.CC.api('/api/config', {ingrid_assuntos: assuntos}); return; }
   const b = e.target.closest('[data-ingrid]'); if (!b) return;
   localStorage.setItem('ingrid', b.dataset.ingrid); atualizar();
   document.querySelectorAll('[data-ingrid]').forEach(x => x.classList.toggle('on', x === b));
@@ -160,11 +163,10 @@ document.addEventListener('click', async e => {
 });
 
 function atualizar(){ document.documentElement.classList.toggle('com-ingrid', ativa()); canto(); }
-window.Ingrid = {ativa, modo, avatar, aviso, blocoConfig, atualizar, abrirChat};
-setTimeout(() => window.CC && window.CC.api('/api/config').then(c => { ia = (c && c.ingrid_ia) || ia; assuntos = (c && c.ingrid_assuntos) || assuntos;
+window.Ingrid = {ativa, modo, avatar, src, aviso, blocoConfig, atualizar, abrirChat, fecharMenu};
+setTimeout(() => window.CC && window.CC.api('/api/config').then(c => { ia = (c && c.ingrid_ia) || ia; conjuntos = (c && c.ingrid_conjuntos) || []; vestir();
   // a tela de Configurações pode ter sido desenhada antes de a configuração chegar: acerta os botões
-  document.querySelectorAll('[data-ingrid-ia]').forEach(x => x.classList.toggle('on', x.dataset.ingridIa === ia));
-  document.querySelectorAll('[data-ingrid-assuntos]').forEach(x => x.classList.toggle('on', x.dataset.ingridAssuntos === assuntos)); }).catch(() => {}), 300);
+  document.querySelectorAll('[data-ingrid-ia]').forEach(x => x.classList.toggle('on', x.dataset.ingridIa === ia)); }).catch(() => {}), 300);
 const teste = new Image();
 teste.onload = () => { tem = true; atualizar(); vigiarErros(); };
 teste.onerror = () => { tem = false; atualizar(); };

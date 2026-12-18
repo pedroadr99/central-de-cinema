@@ -123,16 +123,24 @@ def codex_exe():
         exe_mais_novo("/opt/homebrew/bin/codex")
 
 
-def chamar_claude_cli(sistema, entrada, modelo):
+def chamar_claude_cli(sistema, entrada, modelo, pasta_leitura=None, extras=()):
+    """pasta_leitura: a IA trabalha nessa pasta e pode LER arquivos dela (e das pastas em extras), sem escrever nem
+    rodar comandos (só Read, Glob e Grep). Sem pasta_leitura: nenhuma ferramenta, uma resposta só (traduções)."""
     exe = claude_exe()
     if not exe:
         raise RuntimeError(t("trad.sem_claude"))
-    cmd = [exe, "-p", "--output-format", "json", "--tools", "", "--max-turns", "1",
-           "--no-session-persistence", "--system-prompt", sistema]
+    if pasta_leitura:
+        cmd = [exe, "-p", "--output-format", "json", "--tools", "Read,Glob,Grep", "--allowedTools", "Read", "Glob", "Grep",
+               "--max-turns", "12", "--no-session-persistence", "--system-prompt", sistema]
+        for d in extras:
+            cmd += ["--add-dir", str(d)]
+    else:
+        cmd = [exe, "-p", "--output-format", "json", "--tools", "", "--max-turns", "1",
+               "--no-session-persistence", "--system-prompt", sistema]
     if modelo:
         cmd += ["--model", modelo]
     with tempfile.TemporaryDirectory() as pasta:
-        r = subprocess.run(cmd, input=entrada.encode("utf-8"), capture_output=True, cwd=pasta,
+        r = subprocess.run(cmd, input=entrada.encode("utf-8"), capture_output=True, cwd=str(pasta_leitura or pasta),
                            timeout=1800, creationflags=NO_WINDOW)
     try:
         d = json.loads(r.stdout.decode("utf-8", "replace").strip().splitlines()[-1])
@@ -148,7 +156,8 @@ def chamar_claude_cli(sistema, entrada, modelo):
     return d.get("result") or ""
 
 
-def chamar_codex_cli(sistema, entrada, modelo):
+def chamar_codex_cli(sistema, entrada, modelo, pasta_leitura=None, extras=()):
+    """pasta_leitura: o Codex trabalha nessa pasta (sandbox só de leitura: lê, não altera nada)."""
     exe = codex_exe()
     if not exe:
         raise RuntimeError(t("trad.sem_codex"))
@@ -156,10 +165,12 @@ def chamar_codex_cli(sistema, entrada, modelo):
         saida = Path(pasta) / "resposta.txt"
         cmd = [exe, "exec", "--skip-git-repo-check", "--sandbox", "read-only", "--ephemeral",
                "-o", str(saida), "-"]
+        if pasta_leitura:
+            cmd[2:2] = ["--cd", str(pasta_leitura)]
         if modelo:
             cmd[2:2] = ["-m", modelo]
         r = subprocess.run(cmd, input=(sistema + "\n\n---\n\n" + entrada).encode("utf-8"), capture_output=True,
-                           cwd=pasta, timeout=1800, creationflags=NO_WINDOW)
+                           cwd=str(pasta_leitura or pasta), timeout=1800, creationflags=NO_WINDOW)
         if r.returncode != 0 or not saida.exists():
             err = (r.stderr.decode("utf-8", "replace") + r.stdout.decode("utf-8", "replace"))[-400:]
             if "login" in err.lower() or "auth" in err.lower():
