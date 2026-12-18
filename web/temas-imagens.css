@@ -34,7 +34,7 @@
 /* caixinha dos números, que aparece ao escolher o The Swan (em qualquer tema). Errou: placar de plaquinhas e "System Failure" */
 #swanPorta{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.86);display:grid;place-items:center;animation:spEntra .25s}
 @keyframes spEntra{from{opacity:0}}
-#swanPorta .sp-caixa{position:relative;overflow:hidden;width:min(560px,94vw);background:#000;border:1px solid #1d4d2a;border-radius:6px;padding:28px 30px;box-shadow:0 0 40px rgba(59,255,110,.12);font-family:"Cascadia Mono",Consolas,"SF Mono",monospace;color:#3bff6e;text-shadow:0 0 6px rgba(59,255,110,.5);transition:border-color .3s,box-shadow .3s}
+#swanPorta .sp-caixa{position:relative;overflow:hidden;width:min(690px,94vw);background:#000;border:1px solid #1d4d2a;border-radius:6px;padding:28px 30px;box-shadow:0 0 40px rgba(59,255,110,.12);font-family:"Cascadia Mono",Consolas,"SF Mono",monospace;color:#3bff6e;text-shadow:0 0 6px rgba(59,255,110,.5);transition:border-color .3s,box-shadow .3s}
 #swanPorta .sp-lin{display:flex;align-items:center;gap:10px;font-size:30px}
 #swanPorta .sp-lin{position:relative;min-height:46px}
 #swanPorta .sp-lin input{position:absolute;inset:0;opacity:0;width:100%;background:none;border:0;outline:0;padding:0;font:inherit;color:transparent;caret-color:transparent;box-shadow:none}
