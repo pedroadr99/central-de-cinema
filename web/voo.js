@@ -15,8 +15,8 @@ const guardar = alvo => {
 document.addEventListener('pointerdown', e => guardar(e.target), true);
 document.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') guardar(e.target); }, true);
 
-function voar(de, para, ida){
-  const a = de.getBoundingClientRect(), b = para.getBoundingClientRect();
+function voar(de, para, ida, fixo){
+  const a = de.getBoundingClientRect(), b = fixo || para.getBoundingClientRect();
   if (!a.width || !b.width) return null;
   // na ida o clone fica no destino e sai do tamanho do cartão; na volta fica onde está o pôster grande e encolhe
   // até o cartão (antes a volta usava a mesma conta da ida e o pôster saía do cartão de novo, como se abrisse)
@@ -44,8 +44,11 @@ function abrir(fundo){
     return;
   }
   fundo._origem = o.img;
+  // o lugar final do pôster é medido agora, antes de a ficha começar a crescer: medido durante o crescimento
+  // (scale .985) ele saía uns pixels deslocado, e o pôster pulava para o lugar certo no fim do voo
+  const destino = alvo.getBoundingClientRect();
   const voo = (alvo.complete ? Promise.resolve() : new Promise(r => { alvo.onload = r; setTimeout(r, 250); })).then(() => {
-    const a = voar(o.img, alvo, true); if (!a) return;
+    const a = voar(o.img, alvo, true, destino); if (!a) return;
     alvo.style.visibility = 'hidden'; o.img.style.visibility = 'hidden';
     a.onfinish = a.oncancel = () => { a.effect.target.remove(); alvo.style.visibility = ''; o.img.style.visibility = ''; };
   });
