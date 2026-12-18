@@ -2,12 +2,14 @@
 
 t("chave", var=valor) devolve o texto no idioma escolhido em Configurações (config "idioma_app"),
 com {var} trocado pelo valor. Se faltar a chave nesse idioma, usa o português; se faltar também, a própria chave.
+Uma chave pode ter a variante "<chave>@mac", usada no Mac no lugar da original.
 Os mesmos arquivos servem à interface (web/i18n.js). As tarefas que rodam em outro processo recebem o idioma
 pela variável KINOGLAZ_IDIOMA.
 """
 import json
 import os
 import re
+import sys
 
 from caminhos import CENTRAL, DADOS
 
@@ -52,8 +54,15 @@ def preencher(texto, vars):
     return _VAR.sub(lambda m: str(vars[m[1]]) if m[1] in vars else m[0], texto) if vars else texto
 
 
+MAC = sys.platform == "darwin"
+
+
 def t(chave, **vars):
-    texto = textos(idioma()).get(chave)
-    if texto is None:
-        texto = textos(PADRAO).get(chave, chave)
-    return preencher(texto, vars)
+    """No Mac vale primeiro a versão "<chave>@mac", quando existe (Finder no lugar do Explorer etc.)."""
+    for k in ((chave + "@mac", chave) if MAC else (chave,)):
+        texto = textos(idioma()).get(k)
+        if texto is None:
+            texto = textos(PADRAO).get(k)
+        if texto is not None:
+            return preencher(texto, vars)
+    return chave

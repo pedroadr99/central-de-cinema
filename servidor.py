@@ -314,7 +314,7 @@ def texto_do_erro(j):
     """O que o botão Copiar erro leva: o suficiente para alguém entender o problema sem ver a tela."""
     import platform
     quando = time.strftime("%d/%m/%Y %H:%M", time.localtime(j.get("fim") or j.get("criado") or time.time()))
-    partes = [f"Kinoglaz {versao()} · {platform.system()} {platform.release()} · {quando}",
+    partes = [f"Kinoglaz {versao()} | {platform.system()} {platform.release()} | {quando}",
               t("srv.tarefa_titulo_tipo", titulo=j['titulo'], tipo=j['tipo']), t("srv.situacao_status_v1", status=j['status'], v1=j.get('detalhe') or '')]
     if j["params"].get("arquivo") or j["params"].get("video"):
         partes.append(t("srv.arquivo_v1", v1=j['params'].get('arquivo') or j['params'].get('video')))
@@ -543,7 +543,7 @@ def executar_download(j):
         if m:
             txt = t("srv.baixando_v1_v2", v1=m.group(1), v2=m.group(2))
             if m.group(3) and "Unknown" not in m.group(3):
-                txt += f" · {m.group(3)}"
+                txt += f" | {m.group(3)}"
             if m.group(4) and "Unknown" not in m.group(4):
                 txt += t("srv.faltam_v1", v1=m.group(4))
             atualiza(j, pct=float(m.group(1)), detalhe=txt)
@@ -956,7 +956,7 @@ def resumo_ajuste(original: Path, nova: Path, blocos=0) -> str:
         partes.append(t("srv.blocos_trechos_ajuste_proprio", blocos=blocos))
     elif fora > n * 0.05:
         partes.append(t("srv.ajuste_muda_ao_longo"))
-    return " · ".join(partes)
+    return " | ".join(partes)
 
 
 def nome_resultado(video: Path, lang: str, metodo: str, ext: str) -> Path:
@@ -1093,7 +1093,7 @@ def executar_sincronia(j):
                 if not ajuste and "offset" in info:
                     ajuste = f"deslocou {fmt_seg(info['offset'])}"
                 res.update(status="ok", saida=str(final),
-                           ajuste=" · ".join(x for x in [ajuste] + extra if x))
+                           ajuste=" | ".join(x for x in [ajuste] + extra if x))
                 j["saidas"].append(str(final))
                 anota(j, t("srv.etapa_v1_name", etapa=etapa, v1=res['ajuste'] or 'pronto', name=final.name))
             except Cancelado:
@@ -1148,6 +1148,8 @@ def abrir_subtitle_edit(caminho):
     p = Path(caminho or "")
     if not p.is_file() or p.suffix.lower() not in EXT_LEG:
         return False
+    if MAC:  # no Mac não há Subtitle Edit: abre no programa que o Mac usa para legendas (o padrão do sistema)
+        return subprocess.run(["open", str(p)]).returncode == 0
     if not SUBTITLE_EDIT.exists():
         return False
     subprocess.Popen([str(SUBTITLE_EDIT), str(p)])
@@ -1487,7 +1489,7 @@ def pagina():
     import html
     idi = textos.idioma()
     base = {} if idi == textos.PADRAO else textos.textos(textos.PADRAO)
-    dados = json.dumps({"idioma": idi, "textos": textos.textos(idi), "base": base}, ensure_ascii=False).replace("</", "<\\/")
+    dados = json.dumps({"idioma": idi, "textos": textos.textos(idi), "base": base, "mac": MAC}, ensure_ascii=False).replace("</", "<\\/")
     s = (CENTRAL / "interface.html").read_text(encoding="utf-8")
     s = re.sub(r"\{\{(@?)([\w.-]+)\}\}", lambda m: html.escape(t(m[2]), quote=True) if m[1] else t(m[2]), s)
     return s.replace("<!--i18n-->", f"<script>window.I18N={dados}</script>", 1)

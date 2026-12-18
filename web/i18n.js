@@ -3,7 +3,10 @@
 (() => {
 const I = window.I18N || {idioma: 'pt', textos: {}, base: {}};
 const preencher = (s, v) => v ? String(s).replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m) : s;
-window.t = (k, v) => preencher(I.textos[k] ?? I.base[k] ?? k, v);
+// no Mac vale primeiro a variante "<chave>@mac", quando existe (Finder no lugar do Explorer etc.)
+const achar = k => I.textos[k] ?? I.base[k];
+window.t = (k, v) => preencher((I.mac ? achar(k + '@mac') : undefined) ?? achar(k) ?? k, v);
+window.MAC = !!I.mac;
 window.IDIOMA = I.idioma;
 window.LOC = I.idioma === 'en' ? 'en-US' : 'pt-BR';  // datas, números e ordem alfabética
 })();
