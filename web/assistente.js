@@ -34,6 +34,10 @@ const chk = (id, marcado, rot, ajuda) => `<label class="chk"><input type="checkb
 
 // id: o nome do passo (as falas da Ingrid seguem a mesma ordem)
 const PASSOS = [
+  // primeiro o tema: ele define o visual do app e o figurino da Ingrid (o The Swan fica de fora: é segredo)
+  {id: 'tema', t: T('as.tema_t'), h: () => `<p>${T('as.tema_x')}</p>
+    <div class="temas as-temas">${(window.CCTema ? window.CCTema.lista : []).filter(([v]) => v !== 'swan').map(([v, n]) =>
+      `<button class="tema ${(window.CCTema.atual() || '') === v ? 'on' : ''}" data-as-tema="${v}">${window.CCMiniTema(v)}<span>${esc(n)}</span></button>`).join('')}</div>`},
   {id: 'idioma', t: T('as.idioma_t'), h: () => `<p>${T('as.idioma_x')}</p>
     <div class="chips as-idiomas">${['pt', 'en'].map(v => [v, T('app_idioma.' + v)]).map(([v, n]) =>
       `<button class="chip ${(window.IDIOMA || 'pt') === v ? 'on' : ''}" data-idioma="${v}">${n}</button>`).join('')}</div>`},
@@ -87,7 +91,7 @@ const PASSOS = [
 ];
 
 // falas da Ingrid em cada passo (expressão)
-const EXPR = {idioma: 'feliz', bemvindo: 'feliz', progs: 'explicando', pastas: 'explicando', tor: 'pensando', estr: 'pensando', idiomas: 'explicando',
+const EXPR = {tema: 'feliz', idioma: 'feliz', bemvindo: 'feliz', progs: 'explicando', pastas: 'explicando', tor: 'pensando', estr: 'pensando', idiomas: 'explicando',
   chaves: 'atenta', trad: 'explicando', plex: 'feliz', fim: 'comemorando'};
 function falaIngrid(){
   if (!window.Ingrid || !window.Ingrid.ativa()) return '';
@@ -134,16 +138,17 @@ function desenhar(){
       <div class="as-barra"><i style="width:${(passo + 1) / PASSOS.length * 100}%"></i></div><button class="mini" data-as="pular">${T(passo === PASSOS.length - 1 ? 'as.fechar' : 'as.pular')}</button></div>
     ${falaIngrid()}<h2>${p.t}</h2><div class="as-corpo">${p.h()}</div>
     <div class="lin as-bts">${passo ? `<button class="mini" data-as="voltar">${T('as.voltar')}</button>` : ''}<span style="flex:1"></span>
-      <button class="btn2 forte" data-as="seguir">${T(passo === 1 ? 'as.comecar' : passo === PASSOS.length - 1 ? 'as.concluir' : 'as.proximo')}</button></div></div>`;
+      <button class="btn2 forte" data-as="seguir">${T(PASSOS[passo].id === 'bemvindo' ? 'as.comecar' : passo === PASSOS.length - 1 ? 'as.concluir' : 'as.proximo')}</button></div></div>`;
 }
 async function clique(e){
   const aj = e.target.closest('[data-ajuda]');
   if (aj){ const x = aj.closest('.prog').querySelector('[data-ajuda-x]'); if (x) x.classList.toggle('hide'); return; }
-  const b = e.target.closest('[data-as], [data-pasta], [data-teste], [data-tira], [data-idioma]'); if (!b) return;
+  const b = e.target.closest('[data-as], [data-pasta], [data-teste], [data-tira], [data-idioma], [data-as-tema]'); if (!b) return;
+  if (b.dataset.asTema != null){ window.CCTema.trocar(b.dataset.asTema); return desenhar(); }
   if (b.dataset.idioma){
     // o idioma muda todos os textos: salva e recarrega a página no passo seguinte
     await api('/api/config', {idioma_app: b.dataset.idioma});
-    const u = new URL(location.href); u.searchParams.set('assistente', '1'); location.href = u.href; return;
+    const u = new URL(location.href); u.searchParams.set('assistente', String(PASSOS.findIndex(p => p.id === 'bemvindo'))); location.href = u.href; return;
   }
   if (b.dataset.pasta){ lerTela(); const r = await api('/api/escolher', {tipo: 'pasta', inicial: s[b.dataset.pasta] || ''}); const c = (r.caminhos || [])[0]; if (c){ s[b.dataset.pasta] = c; desenhar(); } return; }
   if (b.dataset.tira){ lerTela(); if (s.aceitos.length > 1) s.aceitos = s.aceitos.filter(c => c !== b.dataset.tira); return desenhar(); }
@@ -157,7 +162,7 @@ async function clique(e){
   if (a === 'pular'){ lerTela(); $('#assistente').remove(); return; }
   if (a === 'voltar'){ lerTela(); passo--; return desenhar(); }
   if (a === 'seguir'){
-    if (passo > 0) await salvar(passo === PASSOS.length - 1);
+    if (!['tema', 'idioma'].includes(PASSOS[passo].id)) await salvar(passo === PASSOS.length - 1);
     if (passo === PASSOS.length - 1){
       const ler = $('#asLer') && $('#asLer').checked;
       $('#assistente').remove();

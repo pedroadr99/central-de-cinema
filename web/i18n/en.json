@@ -672,7 +672,7 @@
  "as.ler": "Read the library now",
  "as.ler_x": "The first time takes a few minutes: the app fetches poster, director and country for each film.",
  "as.tutorial": "Every tab has a <b>Tutorial</b> button that explains everything, with tips.",
- "as.f_idioma": "Oi! Eu sou a Ingrid, a lanterninha do Kinoglaz. Em que idioma a gente conversa?<br>Hi! I'm Ingrid, the Kinoglaz usher. Which language shall we speak?",
+ "as.f_idioma": "Agora, em que idioma a gente conversa?<br>Now, which language shall we speak?",
  "as.f_bemvindo": "Hi! I'm Ingrid, the Kinoglaz usher. In about five minutes I'll have your library ready.",
  "as.f_progs": "First, backstage. Anything with a ✓ is already in place. If you see Download, just click it and I'll wait here.",
  "as.f_pastas": "Now, where everything lives. I've left some suggestions. The Inbox is the waiting room: files pass through it on their way to the library.",
@@ -1308,5 +1308,8 @@
  "ficha.erro_se@mac": "I couldn't open the file.",
  "ferr.rodape@mac": "Plex and qBittorrent update themselves.",
  "tut.config.vigia_x@mac": "When on, it takes the videos, subtitles and .torrent files that land in Downloads to the Inbox, waiting for each download to finish. On a Mac the watcher runs inside Kinoglaz, which keeps running in the background when you close the window. What the watcher moved shows up in Organize, where you can send it back.",
- "tut.config.abrir_x@mac": "Shortcuts that always sit in the corner of the screen: they open qBittorrent, your Letterboxd and the search sites (bitsearch, RuTracker) without leaving Kinoglaz. Only apps installed on this Mac show up."
+ "tut.config.abrir_x@mac": "Shortcuts that always sit in the corner of the screen: they open qBittorrent, your Letterboxd and the search sites (bitsearch, RuTracker) without leaving Kinoglaz. Only apps installed on this Mac show up.",
+ "as.tema_t": "Tema / Theme",
+ "as.tema_x": "Escolha o visual do Kinoglaz. Dá para trocar depois no botão de tema, no alto da tela.<br><span style=\"color:var(--mute)\">Choose how Kinoglaz looks. You can change it later with the theme button at the top.</span>",
+ "as.f_tema": "Oi! Eu sou a Ingrid, a lanterninha do Kinoglaz. Antes de tudo, escolha o visual do cinema: cada tema muda as cores do app e o meu figurino.<br>Hi! I’m Ingrid, the Kinoglaz usher. First, pick the look of the theater: each theme changes the app’s colors and my outfit."
 }

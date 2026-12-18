@@ -347,3 +347,5 @@ select.kg-aberta,input.kg-aberta{border-color:var(--lamp)!important;outline:none
 .cfg-indice .seg{overflow-x:auto;scrollbar-width:none}
 [data-bloco^="cfg-"]{scroll-margin-top:64px}
 main[data-vista="config"]>.largura{overflow-x:hidden}  /* o fundo do índice (::before) passa das bordas */
+.assist .temas.as-temas{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:6px}  /* tema na configuração inicial: grade mais compacta */
+.assist .as-temas .tema{padding:8px;gap:6px;font-size:12.5px}
