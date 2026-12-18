@@ -154,7 +154,11 @@ main.largo{grid-template-columns:236px minmax(0,1fr)}
 .nav-marca{padding:0 14px 10px;flex:none}
 /* sem filete sob o nome: o logotipo já identifica o app (pedido do Pedro, dez/2026) */
 /* logotipo Kinoglaz: some quando a pessoa dá outro nome ao app no modo de edição */
-.nav-marca .logo-k{display:none;height:44px;width:auto;max-width:100%;overflow:visible}
+.nav-marca .logo-k{display:none;position:relative;width:100%;height:auto}  /* ocupa a largura do menu; a altura sai da proporção */
+/* as duas camadas usam o PNG como máscara: as bordas suavizadas do original viram transparência, e a cor vem do tema */
+.nav-marca .logo-k i{position:absolute;inset:0;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat}
+.nav-marca .logo-k .lk-letras{background:var(--ink)}
+.nav-marca .logo-k .lk-diaf{background:var(--seat)}
 body:not(.editando) .nav-marca.padrao .logo-k{display:block}
 /* Mosfilm: a versão em cirílico (КИНОГЛАЗ); nos outros temas, a latina */
 body:not(.editando) .nav-marca.padrao .logo-k.k-cir,:root[data-tema="mosfilm"] body:not(.editando) .nav-marca.padrao .logo-k.k-lat{display:none}

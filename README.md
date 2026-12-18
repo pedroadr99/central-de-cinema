@@ -107,7 +107,8 @@ Ali ficam chaves de API e a permissão do Plex (criptografadas pelo Windows ou g
 | `i18n.js`, `i18n/pt.json`, `i18n/en.json` | Todos os textos da interface, um arquivo por idioma, lidos por `t('chave')`. Falta uma chave no en.json? Vale o português. Uma chave `<chave>@mac` substitui a original no Mac. |
 | `paises.json` | Lista de países (lista suspensa do país dos filmes nacionais e nomes das coleções de país). |
 | `logos/` | Ícones dos programas e sites da lista Abrir: SVG de uma cor só, pintado na cor do tema (Letterboxd, qBittorrent e Subtitle Edit vêm do Simple Icons, CC0; bitsearch, Plex e RuTracker foram desenhados para o app). |
-| `icones.js`, `icone.svg`, `icone.png` | Ícones do menu e logotipo do app. |
+| `icones.js`, `icone.png` | Ícones do menu e ícone do app (o diafragma do logotipo). |
+| `logo/` | Logotipo em PNG de alta resolução, separado em duas máscaras do mesmo tamanho: letras (`*-letras.png`, pintadas com `--ink`) e diafragma (`*-diafragma.png`, pintado com `--seat`). `lat-` é o latino e `cir-` o cirílico do tema Mosfilm. |
 | `fontes/` | Fontes Sofia Sans (licença OFL, em `fontes/OFL.txt`). |
 
 ### Montagem e publicação
@@ -125,7 +126,7 @@ Ali ficam chaves de API e a permissão do Plex (criptografadas pelo Windows ou g
 | `construir/notas.md`, `construir/leia_mac.txt` | Texto da página Releases da versão atual e instruções que acompanham o .dmg. |
 | `.github/workflows/windows.yml` | Monta, testa e publica o instalador do Windows a cada versão nova. |
 | `.github/workflows/mac.yml`, `codemagic.yaml` | Montam, testam e publicam o app de Mac (GitHub Actions e, como alternativa, Codemagic). |
-| `gerar_icone.py`, `icone.ico` | Gera os ícones a partir de `web/icone.svg`. |
+| `gerar_icone.py`, `icone.ico` | Gera `icone.ico` e `web/icone.png` a partir do diafragma do logotipo (`web/logo/lat-diafragma.png`). |
 
 ## Desenvolvimento
 
