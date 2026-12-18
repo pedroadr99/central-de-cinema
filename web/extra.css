@@ -338,7 +338,12 @@ select.kg-aberta,input.kg-aberta{border-color:var(--lamp)!important;outline:none
 /* 2.0: índice das Configurações, como as subabas da Biblioteca */
 /* índice das Configurações: no topo é só o seletor (sem faixa nem linha, que repetiam a linha do bloco Tema);
    ao rolar, gruda em cima e ganha fundo e sombra (classe .preso). top negativo = o recuo da coluna */
-.cfg-indice{position:sticky;top:-22px;z-index:5;margin:0 0 18px;padding:26px 0 12px;background:transparent;box-shadow:none;transition:background-color .2s,box-shadow .2s}
-.cfg-indice.preso{background:var(--bg);box-shadow:0 12px 18px -14px rgba(0,0,0,.6)}  /* só sombra: uma linha aqui dobrava com a linha do bloco */
+.cfg-indice{position:sticky;top:-22px;z-index:5;margin:0 0 18px;padding:26px 0 12px;isolation:isolate}
+/* o fundo é um ::before que vai de uma borda à outra da área de rolagem (não acaba no fim da coluna),
+   com mais respiro embaixo do seletor para o conteúdo não passar colado nele */
+.cfg-indice::before{content:"";position:absolute;z-index:-1;top:0;bottom:-14px;left:-100vw;right:-100vw;background:var(--bg);
+  box-shadow:0 14px 20px -16px rgba(0,0,0,.55);opacity:0;transition:opacity .2s}
+.cfg-indice.preso::before{opacity:1}
 .cfg-indice .seg{overflow-x:auto;scrollbar-width:none}
 [data-bloco^="cfg-"]{scroll-margin-top:64px}
+main[data-vista="config"]>.largura{overflow-x:hidden}  /* o fundo do índice (::before) passa das bordas */
