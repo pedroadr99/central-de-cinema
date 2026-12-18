@@ -1,8 +1,10 @@
-## Novidades da 2.2.2
+## Novidades da 2.2.3
 
-- **Ficha do filme**: ao fechar pelo ×, o pôster agora encolhe de volta para o cartão (antes repetia a animação de abrir), e o fechamento ficou mais leve e rápido.
-- **Seletores**: o efeito de mola acontece nos dois sentidos (antes só ao voltar para Meus filmes) em todos os seletores, e Meus filmes / Letterboxd ficou na altura dos botões do topo, alinhado com o título.
-- **The Swan**: a caixa dos números ficou mais larga; os números certos cabem sem a letra diminuir.
+- **Meus filmes / Letterboxd**: a troca entre as duas abas ficou fluida; a pílula do seletor não trava mais enquanto o Letterboxd carrega.
+- **Filmes com pendência**: sumiu o retângulo escuro que sobrava embaixo dos pôsteres do carrossel (aparecia no The Black Lodge).
+- **Configurações**: o índice do topo aparece limpo, sem faixa nem linha dupla; o fundo e a sombra só surgem quando ele gruda no alto ao rolar.
+- **Logo**: as letras do nome ficaram mais espaçadas (Kinoglaz e Киноглаз).
+- **Lista Abrir**: os logos dos sites e programas agora são de uma cor só e seguem a cor de cada tema.
 
 Versões anteriores: veja o [histórico completo](https://github.com/pedroadr99/central-de-cinema/blob/main/CHANGELOG.md).
 

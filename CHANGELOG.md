@@ -4,6 +4,14 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.2.3] - 2026-12-18
+
+- **Meus filmes / Letterboxd**: a troca entre as duas abas ficou fluida; a pílula do seletor não trava mais enquanto o Letterboxd carrega.
+- **Filmes com pendência**: sumiu o retângulo escuro que sobrava embaixo dos pôsteres do carrossel (aparecia no The Black Lodge).
+- **Configurações**: o índice do topo aparece limpo, sem faixa nem linha dupla; o fundo e a sombra só surgem quando ele gruda no alto ao rolar.
+- **Logo**: as letras do nome ficaram mais espaçadas (Kinoglaz e Киноглаз).
+- **Lista Abrir**: os logos dos sites e programas agora são de uma cor só e seguem a cor de cada tema.
+
 ## [2.2.2] - 2026-12-18
 
 - **Ficha do filme**: ao fechar pelo ×, o pôster agora encolhe de volta para o cartão (antes repetia a animação de abrir), e o fechamento ficou mais leve e rápido.
