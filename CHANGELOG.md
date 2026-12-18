@@ -4,6 +4,15 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.2.4] - 2026-12-18
+
+- **Configuração inicial**: o primeiro passo agora é escolher o tema, porque ele define o visual do app e o figurino da Ingrid. Depois vem o idioma.
+- **Logotipo novo**: o nome com o diafragma no lugar do O, em PNG de alta resolução. As letras e o diafragma seguem as cores de cada tema, e o Mosfilm mostra a versão em cirílico. O ícone do app e o da aba passam a ser o diafragma.
+- **Ficha do filme**: o pôster pousa no lugar certo ao abrir, sem o pulo no fim da animação.
+- **Configurações**: o índice do topo, quando gruda ao rolar, tem fundo de ponta a ponta e mais espaço antes do conteúdo.
+- **Letterboxd**: o botão Importar de novo fica ao lado da busca.
+- **Menu lateral**: saiu a frase "Tudo roda neste computador".
+
 ## [2.2.3] - 2026-12-18
 
 - **Meus filmes / Letterboxd**: a troca entre as duas abas ficou fluida; a pílula do seletor não trava mais enquanto o Letterboxd carrega.

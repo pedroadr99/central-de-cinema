@@ -1,10 +1,11 @@
-## Novidades da 2.2.3
+## Novidades da 2.2.4
 
-- **Meus filmes / Letterboxd**: a troca entre as duas abas ficou fluida; a pílula do seletor não trava mais enquanto o Letterboxd carrega.
-- **Filmes com pendência**: sumiu o retângulo escuro que sobrava embaixo dos pôsteres do carrossel (aparecia no The Black Lodge).
-- **Configurações**: o índice do topo aparece limpo, sem faixa nem linha dupla; o fundo e a sombra só surgem quando ele gruda no alto ao rolar.
-- **Logo**: as letras do nome ficaram mais espaçadas (Kinoglaz e Киноглаз).
-- **Lista Abrir**: os logos dos sites e programas agora são de uma cor só e seguem a cor de cada tema.
+- **Configuração inicial**: o primeiro passo agora é escolher o tema, porque ele define o visual do app e o figurino da Ingrid. Depois vem o idioma.
+- **Logotipo novo**: o nome com o diafragma no lugar do O, em PNG de alta resolução. As letras e o diafragma seguem as cores de cada tema, e o Mosfilm mostra a versão em cirílico. O ícone do app e o da aba passam a ser o diafragma.
+- **Ficha do filme**: o pôster pousa no lugar certo ao abrir, sem o pulo no fim da animação.
+- **Configurações**: o índice do topo, quando gruda ao rolar, tem fundo de ponta a ponta e mais espaço antes do conteúdo.
+- **Letterboxd**: o botão Importar de novo fica ao lado da busca.
+- **Menu lateral**: saiu a frase "Tudo roda neste computador".
 
 Versões anteriores: veja o [histórico completo](https://github.com/pedroadr99/central-de-cinema/blob/main/CHANGELOG.md).
 
