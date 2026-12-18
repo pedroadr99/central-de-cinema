@@ -485,7 +485,7 @@ async function atualizar(){
   }
   primeira = false;
   if (!$('#apps').dataset.ok){
-    $('#apps').innerHTML = estado.apps.map(a => `<button data-app="${esc(a.id)}">${a.logo ? `<img src="${esc(a.logo)}" alt="">` : '<i></i>'}${esc(a.nome)}</button>`).join('');
+    $('#apps').innerHTML = estado.apps.map(a => `<button data-app="${esc(a.id)}">${a.logo ? `<i class="logo-app" style="--logo:url('${esc(a.logo)}')"></i>` : '<i></i>'}${esc(a.nome)}</button>`).join('');
     $('#apps').dataset.ok = 1;
     if (!$('#pasta').value) $('#pasta').value = estado.downloads;
   }

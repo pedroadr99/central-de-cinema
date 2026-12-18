@@ -114,7 +114,8 @@ APPS = [a for a in APPS if a[2].startswith("https://") or caminho_app(a[0], a[2]
 
 
 def logo_app(aid):
-    """Ícone de cada programa ou site, em web/logos (baixado uma vez do site oficial)."""
+    """Ícone de cada programa ou site, em web/logos: SVG de uma cor só, pintado na cor do tema pela interface
+    (letterboxd, qbittorrent e subtitleedit do Simple Icons, CC0; bitsearch, plex e rutracker desenhados aqui)."""
     return next((f"/web/logos/{p.name}" for p in sorted((CENTRAL / "web" / "logos").glob(f"{aid}.*"))), "")
 
 NO_WINDOW = 0 if MAC else 0x08000000  # CREATE_NO_WINDOW (no Mac tem de ser 0)

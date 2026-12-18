@@ -106,7 +106,7 @@ Ali ficam chaves de API e a permissão do Plex (criptografadas pelo Windows ou g
 | `ingrid.js`, `ingrid/` | Ingrid: avatar, falas e imagens. Figurino por tema em `ingrid/<tema>/` (Cinema, Cinema (Claro), Escuro e Claro usam `ingrid/classica/`). |
 | `i18n.js`, `i18n/pt.json`, `i18n/en.json` | Todos os textos da interface, um arquivo por idioma, lidos por `t('chave')`. Falta uma chave no en.json? Vale o português. Uma chave `<chave>@mac` substitui a original no Mac. |
 | `paises.json` | Lista de países (lista suspensa do país dos filmes nacionais e nomes das coleções de país). |
-| `logos/` | Ícones dos programas e sites da lista Abrir, baixados dos sites oficiais. |
+| `logos/` | Ícones dos programas e sites da lista Abrir: SVG de uma cor só, pintado na cor do tema (Letterboxd, qBittorrent e Subtitle Edit vêm do Simple Icons, CC0; bitsearch, Plex e RuTracker foram desenhados para o app). |
 | `icones.js`, `icone.svg`, `icone.png` | Ícones do menu e logotipo do app. |
 | `fontes/` | Fontes Sofia Sans (licença OFL, em `fontes/OFL.txt`). |
 
