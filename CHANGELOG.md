@@ -4,6 +4,10 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.2.1] - 2026-12-18
+
+- **Logo novo**: o símbolo de três pétalas, com o nome em letras próprias, no menu lateral e no ícone do app. As pétalas e o nome seguem as cores de cada tema; no Mosfilm o nome aparece em cirílico (КИНОГЛАЗ).
+
 ## [2.2.0] - 2026-12-18
 
 - **Seletores no estilo do iPhone**: Meus filmes / Letterboxd (antes "Quero ver"), as situações da Biblioteca e o índice de Configurações viram um trilho com uma pílula que desliza até a opção escolhida e assenta com um leve efeito de mola. Em Configurações, a pílula acompanha a seção que está na tela, e a barra do índice não deixa mais aparecer nada por cima ao rolar.
