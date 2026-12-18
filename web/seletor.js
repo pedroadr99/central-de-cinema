@@ -30,8 +30,11 @@ function posicionar(seg){
   ultima.set(nome, {x: alvo.x, w: alvo.w, de: viagem && viagem.de, t0: viagem ? viagem.t0 : 0});
   if (!viagem || calma()) return;
   ind.getAnimations().forEach(a => a.cancel());
-  ind.animate([{transform: `translate(${viagem.de.x}px, ${alvo.y}px)`, width: viagem.de.w + 'px'},
-               {transform: `translate(${alvo.x}px, ${alvo.y}px)`, width: alvo.w + 'px'}],
+  // só transform (andar + esticar), que o navegador anima fora da linha principal: a pílula não engasga
+  // enquanto a tela de baixo é montada (animar `width` dependia da linha principal e travava no Letterboxd)
+  ind.style.transformOrigin = '0 0';
+  ind.animate([{transform: `translate(${viagem.de.x}px, ${alvo.y}px) scaleX(${viagem.de.w / alvo.w})`},
+               {transform: `translate(${alvo.x}px, ${alvo.y}px) scaleX(1)`}],
               {duration: DUR, easing: MOLA, delay: -(agora - viagem.t0)});
 }
 

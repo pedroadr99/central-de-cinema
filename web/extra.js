@@ -226,7 +226,7 @@ function posicionar(){
     b.style.transform = `translateX(${x}px) translateZ(${-d * 60}px) rotateY(${-lado * 24}deg) scale(${s})`;
     b.style.zIndex = 60 - d;
     const some = d > 4 || Math.abs(x) > W / 2 + 60;
-    b.classList.toggle('meio', !d); b.classList.toggle('lado', !!d); b.classList.toggle('some', some);
+    b.classList.toggle('meio', !d); b.classList.toggle('ao-lado', !!d); b.classList.toggle('some', some);
     b.tabIndex = some ? -1 : 0;
     b.setAttribute('aria-current', d ? 'false' : 'true');
   });
@@ -297,7 +297,7 @@ function cliqueCarrossel(t){
   const pc = t.closest('.pc');
   if (!pc) return false;
   if (carArrastou) return true;
-  if (pc.classList.contains('lado')){ carIr(+pc.dataset.pc); return true; }
+  if (pc.classList.contains('ao-lado')){ carIr(+pc.dataset.pc); return true; }
   carAberto = !carAberto;
   const l = el.querySelector('.car-painel-lugar'), ps = pendentes();
   if (l) l.innerHTML = carAberto ? painelCarHtml(ps[carMeio(ps)]) : '';
@@ -348,14 +348,29 @@ const BLOCOS = {pendencias: blocoPend, filtros: blocoFiltros, visoes: blocoVisoe
 const abasBib = () => `<div class="abas-bib"><div class="seg" data-seg="subbib" role="tablist">${[['meus', 'lb.meus'], ['quero', 'lb.aba']].map(([v, k]) =>
   `<button role="tab" data-subbib="${v}" aria-selected="${(CC.subBib || 'meus') === v}" class="${(CC.subBib || 'meus') === v ? 'on' : ''}">${T(k)}</button>`).join('')}</div></div>`;
 window.CCAbasBib = abasBib;
+// redesenha a aba sem trocar o seletor Meus filmes / Letterboxd: o seletor antigo fica (só muda o botão ligado),
+// e a pílula segue deslizando mesmo enquanto a tela de baixo é montada
+function porComAbas(alvo, html){
+  const velha = alvo.querySelector(':scope > .abas-bib');
+  alvo.innerHTML = html;
+  const nova = alvo.querySelector(':scope > .abas-bib');
+  if (!velha || !nova) return;
+  nova.replaceWith(velha);
+  velha.querySelectorAll('[data-subbib]').forEach(b => { const on = b.dataset.subbib === (CC.subBib || 'meus');
+    if (b.classList.contains('on') !== on){ b.classList.toggle('on', on); b.setAttribute('aria-selected', on); } });
+}
+window.CCPorComAbas = porComAbas;
 window.CCCfg = () => cfg;
 window.CCOrg = () => org;
 window.CCAbrirFicha = id => abrirFicha(id);
 try{ CC.subBib = localStorage.getItem('kg-subbib') || 'meus'; }catch(_){}
 el.addEventListener('click', e => {
   const b = e.target.closest('[data-subbib]'); if (!b || CC.vista !== 'biblioteca') return;
+  if (CC.subBib === b.dataset.subbib) return;
   CC.subBib = b.dataset.subbib; try{ localStorage.setItem('kg-subbib', CC.subBib); }catch(_){}
-  desenharBib();
+  // primeiro a pílula começa a andar; a tela nova (pesada no Letterboxd) é montada no quadro seguinte
+  b.closest('.seg').querySelectorAll('[data-subbib]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+  requestAnimationFrame(() => setTimeout(desenharBib, 0));
 });
 function desenharBib(){
   if (CC.vista === 'biblioteca' && CC.subBib === 'quero' && window.CCLb) return window.CCLb.desenhar();
@@ -366,9 +381,9 @@ function desenharBib(){
   const foco = document.activeElement && document.activeElement.id === 'bBusca' ? document.activeElement.selectionStart : null;
   // a faixa do carrossel só é refeita quando muda a lista de pendências (filtrar e buscar não mexem nela)
   const faixaAntes = el.querySelector('.faixa'), sigAntes = carVistos, faixa = faixaHtml(), manter = faixaAntes && sigAntes === carVistos;
-  el.innerHTML = `${abasBib()}${manter ? '' : faixa}<div class="corpo-bib">${avisoChaves()}${ordemBlocos.map(b => BLOCOS[b]()).join('')}
+  porComAbas(el, `${abasBib()}${manter ? '' : faixa}<div class="corpo-bib">${avisoChaves()}${ordemBlocos.map(b => BLOCOS[b]()).join('')}
     <div class="rodape-bib"><p class="sub">${n !== bib.filmes.length ? T('bib.n_de', {n}) : ''}${T('bib.rodape', {total: bib.filmes.length, raiz: esc(bib.raiz), quando: esc(lido)})} <span id="bLendo"></span></p>
-      <button class="btn2" id="bLer">${T('bib.ler')}</button></div></div>`;
+      <button class="btn2" id="bLer">${T('bib.ler')}</button></div></div>`);
   if (manter) el.querySelector('.abas-bib').after(faixaAntes);
   ligarFaixa();
   aplicarOrdens();

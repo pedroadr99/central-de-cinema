@@ -40,8 +40,9 @@ function blocoImportar(primeira){
 function desenhar(){
   if (!aqui()) return;
   const abas = window.CCAbasBib ? window.CCAbasBib() : '';
-  if (!st){ el.innerHTML = abas + `<p class="d" style="padding:20px">${T('ficha.buscando')}</p>`; return; }
-  if (!st.importado){ el.innerHTML = abas + `<div class="corpo-bib"><div class="cab"><div class="tit"><h2>${T('lb.quero')}</h2><p class="sub">${T('lb.sub')}</p></div></div>${blocoImportar(true)}</div>`; return; }
+  const por = h => window.CCPorComAbas ? window.CCPorComAbas(el, h) : (el.innerHTML = h);
+  if (!st){ por(abas + `<p class="d" style="padding:20px">${T('ficha.buscando')}</p>`); return; }
+  if (!st.importado){ por(abas + `<div class="corpo-bib"><div class="cab"><div class="tit"><h2>${T('lb.quero')}</h2><p class="sub">${T('lb.sub')}</p></div></div>${blocoImportar(true)}</div>`); return; }
   const L = st.listas.find(l => l.id === lista) || st.listas[0]; lista = L.id;
   const todos = L.filmes.map(k => st.filmes[k]);
   const q = busca.trim().toLowerCase();
@@ -51,7 +52,7 @@ function desenhar(){
     `<button class="${atual === v ? 'on' : ''}" data-segv="${v}">${T(k)} <b>${n}</b></button>`).join('')}</div>`;
   const r = st.resolvendo || {};
   const foco = document.activeElement && document.activeElement.id === 'lbBusca' ? document.activeElement.selectionStart : null;
-  el.innerHTML = abas + `<div class="corpo-bib"><div class="cab"><div class="tit"><h2>${T('lb.quero')}</h2>
+  por(abas + `<div class="corpo-bib"><div class="cab"><div class="tit"><h2>${T('lb.quero')}</h2>
       <p class="sub">${T('lb.importado_em', {quando: new Date(st.importado_em * 1000).toLocaleString(LOC, {dateStyle: 'short', timeStyle: 'short'})})}</p></div>
       <div class="acoes"><button class="btn2" data-lba="mostrarImportar">${T('lb.reimportar')}</button></div></div>
     <div class="lb-reimportar hide">${blocoImportar(false)}</div>
@@ -61,7 +62,7 @@ function desenhar(){
       ${seg('vi', fVi, [['todos', 'lb.todos', todos.length], ['sim', 'lb.vi', todos.filter(f => f.visto).length], ['nao', 'lb.nao_vi', todos.filter(f => !f.visto).length]])}
       <input type="search" id="lbBusca" value="${esc(busca)}" placeholder="${esc(T('lb.buscar'))}">
       ${r.ativo ? `<span class="d">${T('lb.procurando_tmdb', {feitos: r.feitos, total: r.total})}</span>` : ''}</div>
-    ${vis.length ? `<div class="grade lb-grade">${vis.map(cartao).join('')}</div>` : `<p class="vazio2">${T('lb.vazio')}</p>`}</div>`;
+    ${vis.length ? `<div class="grade lb-grade">${vis.map(cartao).join('')}</div>` : `<p class="vazio2">${T('lb.vazio')}</p>`}</div>`);
   if (foco !== null){ const i = $('#lbBusca'); i.focus(); i.setSelectionRange(foco, foco); }
 }
 

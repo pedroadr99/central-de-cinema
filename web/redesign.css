@@ -282,13 +282,15 @@ main[data-vista="biblioteca"]>.largura{padding:0}
 .pc .ph small,.cp-cap .ph small{color:var(--mute);font-weight:500;font-size:14px;margin-top:6px}
 .pc .pc-tag{display:block;margin-top:12px;color:var(--lamp);font-weight:700;font-size:14px;letter-spacing:.02em;transition:opacity .3s}
 .pc .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;color:var(--ink);font-weight:600;font-size:16px;line-height:1.25;transition:opacity .3s}
-.pc.lado{filter:brightness(.6)}
-.pc.lado :is(.pc-tag,.nm){opacity:0}
+/* pôster do lado: classe ao-lado, e não lado, que é o menu lateral (o fundo do menu no Black Lodge vazava no carrossel
+   e deixava um retângulo escuro embaixo de cada pôster) */
+.pc.ao-lado{filter:brightness(.6)}
+.pc.ao-lado :is(.pc-tag,.nm){opacity:0}
 .pc.some{opacity:0;pointer-events:none}
 .pc.meio:hover .cap{box-shadow:0 0 0 2px var(--lamp),0 18px 40px rgba(0,0,0,.5)}
 /* o pôster sob o mouse cresce e acende (scale soma ao transform do carrossel, sem brigar com ele) */
 .pc:not(.some):hover{scale:1.07}
-.pc.lado:hover{filter:brightness(.95)}
+.pc.ao-lado:hover{filter:brightness(.95)}
 .pc .cap{transition:box-shadow .3s}
 .pc:hover .cap{box-shadow:0 26px 54px rgba(0,0,0,.6)}
 .pc:focus-visible .cap{outline:2px solid var(--lamp);outline-offset:3px}
@@ -434,7 +436,7 @@ body.editando .corpo-bib>.bloco[data-bloco]{display:block;flex:1 0 100%}
 .seg[data-seg] > button b{font:inherit;font-weight:500;color:var(--dim);margin:0}
 .seg[data-seg] > button.on b{color:var(--mute)}
 .seg[data-seg] > button:focus-visible{outline:2px solid var(--lamp);outline-offset:1px}
-.seg-ind{position:absolute;left:0;top:0;z-index:0;border-radius:8px;pointer-events:none;opacity:0;
+.seg-ind{position:absolute;left:0;top:0;z-index:0;border-radius:8px;pointer-events:none;opacity:0;will-change:transform;
   background:color-mix(in srgb,var(--ink) 15%,var(--panel));box-shadow:0 1px 2px rgba(0,0,0,.25),0 3px 10px rgba(0,0,0,.18),inset 0 0 0 .5px color-mix(in srgb,var(--ink) 12%,transparent)}
 :root[data-tema="papel"] .seg-ind,:root[data-tema="cinemateca"] .seg-ind,:root[data-tema="budapeste"] .seg-ind{background:#fff}
 @media (prefers-reduced-motion: reduce){.seg-ind{transition:none!important}}
