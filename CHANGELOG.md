@@ -4,6 +4,20 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.2.0] - 2026-12-18
+
+- **Seletores no estilo do iPhone**: Meus filmes / Letterboxd (antes "Quero ver"), as situações da Biblioteca e o índice de Configurações viram um trilho com uma pílula que desliza até a opção escolhida e assenta com um leve efeito de mola. Em Configurações, a pílula acompanha a seção que está na tela, e a barra do índice não deixa mais aparecer nada por cima ao rolar.
+- **Biblioteca**: Legendados e Nacionais saíram do menu (continuam em Todos) e o filtro de legenda na imagem saiu. Em "Filmes com pendência", o pôster sob o mouse cresce e acende, a rolagem ficou mais animada e a seção não tem mais fundo próprio.
+- **Fichas**: abrir um filme faz o pôster sair do cartão e crescer até a ficha (e voltar ao fechar). As fichas da Biblioteca e do Letterboxd têm os mesmos botões, na mesma ordem, e **Minha atividade no Letterboxd** aparece em todas quando o export do Letterboxd foi importado.
+- **Temas**: miniatura de cada tema (uma janelinha do app nas cores dele) e prévia ao passar o mouse: o app inteiro muda na hora e volta ao tirar o mouse. Escuro mais perto do preto, Cinema (Escuro) com bordô mais fechado e tons mais escuros, Mosfilm com o nome em cirílico (Киноглаз), "O Grande Hotel Budapeste" virou "Wes Anderson".
+- **Listas suspensas** e seletor de tema com o mesmo visual. Os pop-ups se fecham um ao outro: abrir a Fila fecha a lista de temas, e o mesmo vale para o menu da Ingrid.
+- **Fila**: a gaveta desliza mais suave e as tarefas entram uma depois da outra; em janela estreita, a página rola inteira (antes o formulário e a Fila dividiam a altura e cada um rolava num pedaço).
+- **Tutorial**: barrinhas de progresso no alto, uma por passo, e o balão e o destaque deslizam de um passo para o outro.
+- **Ingrid**: conversa só sobre o app e cinema (a opção Livre saiu). Antes de responder, ela consulta uma pasta só de leitura com todos os filmes, o manual do app, as configurações (sem as chaves) e a fila, e pode olhar a pasta da biblioteca. Já está pronta para o figurino de cada tema assim que as imagens chegarem.
+- **Organizar**: saiu o "Criar link" para torrents que continuam semeando.
+- **Mac**: textos próprios onde o Windows não se aplica (Finder, vigia dentro do app) e as legendas abrem no editor padrão do Mac.
+- **Acabamento**: separadores "|" no lugar de "·", dicas com o visual do tema no lugar da caixinha preta do sistema, e texto centralizado nos botões de link (como os das chaves na configuração inicial).
+
 ## [2.1.1] - 2026-12-16
 
 - **The Swan**: a caixa dos números não quebra mais a linha. O ">:", os números e o cursor de bloco ficam sempre numa linha só, com o cursor logo depois do último número; se o texto não couber, as letras diminuem.
