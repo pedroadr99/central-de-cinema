@@ -274,7 +274,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--lamp);flex:none}
 .campo-mini{white-space:nowrap} .campo-mini select{width:auto;min-width:200px}
 .plex-aviso a.btn2{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);box-sizing:border-box;min-height:42px;line-height:1.2}
 /* Biblioteca: subabas e Quero ver (Letterboxd) */
-.abas-bib{display:flex;gap:4px;margin:0 0 16px;min-height:62px;align-items:center;box-sizing:border-box}  /* a linha fica abaixo dos botões fixos do topo (tema, Fila, Tutorial) */
+.abas-bib{display:flex;gap:4px;margin:0 0 16px;min-height:62px;align-items:flex-start;box-sizing:border-box;padding:16px 28px 0}  /* mesma linha e altura dos botões do topo; alinhado com o título */  /* a linha fica abaixo dos botões fixos do topo (tema, Fila, Tutorial) */
 .lb-passos{margin:0 0 12px 18px;padding:0;line-height:1.7}
 .lb-listas{margin:6px 0 12px}
 .lb-listas .chip b{margin-left:4px;opacity:.7}
