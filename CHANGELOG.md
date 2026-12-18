@@ -4,6 +4,12 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.2.2] - 2026-12-18
+
+- **Ficha do filme**: ao fechar pelo ×, o pôster agora encolhe de volta para o cartão (antes repetia a animação de abrir), e o fechamento ficou mais leve e rápido.
+- **Seletores**: o efeito de mola acontece nos dois sentidos (antes só ao voltar para Meus filmes) em todos os seletores, e Meus filmes / Letterboxd ficou na altura dos botões do topo, alinhado com o título.
+- **The Swan**: a caixa dos números ficou mais larga; os números certos cabem sem a letra diminuir.
+
 ## [2.2.1] - 2026-12-18
 
 - **Logo novo**: o símbolo de três pétalas, com o nome em letras próprias, no menu lateral e no ícone do app. As pétalas e o nome seguem as cores de cada tema; no Mosfilm o nome aparece em cirílico (КИНОГЛАЗ).

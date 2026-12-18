@@ -1,6 +1,8 @@
-## Novidades da 2.2.1
+## Novidades da 2.2.2
 
-- **Logo novo**: o símbolo de três pétalas, com o nome em letras próprias, no menu lateral e no ícone do app. As pétalas e o nome seguem as cores de cada tema; no Mosfilm o nome aparece em cirílico (КИНОГЛАЗ).
+- **Ficha do filme**: ao fechar pelo ×, o pôster agora encolhe de volta para o cartão (antes repetia a animação de abrir), e o fechamento ficou mais leve e rápido.
+- **Seletores**: o efeito de mola acontece nos dois sentidos (antes só ao voltar para Meus filmes) em todos os seletores, e Meus filmes / Letterboxd ficou na altura dos botões do topo, alinhado com o título.
+- **The Swan**: a caixa dos números ficou mais larga; os números certos cabem sem a letra diminuir.
 
 Versões anteriores: veja o [histórico completo](https://github.com/pedroadr99/central-de-cinema/blob/main/CHANGELOG.md).
 
