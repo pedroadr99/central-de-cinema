@@ -4,6 +4,12 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.3.0] - 2026-12-18
+
+Esta versão fecha a série 2.2 (seletores no estilo do iPhone, aba Letterboxd, fichas com o pôster que voa, prévia dos temas, logotipo novo e a escolha do tema na configuração inicial) e troca o ícone do app.
+
+- **Ícone do app**: o diafragma branco sobre um quadrado vermelho de cantos arredondados, na área de trabalho, na barra de tarefas, na janela, no instalador e na aba. Ele substitui o diafragma vermelho sem fundo da 2.2.4.
+
 ## [2.2.4] - 2026-12-18
 
 - **Configuração inicial**: o primeiro passo agora é escolher o tema, porque ele define o visual do app e o figurino da Ingrid. Depois vem o idioma.
