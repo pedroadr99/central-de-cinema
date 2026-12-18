@@ -174,17 +174,17 @@ def destino_para(meta, tmdb, ext, estrutura=None, mapa=None, pais_nome=None):
 
 # ------------------------------------------------------------------ procurar os filmes que chegaram
 def origens():
-    """Pastas de onde vêm os filmes. Por padrão, só a Entrada; outras pastas (e o "Criar link", para quem semeia
-    torrents) ficam em Avançado e começam desligadas."""
+    """Pastas de onde vêm os filmes. Por padrão, só a Entrada; outras pastas ficam em Avançado. Tudo é movido
+    (o "Criar link" para torrents que semeiam saiu na 2.2.0)."""
     c = b.config()
     out = c.get("organizar_origens")
     if out is None:
         return [{"pasta": str(Path(c["entrada"]) / "Vídeos"), "modo": "mover", "ativo": True}]
-    if not c.get("origens_v138"):  # até a 1.3.7 a pasta de torrents com "Criar link" vinha ligada: agora fica desligada
+    if not c.get("origens_v220"):  # o "Criar link" (para torrents que semeiam) saiu na 2.2.0: a pasta fica, desligada e movendo
         for o in out:
             if o.get("modo") == "link":
-                o["ativo"] = False
-        c["organizar_origens"], c["origens_v138"] = out, True
+                o["ativo"], o["modo"] = False, "mover"
+        c["organizar_origens"], c["origens_v138"], c["origens_v220"] = out, True, True
         b.salvar_config(c)
     for o in out:
         o.setdefault("ativo", True)
@@ -898,7 +898,7 @@ def criar(d):
     if acao == "origens":
         c = b.config()
         c["origens_v138"] = True
-        c["organizar_origens"] = [{"pasta": str(o["pasta"]).strip().strip('"'), "modo": "link" if o.get("modo") == "link" else "mover",
+        c["organizar_origens"] = [{"pasta": str(o["pasta"]).strip().strip('"'), "modo": "mover",
                                    "ativo": bool(o.get("ativo", True))}
                                   for o in d.get("origens") or [] if str(o.get("pasta") or "").strip()]
         b.salvar_config(c)
