@@ -1,0 +1,104 @@
+# Gera e testa o instalador do Windows num Windows do GitHub e publica na página Releases deste repositório.
+# O código vem do repositório privado pedroadr99/kinoglaz-codigo (segredo CODIGO_TOKEN, só leitura de Contents).
+# Roda quando o repositório privado avisa (push na main que mexe no app) ou à mão: aba Actions >
+# "Instalador do Windows" > Run workflow (marque "substituir" para trocar o instalador de uma versão já publicada).
+name: Instalador do Windows
+on:
+  repository_dispatch:
+    types: [windows]
+  workflow_dispatch:
+    inputs:
+      substituir:
+        description: Substituir o instalador já publicado desta versão
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: windows
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:  # o código fica no repositório privado; este aqui só tem a página e os instaladores
+          repository: pedroadr99/kinoglaz-codigo
+          token: ${{ secrets.CODIGO_TOKEN }}
+          ref: ${{ github.event.client_payload.sha || 'main' }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Bibliotecas e Inno Setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv tools/construir-venv
+          tools/construir-venv/Scripts/python -m pip install --quiet -r construir/requisitos_windows.txt
+          I="/c/Program Files (x86)/Inno Setup 6"; [ -f "$I/ISCC.exe" ] || choco install innosetup -y
+          cp -r "$I" tools/inno
+      - name: FFmpeg, yt-dlp, Deno e alass
+        shell: bash
+        run: |
+          set -euo pipefail
+          P=$PWD/tools/pacote; mkdir -p $P/ffmpeg/bin $P/yt-dlp $P/deno $P/alass baixados; cd baixados
+          trap 'echo "::error title=Pacote::linha $LINENO: $BASH_COMMAND"' ERR
+          abre(){ python -m zipfile -e "$1" "$2"; }
+          pega(){ curl -fsSL --retry 3 --retry-all-errors --connect-timeout 30 --max-time 600 -o "$2" "$1"; }  # download travado falha em 10 min e tenta de novo
+          confere(){ [ "$(sha256sum "$1" | cut -d' ' -f1)" = "$(echo "$2" | tr 'A-F' 'a-f')" ] || { echo "::error::$1 não confere com o original"; exit 1; }; }
+          G=https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+          pega $G ffmpeg.zip; confere ffmpeg.zip "$(curl -fsSL --retry 3 --max-time 60 $G.sha256 | grep -oE '[0-9a-fA-F]{64}' | head -1)"
+          abre ffmpeg.zip ff; cp ff/*/bin/ffmpeg.exe ff/*/bin/ffprobe.exe $P/ffmpeg/bin/; cp ff/*/LICENSE* $P/ffmpeg/LICENSE.txt
+          Y=https://github.com/yt-dlp/yt-dlp/releases/latest/download
+          pega $Y/yt-dlp.exe $P/yt-dlp/yt-dlp.exe
+          confere $P/yt-dlp/yt-dlp.exe "$(curl -fsSL --retry 3 --max-time 60 $Y/SHA2-256SUMS | awk '$2=="yt-dlp.exe"{print $1}')"
+          D=https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip
+          pega $D deno.zip; confere deno.zip "$(curl -fsSL --retry 3 --max-time 60 $D.sha256sum | grep -oE '[0-9a-fA-F]{64}' | head -1)"
+          abre deno.zip $P/deno
+          pega https://github.com/kaegi/alass/releases/download/v2.0.0/alass-windows64.zip alass.zip; abre alass.zip al
+          cp "$(find al -name alass-cli.exe | head -1)" $P/alass/; confere $P/alass/alass-cli.exe 9bc1f13a923590047603858149414d49d718a0629738cccf1bb35a2a6cee3f60
+          pega https://raw.githubusercontent.com/kaegi/alass/v2.0.0/LICENSE $P/alass/LICENSE.txt
+      - name: Conferir os textos (português e inglês)
+        shell: bash
+        run: python construir/testar_textos.py
+      - name: Montar o instalador
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File construir\construir.ps1
+      - name: Testar o instalador
+        shell: bash
+        run: |
+          V=$(tr -d ' \r\n' < VERSAO); N="saida/Instalar-Kinoglaz-$V.exe"
+          echo "::notice title=exe::$(du -m "$N" | cut -f1)M sha256 $(sha256sum "$N" | cut -d' ' -f1)"
+          python construir/testar_windows.py "$N"
+      - name: Publicar na página Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SUBSTITUIR: ${{ inputs.substituir }}
+        run: |
+          set -euo pipefail
+          V=$(tr -d ' \r\n' < VERSAO); N="saida/Instalar-Kinoglaz-$V.exe"
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --target "$GITHUB_SHA" --title "Kinoglaz $V" --notes-file construir/notas.md || true
+          if [ "$SUBSTITUIR" = "true" ] || ! gh release view "v$V" --json assets -q '.assets[].name' | grep -q '\.exe$'; then
+            gh release upload "v$V" "$N" --clobber
+            gh release edit "v$V" --notes-file construir/notas.md
+          else
+            echo "::notice title=Release::A versão $V já tem instalador publicado. Mude o arquivo VERSAO para publicar outra."
+          fi
+      - name: Copiar o histórico de versões para a página pública
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          A=$(gh api "repos/$GH_REPO/contents/CHANGELOG.md" -q .sha 2>/dev/null || true); [ "$A" = null ] && A=
+          N=$(git hash-object CHANGELOG.md)
+          if [ "$A" = "$N" ]; then echo "CHANGELOG.md já está igual."; exit 0; fi
+          V=$(tr -d ' \r\n' < VERSAO)
+          base64 -w0 CHANGELOG.md > c64.txt
+          gh api -X PUT "repos/$GH_REPO/contents/CHANGELOG.md" -f message="docs: histórico de versões da $V" -F content=@c64.txt ${A:+-f sha="$A"} >/dev/null
