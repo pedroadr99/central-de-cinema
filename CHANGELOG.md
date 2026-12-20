@@ -4,6 +4,12 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.4.8] - 2026-12-20
+
+Esta versão iguala a entrada do carrossel nas duas abas da Biblioteca.
+
+- **Carrossel**: em Minhas Listas, os pôsteres agora aparecem com o mesmo fade suave de Meus filmes, em vez de surgirem de uma vez.
+
 ## [2.4.7] - 2026-12-20
 
 Esta versão deixa a entrada do carrossel mais calma.
