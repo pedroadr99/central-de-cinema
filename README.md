@@ -6,7 +6,7 @@ O Kinoglaz cuida da parte chata de ter uma biblioteca de filmes no computador. E
 
 Funciona no Windows e no Mac, em português ou inglês, e tudo fica no seu computador.
 
-![Kinoglaz em quatro temas: Mosfilm, Technicolor, Giallo e Neon](docs/kinoglaz-temas.webp)
+![A Biblioteca do Kinoglaz em quatro temas: Mosfilm, Technicolor, Giallo e Neon](docs/kinoglaz-temas.webp)
 
 ## Por que usar
 
@@ -25,8 +25,12 @@ Clicando num filme, você abre a ficha dele: dali dá para buscar legenda, confe
 ### Minhas Listas
 Traga sua watchlist e suas listas do **Letterboxd**. O Kinoglaz mostra o que você já tem, o que já assistiu e o que ainda falta, com filtros e um carrossel dos filmes que você ainda não tem.
 
+![Minhas Listas: a watchlist do Letterboxd com os filmes que você ainda não tem, no tema Wes Anderson](docs/kinoglaz-listas.webp)
+
 ### Organizar
 A porta de entrada da coleção. O que você baixa vai sozinho para uma pasta de entrada, e o Kinoglaz identifica cada filme, dá o nome certo e coloca na pasta certa, com as legendas junto. Você escolhe como dividir a coleção (por país, década, diretor...) e vê uma prévia antes de mudar qualquer coisa. Mudou de ideia? É só desfazer.
+
+![Organizar: a estrutura de pastas da coleção com exemplos dos seus próprios filmes, no tema Noir](docs/kinoglaz-organizar.webp)
 
 ### Legendas
 - **Buscar legenda**: procura no OpenSubtitles, uma das maiores bases de legendas da internet, a que combina exatamente com o seu arquivo.
