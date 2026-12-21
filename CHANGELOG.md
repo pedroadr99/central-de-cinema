@@ -4,6 +4,12 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.4.9] - 2026-12-20
+
+Esta versão veste a Ingrid de acordo com o tema.
+
+- **Ingrid**: cada tema tem agora o seu figurino, em todas as expressões e no retrato de corpo inteiro da configuração inicial: Clássica (Cinema, Cinema Claro, Escuro e Claro), Giallo, Mosfilm, Neon, Noir, The Swan, Technicolor, The Black Lodge e Budapeste. Ao trocar o tema, ela troca de roupa junto. O círculo do avatar ganhou um fundo nas cores do tema.
+
 ## [2.4.8] - 2026-12-20
 
 Esta versão iguala a entrada do carrossel nas duas abas da Biblioteca.
