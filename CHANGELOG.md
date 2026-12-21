@@ -4,6 +4,13 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.4.12] - 2026-12-21
+
+Esta versão mantém você no mesmo lugar da página ao salvar.
+
+- **Correção**: em Configurações, clicar em Salvar não leva mais a página para cima. No Organizar, salvar as pastas não fecha mais o Avançado.
+- **Botões de salvar**: em Configurações e no Organizar, o próprio botão mostra "Salvando…" e depois "Salvo". Se algo falhar, o app avisa.
+
 ## [2.4.11] - 2026-12-21
 
 Esta versão corrige a entrada do carrossel de Minhas Listas.
