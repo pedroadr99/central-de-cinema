@@ -4,6 +4,12 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.4.10] - 2026-12-20
+
+Esta versão deixa as Minhas Listas fluidas de novo.
+
+- **Desempenho**: em Minhas Listas, rolar a página e mover o carrossel não engasgam mais em listas grandes. O carrossel mantinha todos os pôsteres da lista ativos na placa de vídeo; agora ficam só os que aparecem e os vizinhos.
+
 ## [2.4.9] - 2026-12-20
 
 Esta versão veste a Ingrid de acordo com o tema.
