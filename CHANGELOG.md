@@ -4,6 +4,12 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.4.11] - 2026-12-21
+
+Esta versão corrige a entrada do carrossel de Minhas Listas.
+
+- **Correção**: ao abrir Minhas Listas, os nomes dos filmes não saem mais voando do centro para os lados. Só o filme do meio mostra o nome, como deve ser.
+
 ## [2.4.10] - 2026-12-20
 
 Esta versão deixa as Minhas Listas fluidas de novo.
