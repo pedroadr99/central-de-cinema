@@ -4,6 +4,12 @@ Todas as mudanças de cada versão publicada do Kinoglaz (antes Central de Cinem
 Os instaladores de cada versão ficam na página [Releases](https://github.com/pedroadr99/central-de-cinema/releases).
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.4.13] - 2026-12-22
+
+Esta versão faz o que você abre pelo Kinoglaz aparecer na frente.
+
+- **Correção**: no Windows, ao buscar um filme num site, como o RuTracker, o navegador abre na frente do Kinoglaz, e não mais atrás. O mesmo vale para os outros sites, as pastas e os programas abertos pelo app.
+
 ## [2.4.12] - 2026-12-21
 
 Esta versão mantém você no mesmo lugar da página ao salvar.
