@@ -4,6 +4,24 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.1.0] - 2026-12-22
+
+Organizar ficou mais simples, e achar um filme raro agora é questão de copiar um link.
+
+### Novidades
+
+- **Qual é o filme?** Quando o Kinoglaz não reconhece um arquivo, a nova busca aceita o título, o código ou o link da página do filme no TMDB, IMDb, Letterboxd, Wikipédia ou Kinopoisk.
+- **Do navegador direto para o app.** Procure no Google, TMDB, IMDb ou Letterboxd pelos botões da busca, copie o link do filme e volte: o Kinoglaz já abre o resultado.
+- **Copiar e colar com o botão direito**, em todo o app. Dá também para pesquisar no Google o texto selecionado.
+
+### Melhorias
+
+- O Organizar separa os arquivos em duas listas: os que precisam que você diga qual é o filme e os que estão prontos para a biblioteca. Se o palpite estiver certo, basta clicar em **É este**.
+- O botão que leva os filmes para a biblioteca fica sempre à vista, com o total de marcados.
+- Cada resultado da busca mostra direção, país e duração, e avisa quando a duração é a mesma do seu arquivo.
+- Títulos russos escritos com letras latinas são encontrados mesmo com pequenas diferenças na grafia.
+- No menu, **Baixar vídeo** e **Ferramentas** vêm primeiro. Legendar, traduzir e sincronizar ficam em **+ Legendas**.
+
 ## [3.0.1] - 2026-12-22
 
 Depois de juntar as partes de um filme, agora é só identificar e enviar para a biblioteca.
