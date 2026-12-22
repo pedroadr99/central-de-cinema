@@ -4,6 +4,20 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.0.1] - 2026-12-22
+
+Depois de juntar as partes de um filme, agora é só identificar e enviar para a biblioteca.
+
+### Melhorias
+
+- Em **Minhas Listas**, o carrossel some e volta com suavidade quando você filtra os filmes, e a lista desliza junto.
+- Um filme que acabou de ser juntado e já foi reconhecido aparece marcado, pronto para organizar.
+
+### Correções
+
+- No Organizar, marcar um filme antes de identificá-lo podia esconder o botão que o envia para a biblioteca. Agora, assim que você identifica, o botão aparece.
+- Ao trocar de aba, a tela anterior podia continuar aparecendo por um tempo, como Minhas Listas no lugar do Organizar. A aba nova agora aparece na hora.
+
 ## [3.0.0] - 2026-12-22
 
 O filme veio em duas partes? O Kinoglaz junta para você. E Minhas Listas ganhou uma aba só dela.
