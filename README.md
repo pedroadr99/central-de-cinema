@@ -1,87 +1,85 @@
 # Kinoglaz
 
-**Sua coleção de filmes organizada, com legenda certa em todos eles.**
+**Sua coleção de filmes organizada e com a legenda certa, pronta para o play.**
 
-O Kinoglaz cuida da parte chata de ter uma biblioteca de filmes no computador. Ele dá nome e lugar a cada filme que chega, encontra a legenda certa, acerta o tempo dela e, se não existir legenda nenhuma, escreve uma para você. No fim, é só escolher o filme e dar play.
+O Kinoglaz é um aplicativo para quem guarda filmes no computador. Ele identifica cada arquivo, põe no lugar certo, encontra a legenda e acerta o tempo dela. Se a legenda não existir, ele cria uma. Você só escolhe o que assistir.
 
-Funciona no Windows e no Mac, em português ou inglês, e tudo fica no seu computador.
+Para Windows e Mac, em português e inglês. Seus filmes ficam no seu computador.
 
 ![A Biblioteca do Kinoglaz em quatro temas: Mosfilm, Technicolor, Giallo e Neon](docs/kinoglaz-temas.webp)
 
 ## Por que usar
 
-- **Chega de pasta bagunçada.** Baixou um filme? O Kinoglaz descobre qual é, dá o nome certo e guarda na pasta certa. Tudo com a sua confirmação, e dá para desfazer.
-- **Legenda que funciona de primeira.** Ele procura a legenda pelo próprio arquivo do filme, então acha a versão que combina com o seu vídeo, e confere se ela está no tempo certo.
-- **Filme raro também ganha legenda.** Se não existe legenda em lugar nenhum, o app ouve o filme, escreve a legenda e traduz para o seu idioma.
-- **Sua coleção bonita de ver.** Pôsteres, diretor, país e gênero de cada filme, num painel que você filtra como quiser.
+- **Adeus, pasta bagunçada.** Cada filme novo ganha o nome certo e vai para a pasta certa. Você confirma antes e pode desfazer depois.
+- **Legenda no tempo certo.** O app procura a versão feita para o seu arquivo e corrige as que estão adiantadas ou atrasadas.
+- **Filme raro também tem legenda.** Não existe em lugar nenhum? O Kinoglaz ouve o filme, escreve a legenda e traduz para o seu idioma.
+- **Uma coleção bonita de ver.** Pôster, diretor, país e gênero de cada filme, com filtros para achar o de hoje à noite.
 
-## O que o Kinoglaz faz
+## O que dá para fazer
 
 ### Biblioteca
-Todos os seus filmes numa grade de pôsteres, com diretor, país, ano e gênero. Um carrossel no topo mostra os filmes que precisam de atenção (sem legenda, legenda fora do tempo, legenda só em outro idioma). Filtre por diretor, década, país ou o que quiser, salve suas buscas favoritas e resolva vários filmes de uma vez.
+Veja todos os seus filmes em pôsteres e filtre por diretor, década, país e muito mais. O carrossel no topo mostra os que precisam de atenção, como um filme sem legenda ou com a legenda fora do tempo.
 
-Clicando num filme, você abre a ficha dele: dali dá para buscar legenda, conferir o tempo, traduzir e trocar o pôster.
+Clique num filme para abrir a ficha dele. Ali você busca, sincroniza e traduz a legenda, troca o pôster e faz anotações.
 
 ### Minhas Listas
-Traga sua watchlist e suas listas do **Letterboxd**. O Kinoglaz mostra o que você já tem, o que já assistiu e o que ainda falta, com filtros e um carrossel dos filmes que você ainda não tem.
+Traga sua watchlist e suas listas do **Letterboxd** e descubra o que você já tem, o que já viu e o que falta. Achou um filme que quer ver? Procure nos seus sites preferidos com um clique.
 
 ![Minhas Listas: a watchlist do Letterboxd com os filmes que você ainda não tem, no tema Wes Anderson](docs/kinoglaz-listas.webp)
 
 ### Organizar
-A porta de entrada da coleção. O que você baixa vai sozinho para uma pasta de entrada, e o Kinoglaz identifica cada filme, dá o nome certo e coloca na pasta certa, com as legendas junto. Você escolhe como dividir a coleção (por país, década, diretor...) e vê uma prévia antes de mudar qualquer coisa. Mudou de ideia? É só desfazer.
+Os downloads vão sozinhos para a pasta Entrada. O Kinoglaz reconhece cada filme e sugere o nome e o lugar, com as legendas junto. Organize por país, década ou diretor, veja a prévia e confirme. Mudou de ideia? É só desfazer.
 
 ![Organizar: a estrutura de pastas da coleção com exemplos dos seus próprios filmes, no tema Noir](docs/kinoglaz-organizar.webp)
 
 ### Legendas
-- **Buscar legenda**: procura no OpenSubtitles, uma das maiores bases de legendas da internet, a que combina exatamente com o seu arquivo.
-- **Sincronizar**: legenda adiantada ou atrasada? O app ajusta o tempo sozinho.
-- **Legendar filme**: sem legenda nenhuma? O app ouve o filme e escreve a legenda, usando inteligência artificial.
-- **Traduzir**: passa a legenda para o seu idioma usando o Claude ou o ChatGPT da sua assinatura, ou um tradutor gratuito.
+- **Buscar legenda**: encontra no OpenSubtitles a que combina com o seu arquivo.
+- **Sincronizar**: acerta a legenda adiantada ou atrasada.
+- **Legendar filme**: cria a legenda a partir do áudio, com inteligência artificial.
+- **Traduzir**: passa a legenda para o seu idioma com a sua assinatura do Claude ou do ChatGPT, ou com um tradutor gratuito.
 
 ### Plex
-Se você usa o Plex para assistir, o Kinoglaz conversa com ele: avisa quando há filmes novos, atualiza a biblioteca do Plex e cria coleções automáticas por país, diretor, gênero ou década, inclusive com capas de bandeira.
+Assiste pelo Plex? O Kinoglaz avisa quais filmes ele ainda não encontrou, atualiza a biblioteca e cria coleções por país, diretor, gênero ou década, até com bandeiras na capa.
 
 ### Baixar vídeo
-Guarde vídeos de sites como YouTube e Vimeo, já com as legendas nos seus idiomas.
+Guarde vídeos do YouTube, do Vimeo e de outros sites, já com as legendas nos seus idiomas.
 
 ### E mais
-- **12 temas visuais**, de cinemas clássicos a homenagens a séries, correntes cinematográficas e diretores!
-- **Tutorial em cada tela**, explicando o que cada botão faz e qual opção escolher.
-- **Ingrid**, uma assistente que ajuda a configurar o app no primeiro uso e tira dúvidas sobre a sua biblioteca.
+- **12 temas visuais**, inspirados em cinemas clássicos, movimentos, diretores e séries.
+- **Tutorial em cada tela**, para você saber o que cada botão faz.
+- **Ingrid**, a assistente que ajuda na configuração e responde sobre a sua coleção.
 
 ## Como instalar
 
 ### Windows 10 ou 11
 
-1. Na página [**Releases**](../../releases/latest), baixe o arquivo `Instalar-Kinoglaz` e abra.
-2. O Windows pode avisar "O Windows protegeu o computador". Isso acontece com programas independentes. Clique em **Mais informações** e depois em **Executar assim mesmo**.
-3. Siga os passos do instalador. Não precisa de senha de administrador, e tudo o que o app precisa já vem junto.
-4. Ao abrir pela primeira vez, a Ingrid ajuda você a escolher as pastas e a criar as contas gratuitas de que o app precisa (TMDB, de onde vêm os dados dos filmes, e OpenSubtitles, de onde vêm as legendas).
+1. Na página [**Releases**](../../releases/latest), baixe o `Instalar-Kinoglaz` e abra.
+2. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** e em **Executar assim mesmo**. O aviso é comum em programas independentes.
+3. Siga o instalador. Já vem tudo incluído, e não precisa de senha de administrador.
+4. Na primeira vez, a Ingrid ajuda você a escolher as pastas e a criar duas contas gratuitas: TMDB, para os dados dos filmes, e OpenSubtitles, para as legendas.
 
-### Mac (com chip M1 ou mais novo, macOS 14 ou mais novo)
+### Mac (chip M1 ou mais novo, macOS 14 ou mais novo)
 
-1. Na página [**Releases**](../../releases/latest), baixe o arquivo que termina em `Mac.dmg`, abra e arraste o Kinoglaz para a pasta **Aplicativos**.
-2. Abra o app. O Mac vai avisar que não conseguiu verificá-lo. Feche o aviso, sem mandar o app para o Lixo.
-3. Vá em **Ajustes do Sistema > Privacidade e Segurança**, desça até **Segurança** e clique em **Abrir Mesmo Assim**. Isso só é preciso na primeira vez de cada versão.
+1. Na página [**Releases**](../../releases/latest), baixe o arquivo que termina em `Mac.dmg`, abra e arraste o Kinoglaz para **Aplicativos**. Se a versão mais nova ainda não tiver esse arquivo, use a anterior.
+2. Abra o app. O Mac vai dizer que não conseguiu verificá-lo: feche o aviso, sem mover para o Lixo.
+3. Em **Ajustes do Sistema > Privacidade e Segurança**, desça até **Segurança** e clique em **Abrir Mesmo Assim**. Você faz isso uma vez por versão.
 
 ### Para criar legendas
 
-Na primeira vez que você pedir para o app escrever uma legenda, ele baixa o pacote de reconhecimento de fala (cerca de 1,5 GB). Se preferir, baixe antes em **Configurações > Modelo de transcrição > Baixar agora**.
+Na primeira legenda, o app baixa o modelo que reconhece as falas (cerca de 1,5 GB, ou 2,7 GB com placa NVIDIA). Para adiantar, vá em **Configurações > Modelo de transcrição > Baixar agora**.
 
 ## Como atualizar
 
-Baixe a versão mais nova na página **Releases** e instale por cima. Seus filmes, configurações e contas continuam lá.
-
-O que mudou em cada versão está no [histórico de versões](CHANGELOG.md).
+Baixe a versão mais nova em **Releases** e instale por cima. Filmes, configurações e contas continuam lá. Veja o que mudou no [histórico de versões](CHANGELOG.md).
 
 ## Privacidade
 
-O Kinoglaz roda inteiro no seu computador. Sua coleção, suas listas e suas senhas não são enviadas para nenhum servidor nosso, e as senhas ficam guardadas de forma protegida pelo próprio Windows ou Mac.
+O Kinoglaz roda no seu computador e não tem servidor próprio: sua coleção, suas listas e suas senhas não são enviadas para nós. As senhas ficam protegidas pelo próprio Windows ou Mac. A internet serve para buscar informações, legendas e downloads em serviços como TMDB e OpenSubtitles. Se você traduzir com um serviço online ou conversar com a Ingrid, só o necessário vai para a IA ou o tradutor que você escolheu.
 
 ## Créditos
 
-Os dados dos filmes vêm do [TMDB](https://www.themoviedb.org) e as legendas, do [OpenSubtitles](https://www.opensubtitles.com). Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
+Dados dos filmes: [TMDB](https://www.themoviedb.org). Legendas: [OpenSubtitles](https://www.opensubtitles.com). Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
 
 ## Licença
 
-O Kinoglaz é um software proprietário. Os instaladores podem ser baixados e usados livremente para uso pessoal, mas o código-fonte não é público e não pode ser copiado, modificado ou redistribuído. Veja a [licença](LICENSE).
+O Kinoglaz é gratuito para uso pessoal. O código-fonte é fechado e não pode ser copiado, modificado nem redistribuído. Leia a [licença](LICENSE).
