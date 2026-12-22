@@ -4,6 +4,19 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.4.14] - 2026-12-22
+
+O Kinoglaz abre inteiro mesmo quando o computador está ocupado.
+
+### Melhorias
+
+- A Ingrid consulta um manual reescrito, em linguagem mais simples, para tirar suas dúvidas sobre o app.
+
+### Correções
+
+- Com o computador sobrecarregado, a tela podia abrir pela metade, sem parte dos botões e das abas. Isso não acontece mais.
+- Rolar a página em Configurações não causa mais um erro interno.
+
 ## [2.4.13] - 2026-12-22
 
 Clicou, apareceu: sites, pastas e programas agora abrem direto na sua frente.
