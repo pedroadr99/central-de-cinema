@@ -4,6 +4,27 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.0.0] - 2026-12-22
+
+O filme veio em duas partes? O Kinoglaz junta para você. E Minhas Listas ganhou uma aba só dela.
+
+### Novidades
+
+- **Juntar partes de um filme.** No Organizar, o Kinoglaz percebe quando um filme chegou dividido, como CD1 e CD2 ou 01 e 02, e oferece juntar tudo num arquivo só.
+- Ele não percebeu? Clique em **Escolher partes para juntar** e marque os arquivos na ordem, dois ou mais, mesmo os que ainda não foram identificados.
+- Quando as partes têm o mesmo formato, a junção é rápida e não perde qualidade. Se forem diferentes, o app avisa antes que vai precisar converter, o que pode levar horas.
+- As legendas de cada parte também viram uma só, com os tempos acertados.
+- Os arquivos originais ficam guardados até você conferir o filme e mandar para a Lixeira.
+- Prefere não juntar? Mantenha as partes separadas, com os nomes que o Plex reconhece como um filme só.
+
+### Melhorias
+
+- **Minhas Listas** saiu de dentro da Biblioteca e agora tem uma aba própria no menu.
+
+### Correções
+
+- Com várias tarefas ao mesmo tempo, uma delas podia falhar ao salvar os dados. Isso não acontece mais.
+
 ## [2.4.14] - 2026-12-22
 
 O Kinoglaz abre inteiro mesmo quando o computador está ocupado.
