@@ -20,7 +20,7 @@ Para Windows e Mac, em português e inglês. Seus filmes ficam no seu computador
 ### Biblioteca
 Veja todos os seus filmes em pôsteres e filtre por diretor, década, país e muito mais. O carrossel no topo mostra os que precisam de atenção, como um filme sem legenda ou com a legenda fora do tempo.
 
-Clique num filme para abrir a ficha dele. Ali você busca, sincroniza e traduz a legenda, troca o pôster e faz anotações.
+Clique num filme para abrir a ficha dele. Ali você busca, sincroniza e traduz a legenda, troca o pôster e faz anotações. Com as setas dos lados (ou as teclas ← e →), você passa para o próximo filme sem fechar a ficha.
 
 ### Minhas Listas
 Traga sua watchlist e suas listas do **Letterboxd** e descubra o que você já tem, o que já viu e o que falta. Achou um filme que quer ver? Procure nos seus sites preferidos com um clique.
