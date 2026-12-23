@@ -4,6 +4,29 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.4.0] - 2026-12-23
+
+A Ingrid está de visual novo, a tradução anda junto com a transcrição, e a pasta Entrada se arruma sozinha.
+
+### Novidades
+
+- **Ingrid de visual novo.** A lanterninha ganhou um desenho mais caprichado, com o cabelo chanel e o uniforme bordô em todos os temas.
+- **Traduza um filme enquanto transcreve outro.** As traduções têm uma fila só delas. Em "Legendar filme", a placa de vídeo fica livre para o próximo assim que a transcrição termina.
+- **Acabou o limite da IA? Outro tradutor continua.** Se um tradutor parar no meio do filme, o próximo segue do mesmo ponto. A ordem fica em Configurações > Tradutor de legendas, e os serviços pagos só entram se você adicionar.
+- **Tradução em pausa, sem perder nada.** Quando nenhum tradutor pode continuar, a tarefa espera na Fila com o que já foi traduzido. Clique em **Continuar** quando quiser.
+- **Extras guardados, sobras na Lixeira.** Quando um filme sai da Entrada, os extras vão para a pasta Extras, fora da biblioteca, e imagens e textos do site vão para a Lixeira. O que já tinha ficado para trás aparece no Organizar, com o botão **Limpar**.
+
+### Melhorias
+
+- **Feche o app sem medo.** Uma tradução interrompida volta do ponto em que parou, e não mais do começo.
+- **Você escolhe quem traduz.** Em instalações novas, nenhum tradutor vem marcado: escolha entre ChatGPT, Claude, Azure e as APIs na configuração inicial ou em Configurações. Quem já usa o app continua com o seu.
+- **Créditos em Configurações.** Veja de onde vêm os dados dos filmes e quais programas livres acompanham o Kinoglaz, com as licenças de cada um.
+
+### Correções
+
+- **Só o Kinoglaz manda no Kinoglaz.** O app agora recusa comandos vindos de sites abertos no navegador. Seus sites e atalhos continuam funcionando como antes.
+- **Suas escolhas não se perdem.** Com o computador muito ocupado, o app podia esquecer configurações, chaves e tema. Agora ele espera o arquivo ficar livre.
+
 ## [3.3.7] - 2026-12-23
 
 No Organizar, você confirma um filme e já segue para o próximo, sem sair da lista.
