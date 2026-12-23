@@ -4,6 +4,25 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.2.0] - 2026-12-22
+
+Resolva as pendências de um filme atrás do outro, sem fechar a ficha.
+
+### Novidades
+
+- **Setas na ficha do filme.** Passe para o filme anterior ou o próximo com um clique, ou com as teclas ← e →. No alto da ficha você vê em que ponto está, como "3 de 9".
+- **A ordem é a da tela em que você está.** Abriu pelo carrossel, as setas seguem o carrossel. Abriu pela lista da Biblioteca ou de Minhas Listas, seguem a lista, com os filtros e a ordem que você escolheu.
+
+### Melhorias
+
+- Pode mandar transcrever e seguir em frente: o filme sai das pendências, mas a sua sequência continua de onde estava.
+- Volte a um filme e os resultados do OpenSubtitles ainda estão lá, sem buscar de novo.
+- Ao fechar a ficha, você volta para o filme em que parou.
+
+### Correções
+
+- As setas do carrossel não aparecem mais por cima da ficha aberta.
+
 ## [3.1.0] - 2026-12-22
 
 Organizar ficou mais simples, e achar um filme raro agora é questão de copiar um link.
