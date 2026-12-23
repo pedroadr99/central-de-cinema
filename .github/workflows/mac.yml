@@ -1,8 +1,10 @@
 # Gera e testa o app de Mac (Apple Silicon) num Mac do GitHub e publica o .dmg na página Releases deste repositório.
 # O código vem do repositório privado pedroadr99/kinoglaz-codigo (segredo CODIGO_TOKEN, só leitura de Contents).
 # Roda quando o repositório privado avisa (push na main que mexe no app), à mão (aba Actions > "App de Mac" > Run workflow,
-# marcando "substituir" para trocar o .dmg de uma versão já publicada) e, a cada 5 minutos, numa máquina Linux que só
-# confere se a versão do VERSAO já tem .dmg: se não tiver, tenta montar (o GitHub às vezes fica sem Mac livre).
+# marcando "substituir" para trocar o .dmg de uma versão já publicada) e, de tempos em tempos, pelo agendamento.
+# Fila: o GitHub desiste de um pedido depois de uns 15 minutos sem Mac livre. Quando isso acontece, o job "de_novo" pede
+# outra execução na hora, e assim por diante até um Mac abrir. Cada volta começa pelo job "falta", numa máquina Linux:
+# se a versão do VERSAO já tem .dmg (daqui ou do Codemagic), para ali. Erro de verdade na montagem não entra na fila.
 name: App de Mac
 on:
   repository_dispatch:
@@ -17,12 +19,14 @@ on:
         default: false
 permissions:
   contents: write
+  actions: write  # o job "de_novo" pede a próxima execução
+  checks: read    # e lê o motivo da falha
 concurrency:
   group: mac  # um só por vez: enquanto um espera um Mac, a tentativa seguinte fica na fila (e a mais nova substitui a anterior)
-  cancel-in-progress: ${{ github.event_name != 'schedule' }}  # a tentativa automática não derruba uma montagem em andamento
+  # só código novo ou "substituir" derruba o que está em andamento; as voltas da fila e o agendamento esperam a vez
+  cancel-in-progress: ${{ github.event_name == 'repository_dispatch' || (inputs.substituir && github.actor != 'github-actions[bot]') }}
 jobs:
   falta:
-    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     outputs:
       dmg: ${{ steps.ver.outputs.dmg }}
@@ -36,16 +40,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          SUBSTITUIR: ${{ inputs.substituir }}
         run: |
           V=$(tr -d ' \r\n' < VERSAO)
-          if gh release view "v$V" --json assets -q '.assets[].name' 2>/dev/null | grep -q -- '-Mac.dmg'; then
+          if [ "$SUBSTITUIR" != "true" ] && gh release view "v$V" --json assets -q '.assets[].name' 2>/dev/null | grep -q -- '-Mac.dmg'; then
             echo "dmg=sim" >> "$GITHUB_OUTPUT"; echo "::notice title=Mac::A versão $V já tem .dmg publicado: nada a fazer."
           else
             echo "dmg=nao" >> "$GITHUB_OUTPUT"
           fi
   mac:
     needs: falta
-    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.falta.outputs.dmg == 'nao') }}
+    if: needs.falta.outputs.dmg == 'nao'
     runs-on: macos-15  # o macos-26 ficou sem máquina livre várias vezes; o app continua valendo do macOS 14 em diante (conferido em "Montar o app")
     timeout-minutes: 90
     steps:
@@ -160,3 +165,26 @@ jobs:
           else
             echo "::notice title=Release::A versão $V já tem .dmg publicado. Mude o arquivo VERSAO para publicar outra."
           fi
+  de_novo:
+    needs: mac
+    if: ${{ always() && (needs.mac.result == 'cancelled' || needs.mac.result == 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Voltar para a fila se faltou Mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SUBSTITUIR: ${{ inputs.substituir || false }}
+        run: |
+          set -euo pipefail
+          J=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" --jq '.jobs[] | select(.name=="mac") | .id')
+          if ! gh api "repos/$GH_REPO/check-runs/$J/annotations" --jq '.[].message' | grep -q 'not acquired by Runner'; then
+            echo "::notice title=Fila::Não foi falta de Mac: não vou repetir."; exit 0
+          fi
+          # um pedido mais novo (código novo ou à mão) já está esperando: ele assume a fila
+          N=$(gh api "repos/$GH_REPO/actions/workflows/mac.yml/runs?per_page=20" \
+            --jq "[.workflow_runs[] | select(.id > $GITHUB_RUN_ID and .status != \"completed\" and .event != \"schedule\")] | length")
+          if [ "$N" != 0 ]; then echo "::notice title=Fila::Já há um pedido mais novo na fila."; exit 0; fi
+          gh workflow run mac.yml --ref "$GITHUB_REF_NAME" -f substituir="$SUBSTITUIR"
+          echo "::notice title=Fila::Nenhum Mac livre desta vez. Voltei para a fila."
