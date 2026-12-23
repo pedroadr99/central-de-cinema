@@ -4,6 +4,16 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.3.0] - 2026-12-22
+
+Abra o Plex na TV e saiba na hora quais filmes estão prontos para assistir.
+
+### Novidades
+
+- **Selo no pôster dos filmes com pendência.** Uma faixa como "Sem legenda", "Traduzir" ou "Conferir sincronia" aparece em todo o Plex, na TV, no celular e nas coleções. Resolveu ou ignorou a pendência, o pôster original volta. Para usar, ligue a opção na aba Plex.
+- **Marque vários filmes de uma vez.** Ao criar uma coleção ou acrescentar filmes, todos aparecem com pôster e caixinha. Filtre por nome, país, diretor ou década e marque todos os que sobrarem.
+- **Coleções de países que não existem mais.** O Plex não reconhece países como União Soviética e Tchecoslováquia. Agora a coleção que você criou para um deles pode receber os filmes novos sozinha. Basta abrir a coleção e ligar a opção. O que você tirar à mão não volta.
+
 ## [3.2.0] - 2026-12-22
 
 Resolva as pendências de um filme atrás do outro, sem fechar a ficha.
