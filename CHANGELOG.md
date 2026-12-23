@@ -4,6 +4,14 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.3.6] - 2026-12-23
+
+O Cinema (Claro) agora usa as mesmas letras do Cinema (Escuro).
+
+### Melhorias
+
+- **Cinema claro e escuro com a mesma cara.** Os títulos têm a mesma fonte e o mesmo tamanho nos dois temas. Ao trocar de um para o outro, só as cores mudam.
+
 ## [3.3.5] - 2026-12-23
 
 O Giallo ganhou uma poça de sangue que se espalha atrás dos seus filmes, inspirada no pôster de Suspiria.
