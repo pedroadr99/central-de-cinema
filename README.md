@@ -6,7 +6,7 @@ O Kinoglaz é um aplicativo para quem guarda filmes no computador. Ele identific
 
 Para Windows e Mac, em português e inglês. Seus filmes ficam no seu computador.
 
-![A Biblioteca do Kinoglaz em quatro temas: Mosfilm, Technicolor, Giallo e Neon](docs/kinoglaz-temas.webp)
+![A Biblioteca do Kinoglaz em quatro temas visuais](docs/kinoglaz-temas.webp)
 
 ## Por que usar
 
@@ -23,9 +23,9 @@ Veja todos os seus filmes em pôsteres e filtre por diretor, década, país e mu
 Clique num filme para abrir a ficha dele. Ali você busca, sincroniza e traduz a legenda, troca o pôster e faz anotações. Com as setas dos lados (ou as teclas ← e →), você passa para o próximo filme sem fechar a ficha.
 
 ### Minhas Listas
-Traga sua watchlist e suas listas do **Letterboxd** e descubra o que você já tem, o que já viu e o que falta. Achou um filme que quer ver? Procure nos seus sites preferidos com um clique.
+Traga as listas de filmes que você já mantém na internet e descubra o que você já tem, o que já viu e o que falta. Achou um filme que quer ver? Procure nos seus sites preferidos com um clique.
 
-![Minhas Listas: a watchlist do Letterboxd com os filmes que você ainda não tem, no tema Wes Anderson](docs/kinoglaz-listas.webp)
+![Minhas Listas: os filmes que você quer ver e ainda não tem](docs/kinoglaz-listas.webp)
 
 ### Organizar
 Os downloads vão sozinhos para a pasta Entrada. O Kinoglaz reconhece cada filme e sugere o nome e o lugar, com as legendas junto. Organize por país, década ou diretor, veja a prévia e confirme. Mudou de ideia? É só desfazer.
@@ -33,16 +33,16 @@ Os downloads vão sozinhos para a pasta Entrada. O Kinoglaz reconhece cada filme
 ![Organizar: a estrutura de pastas da coleção com exemplos dos seus próprios filmes, no tema Noir](docs/kinoglaz-organizar.webp)
 
 ### Legendas
-- **Buscar legenda**: encontra no OpenSubtitles a que combina com o seu arquivo.
+- **Buscar legenda**: encontra na internet a que combina com o seu arquivo.
 - **Sincronizar**: acerta a legenda adiantada ou atrasada.
 - **Legendar filme**: cria a legenda a partir do áudio, com inteligência artificial.
-- **Traduzir**: passa a legenda para o seu idioma com a sua assinatura do Claude ou do ChatGPT, ou com um tradutor gratuito.
+- **Traduzir**: passa a legenda para o seu idioma com o serviço de inteligência artificial que você já usa ou com um tradutor gratuito.
 
-### Plex
-Assiste pelo Plex? O Kinoglaz avisa quais filmes ele ainda não encontrou, atualiza a biblioteca e cria coleções por país, diretor, gênero ou década, até com bandeiras na capa.
+### Servidor de mídia
+Assiste aos seus filmes por um servidor de mídia? O Kinoglaz avisa quais filmes ele ainda não encontrou, atualiza a biblioteca e cria coleções por país, diretor, gênero ou década, até com bandeiras na capa.
 
 ### Baixar vídeo
-Guarde vídeos do YouTube, do Vimeo e de outros sites, já com as legendas nos seus idiomas.
+Guarde vídeos da internet no computador, já com as legendas nos seus idiomas. Baixe só o que for seu ou o que você tiver permissão para guardar.
 
 ### E mais
 - **12 temas visuais**, inspirados em cinemas clássicos, movimentos, diretores e séries.
@@ -56,7 +56,7 @@ Guarde vídeos do YouTube, do Vimeo e de outros sites, já com as legendas nos s
 1. Na página [**Releases**](../../releases/latest), baixe o `Instalar-Kinoglaz` e abra.
 2. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** e em **Executar assim mesmo**. O aviso é comum em programas independentes.
 3. Siga o instalador. Já vem tudo incluído, e não precisa de senha de administrador.
-4. Na primeira vez, a Ingrid ajuda você a escolher as pastas e a criar duas contas gratuitas: TMDB, para os dados dos filmes, e OpenSubtitles, para as legendas.
+4. Na primeira vez, a Ingrid ajuda você a escolher as pastas e a criar duas contas gratuitas: uma para os dados dos filmes e outra para as legendas.
 
 ### Mac (chip M1 ou mais novo, macOS 14 ou mais novo)
 
@@ -66,7 +66,7 @@ Guarde vídeos do YouTube, do Vimeo e de outros sites, já com as legendas nos s
 
 ### Para criar legendas
 
-Na primeira legenda, o app baixa o modelo que reconhece as falas (cerca de 1,5 GB, ou 2,7 GB com placa NVIDIA). Para adiantar, vá em **Configurações > Modelo de transcrição > Baixar agora**.
+Na primeira legenda, o app baixa o modelo que reconhece as falas (cerca de 1,5 GB, ou 2,7 GB com placa de vídeo compatível). Para adiantar, vá em **Configurações > Modelo de transcrição > Baixar agora**.
 
 ## Como atualizar
 
@@ -74,7 +74,7 @@ Baixe a versão mais nova em **Releases** e instale por cima. Filmes, configura�
 
 ## Privacidade
 
-O Kinoglaz roda no seu computador e não tem servidor próprio: sua coleção, suas listas e suas senhas não são enviadas para nós. As senhas ficam protegidas pelo próprio Windows ou Mac. A internet serve para buscar informações, legendas e downloads em serviços como TMDB e OpenSubtitles. Se você traduzir com um serviço online ou conversar com a Ingrid, só o necessário vai para a IA ou o tradutor que você escolheu.
+O Kinoglaz roda no seu computador e não tem servidor próprio: sua coleção, suas listas e suas senhas não são enviadas para nós. As senhas ficam protegidas pelo próprio Windows ou Mac. A internet serve para buscar informações, legendas e downloads em serviços especializados. Se você traduzir com um serviço online ou conversar com a Ingrid, só o necessário vai para a IA ou o tradutor que você escolheu.
 
 ## Créditos
 
