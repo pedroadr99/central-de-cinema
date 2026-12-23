@@ -4,6 +4,16 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.3.5] - 2026-12-23
+
+O Giallo ganhou uma poça de sangue que se espalha atrás dos seus filmes, inspirada no pôster de Suspiria.
+
+### Melhorias
+
+- **Giallo com poça de sangue.** Ao abrir o app ou escolher o tema, o sangue se espalha devagar no fundo da tela e depois para. Ele substitui o fio que escorria ao lado do menu.
+- **Textos mais claros no Giallo.** As cores foram ajustadas para continuar fáceis de ler sobre o vermelho.
+- **Botão de tema mais limpo.** O círculo de cores saiu, e ficou só o nome do tema.
+
 ## [3.3.4] - 2026-12-23
 
 Abrir o Plex junto com o Kinoglaz não mostra mais um erro que passa sozinho.
