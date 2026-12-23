@@ -13,6 +13,7 @@ Para Windows e Mac, em português e inglês. Seus filmes ficam no seu computador
 - **Adeus, pasta bagunçada.** Cada filme novo ganha o nome certo e vai para a pasta certa. Você confirma antes e pode desfazer depois.
 - **Legenda no tempo certo.** O app procura a versão feita para o seu arquivo e corrige as que estão adiantadas ou atrasadas.
 - **Filme raro também tem legenda.** Não existe em lugar nenhum? O Kinoglaz ouve o filme, escreve a legenda e traduz para o seu idioma.
+- **Do computador para a TV.** Os filmes organizados aparecem no Plex, prontos para ver no sofá.
 - **Uma coleção bonita de ver.** Pôster, diretor, país e gênero de cada filme, com filtros para achar o de hoje à noite.
 
 ## O que dá para fazer
@@ -38,8 +39,10 @@ Os downloads vão sozinhos para a pasta Entrada. O Kinoglaz reconhece cada filme
 - **Legendar filme**: cria a legenda a partir do áudio, com inteligência artificial.
 - **Traduzir**: passa a legenda para o seu idioma com o serviço de inteligência artificial que você já usa ou com um tradutor gratuito.
 
-### Servidor de mídia
-Assiste aos seus filmes por um servidor de mídia? O Kinoglaz avisa quais filmes ele ainda não encontrou, atualiza a biblioteca e cria coleções por país, diretor, gênero ou década, até com bandeiras na capa.
+### Ver na TV
+**Works with Plex.** O filme que você organiza no Kinoglaz aparece no Plex, com capa e legenda, para assistir na TV, no celular ou no navegador. O Kinoglaz avisa quais filmes o Plex ainda não encontrou, atualiza a biblioteca e cria coleções por país, diretor, gênero ou década, até com bandeiras na capa.
+
+Para usar, você precisa do Plex Media Server instalado e de uma conta no Plex.
 
 ### Baixar vídeo
 Guarde vídeos da internet no computador, já com as legendas nos seus idiomas. Baixe só o que for seu ou o que você tiver permissão para guardar.
@@ -79,6 +82,8 @@ O Kinoglaz roda no seu computador e não tem servidor próprio: sua coleção, s
 ## Créditos
 
 Dados dos filmes: [TMDB](https://www.themoviedb.org). Legendas: [OpenSubtitles](https://www.opensubtitles.com). Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
+
+Plex and Plex Media Server are trademarks of Plex and used under a license. O Kinoglaz é um projeto independente, sem parceria com o Plex nem endosso dele.
 
 O Kinoglaz traz junto programas livres de outros autores. O yt-dlp, o FFmpeg e o alass são distribuídos sob a licença GPLv3. Veja [as licenças e onde baixar o código-fonte de cada um](licencas/LEIA-ME.txt).
 
