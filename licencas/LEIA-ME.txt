@@ -1,0 +1,46 @@
+PROGRAMAS DE TERCEIROS QUE ACOMPANHAM O KINOGLAZ
+
+O Kinoglaz usa programas livres feitos por outras pessoas. Cada um continua com a licença do seu autor, e as
+restrições da licença do Kinoglaz não valem para eles: você pode usar, copiar, estudar, modificar e redistribuir
+esses programas nos termos das licenças abaixo. O Kinoglaz os chama como programas separados e não os modifica
+(no Mac, eles podem receber apenas a assinatura que o sistema exige).
+
+PROGRAMAS SOB A GPL, VERSÃO 3 (texto completo em GPL-3.0.txt)
+
+  yt-dlp
+    Licença: o código do yt-dlp é Unlicense (yt-dlp.txt). O executável pronto, que vem com o Kinoglaz, inclui
+    partes sob a GPLv3 ou posterior e por isso é distribuído sob a GPLv3 ou posterior. As licenças das partes estão
+    em yt-dlp-terceiros.txt.
+    Código-fonte: https://github.com/yt-dlp/yt-dlp
+    De cada versão: https://github.com/yt-dlp/yt-dlp/releases
+
+  FFmpeg e FFprobe
+    Código-fonte: https://github.com/FFmpeg/FFmpeg e https://ffmpeg.org/download.html
+    Montagem para Windows: https://www.gyan.dev/ffmpeg/builds/
+    Montagem para Mac: https://ffmpeg.martin-riedl.de (scripts em https://git.martin-riedl.de/ffmpeg/build-script)
+
+  alass 2.0.0
+    Código-fonte: https://github.com/kaegi/alass/tree/v2.0.0
+
+OUTROS PROGRAMAS E BIBLIOTECAS
+
+  Deno (MIT, deno.txt): https://github.com/denoland/deno
+  ffsubsync (MIT, ffsubsync.txt): https://github.com/smacke/ffsubsync
+  pywebview (BSD, pywebview.txt): https://github.com/r0x0r/pywebview
+  No Windows:
+    faster-whisper (MIT, faster-whisper.txt): https://github.com/SYSTRAN/faster-whisper
+    CTranslate2 (MIT, ctranslate2.txt): https://github.com/OpenNMT/CTranslate2
+    PyAV (BSD, pyav.txt), que traz bibliotecas do FFmpeg: https://github.com/PyAV-Org/PyAV
+  No Mac:
+    mlx-whisper (MIT, mlx-whisper.txt): https://github.com/ml-explore/mlx-examples
+
+Para saber a versão do yt-dlp, do FFmpeg e do Deno instalada aí, abra o Kinoglaz em Ferramentas.
+
+----------------------------------------------------------------------------------------------------------------
+
+THIRD-PARTY PROGRAMS (summary in English)
+
+Kinoglaz ships these programs unmodified (on a Mac they may only be re-signed) and runs them as separate programs.
+Each one keeps its own license, and the restrictions in the Kinoglaz license do not apply to them. The yt-dlp
+executable, FFmpeg/FFprobe and alass are distributed under the GNU General Public License, version 3
+(GPL-3.0.txt; "or later" for yt-dlp). Their source code is available at the addresses above, free of charge.
