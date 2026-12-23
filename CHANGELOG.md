@@ -4,6 +4,14 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.3.2] - 2026-12-23
+
+Clicou numa coleção do Plex, os filmes dela aparecem na sua frente.
+
+### Correções
+
+- **Coleções do Plex abrem onde você vê.** Ao clicar numa coleção no fim da página, a tela só piscava e você tinha de subir para achar os filmes. Agora ela leva você até eles e, ao fechar, volta para a coleção em que você clicou.
+
 ## [3.3.1] - 2026-12-22
 
 Os selos chegam aos pôsteres logo que o Plex abre, e cada filme novo vai para a pasta do país certo.
