@@ -30,7 +30,7 @@ Traga as listas de filmes que você já mantém na internet e descubra o que voc
 ### Organizar
 Os downloads vão sozinhos para a pasta Entrada. O Kinoglaz reconhece cada filme e sugere o nome e o lugar, com as legendas junto. Organize por país, década ou diretor, veja a prévia e confirme. Mudou de ideia? É só desfazer.
 
-![Organizar: três filmes que chegaram, já com o nome e a pasta sugeridos](docs/kinoglaz-organizar.webp)
+![Organizar: a estrutura de pastas da coleção com exemplos dos seus próprios filmes, no tema Noir](docs/kinoglaz-organizar.webp)
 
 ### Legendas
 - **Buscar legenda**: encontra na internet a que combina com o seu arquivo.
