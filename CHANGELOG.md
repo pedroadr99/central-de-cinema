@@ -4,6 +4,17 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.3.1] - 2026-12-22
+
+Os selos chegam aos pôsteres logo que o Plex abre, e cada filme novo vai para a pasta do país certo.
+
+### Correções
+
+- **Selos sem demora.** Se você abria o Kinoglaz antes do Plex, os pôsteres podiam levar 5 minutos para ganhar a faixa. Agora ela aparece segundos depois de o Plex responder.
+- **Nenhum pendente fica de fora.** Alguns pôsteres não recebiam a faixa e a aba Plex dizia que o filme não tinha pôster.
+- **Filme novo vai para a pasta do próprio país.** Antes, se o único filme da Jordânia estivesse em Qatar, os próximos iam para Qatar também. Os nomes de pasta que você já usa, como USSR, continuam valendo.
+- **A lista do Organizar não fica mais para trás.** Às vezes o filme já tinha ido para a biblioteca e continuava aparecendo na lista.
+
 ## [3.3.0] - 2026-12-22
 
 Abra o Plex na TV e saiba na hora quais filmes estão prontos para assistir.
