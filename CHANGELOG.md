@@ -4,6 +4,14 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.3.4] - 2026-12-23
+
+Abrir o Plex junto com o Kinoglaz não mostra mais um erro que passa sozinho.
+
+### Correções
+
+- **Sem erro enquanto o Plex abre.** A aba Plex mostrava "O Plex respondeu com erro 503" até o Plex terminar de carregar. Agora ela diz que está esperando e se atualiza sozinha. O erro só aparece se o Plex demorar mais de 2 minutos.
+
 ## [3.3.3] - 2026-12-23
 
 Abra uma coleção do Plex e deslize até os filmes dela.
