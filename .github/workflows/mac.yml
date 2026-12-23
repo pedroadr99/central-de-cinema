@@ -24,7 +24,7 @@ permissions:
 concurrency:
   group: mac  # um só por vez: enquanto um espera um Mac, a tentativa seguinte fica na fila (e a mais nova substitui a anterior)
   # só código novo ou "substituir" derruba o que está em andamento; as voltas da fila e o agendamento esperam a vez
-  cancel-in-progress: ${{ github.event_name == 'repository_dispatch' || (inputs.substituir && github.actor != 'github-actions[bot]') }}
+  cancel-in-progress: ${{ github.event_name == 'repository_dispatch' || (inputs.substituir == true && github.actor != 'github-actions[bot]') }}
 jobs:
   falta:
     runs-on: ubuntu-latest
@@ -166,8 +166,9 @@ jobs:
             echo "::notice title=Release::A versão $V já tem .dmg publicado. Mude o arquivo VERSAO para publicar outra."
           fi
   de_novo:
-    needs: mac
-    if: ${{ always() && (needs.mac.result == 'cancelled' || needs.mac.result == 'failure') }}
+    needs: [falta, mac]
+    # sem Mac livre, o GitHub não informa um resultado confiável do job "mac": quem decide é o passo abaixo, pelo motivo da falha
+    if: ${{ always() && needs.falta.outputs.dmg == 'nao' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -175,9 +176,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          SUBSTITUIR: ${{ inputs.substituir || false }}
+          SUBSTITUIR: ${{ inputs.substituir == true }}
+          RESULTADO: ${{ needs.mac.result }}
         run: |
           set -euo pipefail
+          echo "Resultado do job mac: '$RESULTADO'"
+          if [ "$RESULTADO" = success ]; then echo "Montado: a fila termina aqui."; exit 0; fi
           J=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" --jq '.jobs[] | select(.name=="mac") | .id')
           if ! gh api "repos/$GH_REPO/check-runs/$J/annotations" --jq '.[].message' | grep -q 'not acquired by Runner'; then
             echo "::notice title=Fila::Não foi falta de Mac: não vou repetir."; exit 0
