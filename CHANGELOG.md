@@ -4,6 +4,14 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.3.7] - 2026-12-23
+
+No Organizar, você confirma um filme e já segue para o próximo, sem sair da lista.
+
+### Correções
+
+- **Confirmar um filme atrás do outro.** Ao clicar em "É este" ou escolher outro filme, a tela continua em "Qual é o filme?", com o próximo no lugar. Antes, ela descia sozinha até "Prontos para a biblioteca".
+
 ## [3.3.6] - 2026-12-23
 
 O Cinema (Claro) agora usa as mesmas letras do Cinema (Escuro).
