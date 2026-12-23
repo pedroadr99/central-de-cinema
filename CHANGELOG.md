@@ -4,6 +4,15 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.3.3] - 2026-12-23
+
+Abra uma coleção do Plex e deslize até os filmes dela.
+
+### Melhorias
+
+- **Coleções do Plex com transição suave.** Ao clicar numa coleção, a tela desliza até os filmes, em vez de saltar. Ao fechar, ela desliza de volta para a coleção em que você clicou.
+- **A Ingrid de uniforme bordô.** A lanterninha volta ao uniforme clássico em todos os temas.
+
 ## [3.3.2] - 2026-12-23
 
 Clicou numa coleção do Plex, os filmes dela aparecem na sua frente.
