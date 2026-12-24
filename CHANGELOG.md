@@ -4,6 +4,15 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.4.1] - 2026-12-23
+
+A Ingrid nova agora aparece para quem atualiza o app.
+
+### Correções
+
+- **Ingrid nova para todos.** Quem já usava o Kinoglaz continuava vendo a Ingrid antiga por até uma semana depois de atualizar. Agora o desenho novo aparece na hora.
+- **Crédito do Plex.** Os créditos em Configurações agora citam também a marca Plex.
+
 ## [3.4.0] - 2026-12-23
 
 A Ingrid está de visual novo, a tradução anda junto com a transcrição, e a pasta Entrada se arruma sozinha.
