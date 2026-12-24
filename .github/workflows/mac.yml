@@ -143,14 +143,6 @@ jobs:
           mkdir -p /tmp/ver && hdiutil attach -nobrowse -readonly -mountpoint /tmp/ver "$N"
           codesign --verify --deep --strict "/tmp/ver/Kinoglaz.app"; for i in 1 2 3 4; do hdiutil detach /tmp/ver && break; sleep 5; hdiutil detach -force /tmp/ver && break; done
           echo "::notice title=dmg::$(ls -lh "$N" | awk '{print $5}') sha256 $(shasum -a 256 "$N" | cut -d' ' -f1)"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: mac
-          path: |
-            saida/*.dmg
-            janela-mac.png
-          if-no-files-found: ignore
       - name: Publicar na página Releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -165,6 +157,16 @@ jobs:
           else
             echo "::notice title=Release::A versão $V já tem .dmg publicado. Mude o arquivo VERSAO para publicar outra."
           fi
+      # o .dmg vai só para a página Releases: guardar outra cópia aqui gastaria o espaço da conta.
+      # Se a montagem falhar, fica por 3 dias apenas o print da janela, para entender o erro.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        continue-on-error: true
+        with:
+          name: mac
+          path: janela-mac.png
+          retention-days: 3
+          if-no-files-found: ignore
   de_novo:
     needs: [falta, mac]
     # sem Mac livre, o GitHub não informa um resultado confiável do job "mac": quem decide é o passo abaixo, pelo motivo da falha
