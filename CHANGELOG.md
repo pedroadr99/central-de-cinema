@@ -4,6 +4,22 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.5.0] - 2026-12-24
+
+A Ingrid agora se veste para cada tema.
+
+### Novidades
+
+- **Um figurino para cada tema.** Mude o visual do app e a Ingrid troca de roupa junto: Mosfilm, Technicolor, Noir, Giallo, Neon, Wes Anderson e The Black Lodge têm cada um o seu, com todas as expressões dela.
+
+### Melhorias
+
+- **Ingrid Clássica de uniforme novo.** Nos temas Cinema, Claro e Escuro, a lanterninha está com um uniforme mais caprichado e uma nova pose de corpo inteiro.
+
+### Correções
+
+- **A Ingrid não falta mais na configuração inicial.** Em computadores ocupados, o assistente podia abrir sem ela.
+
 ## [3.4.1] - 2026-12-23
 
 A Ingrid nova agora aparece para quem atualiza o app.
