@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kinoglaz: sua coleção de filmes organizada e com a legenda certa</title>
+<meta name="description" content="Aplicativo gratuito para Windows e Mac que organiza os filmes do seu computador, acerta o tempo das legendas e cria as que faltam.">
+<meta name="theme-color" content="#1a060c">
+<link rel="canonical" href="https://pedroadr99.github.io/central-de-cinema/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Kinoglaz: sua coleção de filmes pronta para o play">
+<meta property="og:description" content="Organiza seus filmes, acerta o tempo das legendas e cria as que faltam. Grátis, para Windows e Mac.">
+<meta property="og:url" content="https://pedroadr99.github.io/central-de-cinema/">
+<meta property="og:image" content="https://pedroadr99.github.io/central-de-cinema/img/cartao.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kinoglaz, com a lanterninha Ingrid ao lado da biblioteca de filmes">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icone-64.png">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<link rel="preload" href="fontes/sofia-sans-condensada.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="topo">
+  <a href="#conteudo" class="marca"><img src="img/logo.webp" alt="Kinoglaz" width="900" height="240"></a>
+  <nav aria-label="Seções">
+    <a href="#legendas">Legendas</a>
+    <a href="#organizar">Organizar</a>
+    <a href="#temas">Temas</a>
+    <a href="#instalar">Como instalar</a>
+  </nav>
+</header>
+
+<main id="conteudo">
+<section class="abre">
+  <div class="abre-texto">
+    <h1>Seus filmes em ordem, com a legenda no tempo certo.</h1>
+    <p class="chamada">O Kinoglaz cuida dos filmes que você guarda no computador: dá o nome certo, põe na pasta certa e encontra a legenda. Se ela não existir, ele cria uma.</p>
+    <div class="celular" hidden>
+      <p>O Kinoglaz é para computador. Mande o link para você e baixe por lá.</p>
+      <button type="button" class="botao" id="enviar">Enviar o link</button>
+    </div>
+    <div class="baixar">
+      <a class="botao" data-so="win" href="https://github.com/pedroadr99/central-de-cinema/releases/download/v3.5.1/Instalar-Kinoglaz-3.5.1.exe">
+        <span>Baixar para Windows</span><small>Windows 10 ou 11, <span data-peso>228 MB</span></small></a>
+      <a class="botao" data-so="mac" href="https://github.com/pedroadr99/central-de-cinema/releases/download/v3.5.1/Kinoglaz-3.5.1-Mac.dmg">
+        <span>Baixar para Mac</span><small>Chip M1 ou mais novo, <span data-peso>317 MB</span></small></a>
+    </div>
+    <p class="miudo" id="aviso" role="status">Grátis para uso pessoal, em português e inglês.</p>
+  </div>
+  <div class="abre-cena">
+    <img class="tela" src="img/tema-violeta.webp" width="800" height="500" alt="Biblioteca do Kinoglaz: pôsteres dos filmes e um carrossel com os que ainda estão sem legenda">
+    <img class="ingrid" src="img/ingrid.webp" width="368" height="720" alt="Ingrid, a lanterninha que ajuda você dentro do aplicativo">
+  </div>
+</section>
+
+<section class="legendas" id="legendas">
+  <div class="miolo">
+    <h2>A fala vem, a legenda vem junto.</h2>
+    <p class="chamada">Legenda adiantada ou atrasada estraga qualquer filme. O Kinoglaz compara a legenda com o áudio e põe cada frase no lugar. Experimente:</p>
+    <div class="demo" role="group" aria-label="Demonstração de sincronia">
+      <p class="rotulo">Áudio do filme</p>
+      <div class="faixa" id="onda" aria-hidden="true"></div>
+      <p class="rotulo">Legenda</p>
+      <div class="faixa" aria-hidden="true"><div class="falas" id="falas">
+        <span style="left:3%;width:23%">Boa noite.</span>
+        <span style="left:34%;width:24%">A sessão já vai começar.</span>
+        <span style="left:64%;width:22%">Pode apagar a luz.</span>
+      </div></div>
+      <div class="controles">
+        <label for="atraso">Tempo da legenda</label>
+        <input type="range" id="atraso" min="-2.4" max="2.4" step="0.1" value="2.4">
+        <output id="estado" for="atraso">2,4 s atrasada</output>
+        <button type="button" class="botao claro" id="sincronizar">Sincronizar</button>
+      </div>
+    </div>
+    <dl class="tres">
+      <div><dt>Encontra</dt><dd>Procura a legenda feita para o seu arquivo, e não só para o título do filme.</dd></div>
+      <div><dt>Cria</dt><dd>O filme é raro e não tem legenda? O app ouve as falas e escreve uma, no seu computador.</dd></div>
+      <div><dt>Traduz</dt><dd>Passa para o seu idioma com um tradutor gratuito ou com a inteligência artificial que você já assina.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="organizar" id="organizar">
+  <div class="miolo dupla">
+    <div>
+      <h2>Adeus, pasta bagunçada.</h2>
+      <p class="chamada">Cada filme novo é reconhecido e ganha nome e lugar. Você vê a prévia antes de confirmar e pode desfazer depois.</p>
+      <p>Organize por país, década ou diretor. Se o filme veio dividido em duas partes, o Kinoglaz junta tudo num arquivo só, com as legendas acertadas.</p>
+    </div>
+    <ul class="arquivos">
+      <li><s>brief_encounters_67_FINAL(2).avi</s><b><i>USSR</i><i>Brief Encounters (1967)</i></b></li>
+      <li><s>before sunset - copia.mkv</s><b><i>United States</i><i>Before Sunset (2004)</i></b></li>
+      <li><s>november.2017.est.mkv</s><b><i>Estonia</i><i>November (2017)</i></b></li>
+      <li><s>video_0043.mp4</s><b><i>United Kingdom</i><i>Mary Shelley (2017)</i></b></li>
+    </ul>
+  </div>
+</section>
+
+<section class="temas" id="temas" data-cor="rosa">
+  <div class="miolo">
+    <div class="temas-topo">
+      <h2>Doze jeitos de apagar a luz.</h2>
+      <p>O app muda de cor, de letra e de clima, e a Ingrid troca de roupa junto. Estes são seis dos doze temas.</p>
+    </div>
+    <div class="paleta" role="group" aria-label="Escolher um tema para ver">
+      <button type="button" data-ver="noir" aria-pressed="false">Preto</button>
+      <button type="button" data-ver="vermelho" aria-pressed="false">Vermelho</button>
+      <button type="button" data-ver="violeta" aria-pressed="false">Violeta</button>
+      <button type="button" data-ver="giallo" aria-pressed="false">Giallo</button>
+      <button type="button" data-ver="neon" aria-pressed="false">Neon</button>
+      <button type="button" data-ver="rosa" aria-pressed="true">Rosa</button>
+    </div>
+    <img id="tema-img" src="img/tema-rosa.webp" width="1200" height="750" loading="lazy" alt="Kinoglaz no tema rosa, na tela Minhas Listas">
+  </div>
+</section>
+
+<section class="mais">
+  <div class="miolo">
+    <h2>E na hora de escolher o filme?</h2>
+    <dl>
+      <div><dt>Filtre a coleção</dt><dd>Pôster, diretor, país, década e gênero de cada filme, para achar o de hoje à noite.</dd></div>
+      <div><dt>Traga suas listas</dt><dd>Importe a lista do que quer ver e descubra o que já está no seu computador.</dd></div>
+      <div><dt>Assista na TV</dt><dd>Funciona com o Plex: monta coleções por país ou diretor e marca no pôster o que ainda precisa de legenda.</dd></div>
+      <div><dt>Pergunte à Ingrid</dt><dd>Ela ajuda na configuração, explica cada tela e responde sobre a sua coleção.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="instalar" id="instalar">
+  <div class="miolo">
+    <div class="instalar-topo">
+      <img src="img/ingrid-explica.webp" width="256" height="256" alt="" loading="lazy">
+      <div>
+        <h2>Como instalar</h2>
+        <p class="chamada">Na primeira vez, o Windows ou o Mac mostra um aviso, comum em programas independentes. É só seguir estes passos.</p>
+      </div>
+    </div>
+    <div class="passos">
+      <div data-passos="win">
+        <h3>Windows 10 ou 11</h3>
+        <ol>
+          <li>Baixe o instalador e abra o arquivo.</li>
+          <li>Se aparecer “O Windows protegeu o computador”, clique em <strong>Mais informações</strong> e em <strong>Executar assim mesmo</strong>.</li>
+          <li>Siga o instalador. Não precisa de senha de administrador.</li>
+        </ol>
+        <a class="botao claro" data-so="win" href="https://github.com/pedroadr99/central-de-cinema/releases/download/v3.5.1/Instalar-Kinoglaz-3.5.1.exe">Baixar para Windows</a>
+      </div>
+      <div data-passos="mac">
+        <h3>Mac com chip M1 ou mais novo</h3>
+        <ol>
+          <li>Com o macOS 14 ou mais novo, baixe, abra o arquivo e arraste o Kinoglaz para <strong>Aplicativos</strong>.</li>
+          <li>Abra o app e feche o aviso, sem mover para o Lixo.</li>
+          <li>Em <strong>Ajustes do Sistema &gt; Privacidade e Segurança</strong>, desça até Segurança e clique em <strong>Abrir Mesmo Assim</strong>.</li>
+        </ol>
+        <a class="botao claro" data-so="mac" href="https://github.com/pedroadr99/central-de-cinema/releases/download/v3.5.1/Kinoglaz-3.5.1-Mac.dmg">Baixar para Mac</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="duvidas">
+  <div class="miolo">
+    <h2>Antes de baixar</h2>
+    <details><summary>É grátis mesmo?</summary><p>É, para uso pessoal e não comercial. Na configuração, a Ingrid ajuda você a criar duas contas gratuitas: uma para os dados dos filmes e outra para as legendas.</p></details>
+    <details><summary>Meus filmes saem do computador?</summary><p>Não. O Kinoglaz roda no seu computador e não tem servidor próprio. Ele usa a internet para buscar informações e legendas. Se você traduzir com um serviço online ou conversar com a Ingrid, só o necessário vai para o serviço que você escolheu.</p></details>
+    <details><summary>O aplicativo vem com filmes?</summary><p>Não. Ele cuida dos filmes que você já tem.</p></details>
+    <details><summary>Precisa de muito espaço?</summary><p>O instalador tem entre 200 e 350 MB. Se você quiser criar legendas a partir do áudio, o app baixa mais 1,5 GB na primeira vez, ou 2,7 GB em computadores com placa NVIDIA.</p></details>
+    <details><summary>Como atualizo depois?</summary><p>Volte aqui, baixe a versão nova e instale por cima. Filmes, configurações e contas continuam no lugar.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="miolo">
+    <img class="rodape-logo" src="img/logo.webp" alt="Kinoglaz" width="900" height="240" loading="lazy">
+    <p><span id="versao">Versão 3.5.1</span>. <a href="https://github.com/pedroadr99/central-de-cinema/blob/main/CHANGELOG.md">O que mudou</a> e <a href="https://github.com/pedroadr99/central-de-cinema/blob/main/LICENSE">licença de uso</a>.</p>
+    <div class="creditos">
+      <img src="img/tmdb.svg" alt="TMDB" width="190" height="82" loading="lazy">
+      <p>Dados e imagens dos filmes: <a href="https://www.themoviedb.org">TMDB</a>. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. Legendas: <a href="https://www.opensubtitles.com">OpenSubtitles</a>. Inclui os programas livres FFmpeg, yt-dlp, Deno e alass, cada um com a sua licença. Plex é uma marca da Plex, e o Kinoglaz é independente, sem parceria com ela. Os pôsteres nas imagens pertencem aos seus titulares.</p>
+    </div>
+  </div>
+</footer>
+<script src="pagina.js"></script>
+</body>
+</html>
