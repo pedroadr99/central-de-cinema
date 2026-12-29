@@ -4,6 +4,19 @@ Tudo o que mudou no Kinoglaz (antes Central de Cinema), da versão mais nova par
 
 O formato é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e a numeração segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [3.5.1] - 2026-12-29
+
+Trocar de tema ficou suave, e o Kinoglaz está com um vermelho mais vivo.
+
+### Melhorias
+
+- **Troca de tema sem solavancos.** Quando o tema novo usa outra letra, títulos e botões deslizam até o lugar em vez de pular.
+- **Logo mais vivo.** O ícone do app ganhou um vermelho mais aceso, que também aparece no nome do menu nos temas Cinema.
+
+### Correções
+
+- **A Ingrid não sai mais do lugar.** Na configuração inicial, ela mudava de posição e a tela piscava a cada tema. Agora só a roupa muda.
+
 ## [3.5.0] - 2026-12-24
 
 A Ingrid agora se veste para cada tema.
