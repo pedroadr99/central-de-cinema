@@ -91,6 +91,11 @@ dt{font-family:var(--titulo);font-size:1.7rem;font-weight:700;line-height:1.15;m
 .atalhos p{margin-top:1rem;max-width:36em}
 .atalhos code{font:inherit;font-weight:700;background:var(--vinho);color:var(--legenda);padding:.05em .4em;border-radius:5px}
 .descobrir .atalhos .print{margin-top:0}
+.etapas{padding-left:1.3em}
+.etapas li{padding-left:.4em;max-width:34em}
+.etapas li+li{margin-top:1.2rem}
+.etapas li::marker{font-weight:800;color:var(--legenda)}
+.etapas strong{display:block;font-family:var(--titulo);font-size:1.6rem;line-height:1.15;margin-bottom:.2rem}
 .descobrir dl{margin-top:2.6rem}
 .descobrir dl div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:6px 40px;padding:24px 0;border-top:1px solid rgba(26,6,12,.35)}
 .descobrir dt{font-size:2rem;margin:0}
