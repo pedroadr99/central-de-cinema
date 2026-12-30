@@ -85,6 +85,11 @@ dt{font-family:var(--titulo);font-size:1.7rem;font-weight:700;line-height:1.15;m
 .descobrir ::selection{background:var(--vinho);color:var(--legenda)}
 .descobrir .print,.falta+.print{margin-top:2.4rem}
 .falta{margin-top:4rem}
+.atalhos{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center;margin-top:clamp(48px,6vw,80px)}
+.atalhos h3{font-size:clamp(1.9rem,3vw,2.6rem);font-weight:800}
+.atalhos p{margin-top:1rem;max-width:36em}
+.atalhos code{font:inherit;font-weight:700;background:var(--vinho);color:var(--legenda);padding:.05em .4em;border-radius:5px}
+.descobrir .atalhos .print{margin-top:0}
 .descobrir dl{margin-top:2.6rem}
 .descobrir dl div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:6px 40px;padding:24px 0;border-top:1px solid rgba(26,6,12,.35)}
 .descobrir dt{font-size:2rem;margin:0}
@@ -101,7 +106,6 @@ dt{font-family:var(--titulo);font-size:1.7rem;font-weight:700;line-height:1.15;m
 .passos li{margin-top:.7rem;padding-left:.3em}
 .passos li::marker{font-weight:800}
 
-.duvidas .miolo{max-width:900px}
 .duvidas h2{margin-bottom:1.8rem}
 details{border-top:1px solid var(--linha)}
 details:last-child{border-bottom:1px solid var(--linha)}
@@ -120,7 +124,7 @@ footer .miolo{padding-block:56px}
   .abre{grid-template-columns:1fr;padding-right:0}
   .abre-texto{padding-right:var(--margem)}
   .abre-cena{margin-top:36px}
-  .dupla{grid-template-columns:1fr}
+  .dupla,.atalhos{grid-template-columns:1fr}
 }
 @media (max-width:680px){
   body{font-size:17px}

@@ -20,7 +20,7 @@
 <link rel="icon" href="img/icone-64.png">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 <link rel="preload" href="fontes/sofia-sans-condensada.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="estilo.css?v=2">
+<link rel="stylesheet" href="estilo.css?v=3">
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -108,6 +108,14 @@
     <h2>O que a gente vê hoje?</h2>
     <p class="chamada">Traga sua watchlist e suas listas do Letterboxd. O Kinoglaz cruza cada uma com a sua coleção e mostra o que você já tem, o que já viu e o que ainda falta.</p>
     <img class="print" src="img/tela-listas.webp" width="1600" height="1000" loading="lazy" alt="Minhas Listas: uma watchlist com filmes como Amor à Flor da Pele, O Poderoso Chefão e Psicose">
+    <div class="atalhos" id="atalhos">
+      <div>
+        <h3>Seus sites de sempre, a um clique</h3>
+        <p>Cadastre em <strong>Configurações &gt; Atalhos</strong> os sites que você já usa para pesquisar filmes. Cada um vira um botão na ficha dos filmes da lista que você ainda não tem, e a busca abre com o título preenchido.</p>
+        <p>Basta colar o endereço de busca do site e escrever <code>{busca}</code> onde entra o nome do filme. Você escolhe se ele procura pelo título original e se inclui o ano.</p>
+      </div>
+      <img class="print" src="img/tela-atalhos.webp" width="1560" height="810" loading="lazy" alt="Ficha de Amor à Flor da Pele com três botões de busca de exemplo: Acervo, Catálogo e Cineclube">
+    </div>
     <dl>
       <div><dt>Listas do Letterboxd</dt><dd>Baixe o arquivo com os seus dados no site do Letterboxd e importe no Kinoglaz. Quando as listas mudarem, é só importar de novo.</dd></div>
       <div><dt>Filtros da coleção</dt><dd>Procure por diretor, país, década ou gênero até achar o filme de hoje à noite.</dd></div>
@@ -152,12 +160,21 @@
 
 <section class="duvidas">
   <div class="miolo">
-    <h2>Antes de baixar</h2>
+    <h2>Perguntas frequentes</h2>
     <details><summary>É grátis mesmo?</summary><p>É, para uso pessoal e não comercial. Na configuração, a Ingrid ajuda você a criar duas contas gratuitas: uma para os dados dos filmes e outra para as legendas.</p></details>
+    <details><summary>O aplicativo vem com filmes?</summary><p>Não. Ele cuida dos filmes que você já tem no computador ou em um HD externo.</p></details>
+    <details><summary>Serve para séries?</summary><p>Ainda não. O Kinoglaz organiza só filmes.</p></details>
+    <details><summary>Quais arquivos ele reconhece?</summary><p>Os formatos de vídeo mais comuns, como MKV, MP4, AVI, MOV, WMV e WebM.</p></details>
+    <details><summary>Ele pode bagunçar ou apagar meus filmes?</summary><p>Nenhum filme é renomeado nem entra na coleção sem a sua confirmação. Antes, você vê o nome e a pasta de cada filme. Se mudar de ideia, dá para desfazer.</p></details>
     <details><summary>Meus filmes saem do computador?</summary><p>Não. O Kinoglaz roda no seu computador e não tem servidor próprio. Ele usa a internet para buscar informações e legendas. Se você traduzir com um serviço online ou conversar com a Ingrid, só o necessário vai para o serviço que você escolheu.</p></details>
-    <details><summary>O aplicativo vem com filmes?</summary><p>Não. Ele cuida dos filmes que você já tem.</p></details>
-    <details><summary>Precisa de muito espaço?</summary><p>O instalador tem entre 200 e 350 MB. Se você quiser criar legendas a partir do áudio, o app baixa mais 1,5 GB na primeira vez, ou 2,7 GB em computadores com placa NVIDIA.</p></details>
+    <details><summary>Funciona sem internet?</summary><p>Em parte. Ver a coleção, sincronizar e criar legendas acontece no computador, desde que o modelo de transcrição já tenha sido baixado. Reconhecer filmes novos e buscar legendas precisa de internet.</p></details>
+    <details><summary>Por que aparece um aviso de segurança ao instalar?</summary><p>Porque o instalador não tem a assinatura digital paga, o que é comum em programas independentes. Os passos para continuar estão em <a href="#instalar">Como instalar</a>. Baixe sempre por esta página.</p></details>
+    <details><summary>Preciso de um computador potente?</summary><p>Para organizar e buscar legendas, não. Criar legendas a partir do áudio exige mais: funciona em qualquer computador compatível, mas é bem mais rápido com uma placa NVIDIA no Windows ou com o chip da Apple no Mac.</p></details>
+    <details><summary>Quanto espaço ocupa?</summary><p>O instalador tem entre 200 e 350 MB. Se você quiser criar legendas a partir do áudio, o app baixa mais 1,5 GB na primeira vez, ou 2,7 GB em computadores com placa NVIDIA.</p></details>
+    <details><summary>Funciona em Mac com processador Intel?</summary><p>Não. No Mac, é preciso ter chip M1 ou mais novo e macOS 14 ou mais novo.</p></details>
+    <details><summary>Preciso ter Plex ou Letterboxd?</summary><p>Não. Os dois são opcionais, e o resto do aplicativo funciona sem eles.</p></details>
     <details><summary>Como atualizo depois?</summary><p>Volte aqui, baixe a versão nova e instale por cima. Filmes, configurações e contas continuam no lugar.</p></details>
+    <details><summary>E se eu quiser desinstalar?</summary><p>Seus filmes e legendas ficam onde estão. No Windows, o desinstalador ainda pergunta se você quer apagar as configurações ou guardar para depois.</p></details>
   </div>
 </section>
 </main>
