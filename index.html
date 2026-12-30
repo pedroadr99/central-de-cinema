@@ -12,15 +12,15 @@
 <meta property="og:title" content="Kinoglaz: sua coleção de filmes pronta para o play">
 <meta property="og:description" content="Organiza seus filmes, acerta o tempo das legendas e cria as que faltam. Grátis, para Windows e Mac.">
 <meta property="og:url" content="https://pedroadr99.github.io/central-de-cinema/">
-<meta property="og:image" content="https://pedroadr99.github.io/central-de-cinema/img/cartao.png">
+<meta property="og:image" content="https://pedroadr99.github.io/central-de-cinema/img/cartao-2.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Kinoglaz, com a lanterninha Ingrid ao lado da biblioteca de filmes">
+<meta property="og:image:alt" content="Kinoglaz e a biblioteca de filmes do aplicativo">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icone-64.png">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 <link rel="preload" href="fontes/sofia-sans-condensada.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=2">
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -29,7 +29,7 @@
   <nav aria-label="Seções">
     <a href="#legendas">Legendas</a>
     <a href="#organizar">Organizar</a>
-    <a href="#temas">Temas</a>
+    <a href="#descobrir">O que assistir</a>
     <a href="#instalar">Como instalar</a>
   </nav>
 </header>
@@ -52,8 +52,7 @@
     <p class="miudo" id="aviso" role="status">Grátis para uso pessoal, em português e inglês.</p>
   </div>
   <div class="abre-cena">
-    <img class="tela" src="img/tema-violeta.webp" width="800" height="500" alt="Biblioteca do Kinoglaz: pôsteres dos filmes e um carrossel com os que ainda estão sem legenda">
-    <img class="ingrid" src="img/ingrid.webp" width="368" height="720" alt="Ingrid, a lanterninha que ajuda você dentro do aplicativo">
+    <img class="tela" src="img/tela-biblioteca.webp" width="1600" height="1000" alt="Biblioteca do Kinoglaz com os pôsteres de filmes como Drácula, Duna, Disque M para Matar e Metrópolis">
   </div>
 </section>
 
@@ -82,6 +81,8 @@
       <div><dt>Cria</dt><dd>O filme é raro e não tem legenda? O app ouve as falas e escreve uma, no seu computador.</dd></div>
       <div><dt>Traduz</dt><dd>Passa para o seu idioma com um tradutor gratuito ou com a inteligência artificial que você já assina.</dd></div>
     </dl>
+    <p class="chamada falta">Na biblioteca, um carrossel mostra os filmes que ainda estão sem legenda. Clique no pôster e resolva ali mesmo.</p>
+    <img class="print" src="img/tela-pendencias.webp" width="1600" height="1000" loading="lazy" alt="Carrossel do Kinoglaz com cinco filmes sem legenda, entre eles De Olhos Bem Fechados e Duna">
   </div>
 </section>
 
@@ -93,40 +94,26 @@
       <p>Organize por país, década ou diretor. Se o filme veio dividido em duas partes, o Kinoglaz junta tudo num arquivo só, com as legendas acertadas.</p>
     </div>
     <ul class="arquivos">
-      <li><s>brief_encounters_67_FINAL(2).avi</s><b><i>USSR</i><i>Brief Encounters (1967)</i></b></li>
-      <li><s>before sunset - copia.mkv</s><b><i>United States</i><i>Before Sunset (2004)</i></b></li>
-      <li><s>november.2017.est.mkv</s><b><i>Estonia</i><i>November (2017)</i></b></li>
-      <li><s>video_0043.mp4</s><b><i>United Kingdom</i><i>Mary Shelley (2017)</i></b></li>
+      <li><s>dune_1984_FINAL(2).avi</s><b><i>Estados Unidos</i><i>Dune (1984)</i></b></li>
+      <li><s>o diabo veste prada - copia.mkv</s><b><i>Estados Unidos</i><i>The Devil Wears Prada (2006)</i></b></li>
+      <li><s>Metropolis.1927.restaurado.mkv</s><b><i>Alemanha</i><i>Metropolis (1927)</i></b></li>
+      <li><s>bacurau 2019 (1).mp4</s><b><i>Brasil</i><i>Bacurau (2019)</i></b></li>
     </ul>
   </div>
+  <div class="miolo larga"><img class="print" src="img/tela-organizar.webp" width="1600" height="1000" loading="lazy" alt="Tela Organizar: Blow Out, Carrie e Phenomena reconhecidos, com o nome certo e a pasta de destino"></div>
 </section>
 
-<section class="temas" id="temas" data-cor="rosa">
+<section class="descobrir" id="descobrir">
   <div class="miolo">
-    <div class="temas-topo">
-      <h2>Doze jeitos de apagar a luz.</h2>
-      <p>O app muda de cor, de letra e de clima, e a Ingrid troca de roupa junto. Estes são seis dos doze temas.</p>
-    </div>
-    <div class="paleta" role="group" aria-label="Escolher um tema para ver">
-      <button type="button" data-ver="noir" aria-pressed="false">Preto</button>
-      <button type="button" data-ver="vermelho" aria-pressed="false">Vermelho</button>
-      <button type="button" data-ver="violeta" aria-pressed="false">Violeta</button>
-      <button type="button" data-ver="giallo" aria-pressed="false">Giallo</button>
-      <button type="button" data-ver="neon" aria-pressed="false">Neon</button>
-      <button type="button" data-ver="rosa" aria-pressed="true">Rosa</button>
-    </div>
-    <img id="tema-img" src="img/tema-rosa.webp" width="1200" height="750" loading="lazy" alt="Kinoglaz no tema rosa, na tela Minhas Listas">
-  </div>
-</section>
-
-<section class="mais">
-  <div class="miolo">
-    <h2>E na hora de escolher o filme?</h2>
+    <h2>O que a gente vê hoje?</h2>
+    <p class="chamada">Traga sua watchlist e suas listas do Letterboxd. O Kinoglaz cruza cada uma com a sua coleção e mostra o que você já tem, o que já viu e o que ainda falta.</p>
+    <img class="print" src="img/tela-listas.webp" width="1600" height="1000" loading="lazy" alt="Minhas Listas: uma watchlist com filmes como Amor à Flor da Pele, O Poderoso Chefão e Psicose">
     <dl>
-      <div><dt>Filtre a coleção</dt><dd>Pôster, diretor, país, década e gênero de cada filme, para achar o de hoje à noite.</dd></div>
-      <div><dt>Traga suas listas</dt><dd>Importe a lista do que quer ver e descubra o que já está no seu computador.</dd></div>
-      <div><dt>Assista na TV</dt><dd>Funciona com o Plex: monta coleções por país ou diretor e marca no pôster o que ainda precisa de legenda.</dd></div>
-      <div><dt>Pergunte à Ingrid</dt><dd>Ela ajuda na configuração, explica cada tela e responde sobre a sua coleção.</dd></div>
+      <div><dt>Listas do Letterboxd</dt><dd>Baixe o arquivo com os seus dados no site do Letterboxd e importe no Kinoglaz. Quando as listas mudarem, é só importar de novo.</dd></div>
+      <div><dt>Filtros da coleção</dt><dd>Procure por diretor, país, década ou gênero até achar o filme de hoje à noite.</dd></div>
+      <div><dt>Coleções na TV</dt><dd>Funciona com o Plex: monta coleções por país, diretor, gênero ou década e marca no pôster o que ainda precisa de legenda.</dd></div>
+      <div><dt>Ajuda da Ingrid</dt><dd>A assistente do app explica cada tela e responde sobre a sua coleção.</dd></div>
+      <div><dt>Doze temas</dt><dd>Mude o visual do app inteiro, do cinema escuro ao neon.</dd></div>
     </dl>
   </div>
 </section>
@@ -181,10 +168,10 @@
     <p><span id="versao">Versão 3.5.1</span>. <a href="https://github.com/pedroadr99/central-de-cinema/blob/main/CHANGELOG.md">O que mudou</a> e <a href="https://github.com/pedroadr99/central-de-cinema/blob/main/LICENSE">licença de uso</a>.</p>
     <div class="creditos">
       <img src="img/tmdb.svg" alt="TMDB" width="190" height="82" loading="lazy">
-      <p>Dados e imagens dos filmes: <a href="https://www.themoviedb.org">TMDB</a>. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. Legendas: <a href="https://www.opensubtitles.com">OpenSubtitles</a>. Inclui os programas livres FFmpeg, yt-dlp, Deno e alass, cada um com a sua licença. Plex é uma marca da Plex, e o Kinoglaz é independente, sem parceria com ela. Os pôsteres nas imagens pertencem aos seus titulares.</p>
+      <p>Dados e imagens dos filmes: <a href="https://www.themoviedb.org">TMDB</a>. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. Legendas: <a href="https://www.opensubtitles.com">OpenSubtitles</a>. Inclui os programas livres FFmpeg, yt-dlp, Deno e alass, cada um com a sua licença. Plex e Letterboxd são marcas dos seus donos. O Kinoglaz é independente e não tem parceria com eles. Os pôsteres nas imagens pertencem aos seus titulares.</p>
     </div>
   </div>
 </footer>
-<script src="pagina.js"></script>
+<script src="pagina.js?v=2"></script>
 </body>
 </html>

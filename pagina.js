@@ -60,12 +60,3 @@ function mostrar(anda) {
 atraso.oninput = () => mostrar();
 $('#sincronizar').onclick = () => { atraso.value = 0; mostrar(true); };
 mostrar();
-
-// Temas
-$$('[data-ver]').forEach(b => b.onclick = () => {
-  const t = b.dataset.ver;
-  $$('[data-ver]').forEach(o => o.setAttribute('aria-pressed', o === b));
-  $('#temas').dataset.cor = t;
-  $('#tema-img').src = `img/tema-${t}.webp`;
-  $('#tema-img').alt = `Kinoglaz no tema ${b.textContent.toLowerCase()}, na tela ${t === 'noir' ? 'Organizar' : t === 'rosa' ? 'Minhas Listas' : 'Biblioteca'}`;
-});
